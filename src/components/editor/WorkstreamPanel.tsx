@@ -6,6 +6,7 @@ import type { ComplexityTable, LineActivityType, Locale, ProjectPhase, StandardL
 import {
   isProjectManagementLine,
   lineItemFinalEffort,
+  lineItemPeopleCount,
   lineItemPrice,
   lineItemRangeHours,
   resolvePhase,
@@ -192,6 +193,7 @@ function LineItemGroup({
   const range = lineItemRangeHours(active, workstream);
   const activeHours = lineItemFinalEffort(active, workstream);
   const activePmPercent = active.pmPercent ?? pmPercent;
+  const activePeopleCount = lineItemPeopleCount(active);
 
   return (
     <div
@@ -297,6 +299,11 @@ function LineItemGroup({
           <div className="text-sm font-semibold tabular-nums text-brand-ink">
             {formatHours(lineItemFinalEffort(active, workstream), locale)}
           </div>
+          {activePeopleCount > 1 && (
+            <div className="text-[11px] tabular-nums text-slate-400" title={t(s.peopleCountTitle, locale)}>
+              &times;{activePeopleCount} {t(s.columnPeopleCount, locale).toLowerCase()}
+            </div>
+          )}
           {range && (
             <div className="text-[11px] tabular-nums text-slate-400" title={t(s.rangeTitle, locale)}>
               {formatHours(range.low, locale)}&ndash;{formatHours(range.high, locale)}
@@ -386,6 +393,20 @@ function LineItemGroup({
             value={active.standardEffort}
             onChange={(e) => updateItem(active.id, { standardEffort: Number(e.target.value) })}
             className="w-16 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
+          />
+        </label>
+        <label className="flex items-center gap-1.5" title={t(s.peopleCountTitle, locale)}>
+          {t(s.columnPeopleCount, locale)}
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={active.peopleCount ?? 1}
+            onChange={(e) => {
+              const value = Number(e.target.value);
+              updateItem(active.id, { peopleCount: value >= 1 ? Math.round(value) : 1 });
+            }}
+            className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
           />
         </label>
         <label className="flex items-center gap-1.5">

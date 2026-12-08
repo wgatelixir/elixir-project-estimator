@@ -40,6 +40,13 @@ export interface StandardLineItem {
   duration?: number | null;
   standardEffort: number;
   /**
+   * How many Elixir people this line needs; missing/null = 1. Multiplies
+   * into the final effort (see lineItemFinalEffort) - a 4-hour session with
+   * 2 people budgets 8 hours, not 4. Applies to every activity type, not
+   * just Session/Session Prep.
+   */
+  peopleCount?: number | null;
+  /**
    * This line's own hourly rate; missing/null = the workstream's rate. Lets a
    * client-specific workstream price consulting, development and support differently.
    */

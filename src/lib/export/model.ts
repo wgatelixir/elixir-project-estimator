@@ -10,7 +10,9 @@ import {
   resolveLinePhase,
   totalsByStage,
   elixirSyncStreamHours,
+  lineItemComplexityHours,
   lineItemFinalEffort,
+  lineItemPeopleCount,
   lineItemRate,
   thirdPartyLineItemHours,
 } from "../calculations";
@@ -37,8 +39,10 @@ export interface ExportLine {
   /** Null where the line has no standard effort of its own (integrations, PM). Per month on retainer lines. */
   standardEffortHours: number | null;
   complexity: string | null;
-  /** Per month on retainer lines. */
+  /** Per month on retainer lines. Isolated from peopleCount below - this is the complexity delta alone. */
   complexityAdjustmentHours: number | null;
+  /** How many Elixir people this line needs; null where the line has no standard effort of its own. */
+  peopleCount: number | null;
   /** Total over all months (retainer) - so lines always add up to the workstream total. */
   finalEffortHours: number;
   hourlyRate: number;
@@ -155,6 +159,7 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
     standardEffortHours: null,
     complexity: null,
     complexityAdjustmentHours: null,
+    peopleCount: null,
     finalEffortHours: round(pmHours),
     hourlyRate: data.pmRate,
     price: round(pmHours * data.pmRate),
@@ -212,7 +217,8 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
           durationHours: item.duration ?? null,
           standardEffortHours: item.standardEffort,
           complexity: item.complexity,
-          complexityAdjustmentHours: round(finalEffort - item.standardEffort),
+          complexityAdjustmentHours: round(lineItemComplexityHours(item, ws)),
+          peopleCount: lineItemPeopleCount(item),
           finalEffortHours: round(finalEffort * months),
           hourlyRate: rate,
           price: round(finalEffort * months * rate),
@@ -243,6 +249,7 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
           standardEffortHours: null,
           complexity: item.complexity,
           complexityAdjustmentHours: null,
+          peopleCount: null,
           finalEffortHours: round(hours),
           hourlyRate: tp.hourlyRate,
           price: round(hours * tp.hourlyRate),
@@ -272,6 +279,7 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
           standardEffortHours: null,
           complexity: null,
           complexityAdjustmentHours: null,
+          peopleCount: null,
           finalEffortHours: round(hours),
           hourlyRate: es.hourlyRate,
           price: round(hours * es.hourlyRate),

@@ -150,6 +150,11 @@ export const UI_STRINGS = {
     columnDuration: { en: "Duration", nl: "Duur" },
     durationTitle: { en: "Session length in hours (informational, not counted in totals)", nl: "Sessieduur in uren (ter info, telt niet mee in de totalen)" },
     columnStandard: { en: "Standard", nl: "Standaard" },
+    columnPeopleCount: { en: "People", nl: "Personen" },
+    peopleCountTitle: {
+      en: "How many Elixir people this line needs. Multiplies into the final effort - a 4-hour session with 2 people budgets 8 hours, not 4.",
+      nl: "Hoeveel Elixir-personen deze regel nodig heeft. Telt mee in de uiteindelijke inspanning - een sessie van 4 uur met 2 personen budgetteert 8 uur, niet 4.",
+    },
     columnComplexity: { en: "Complexity", nl: "Complexiteit" },
     rangeLow: { en: "Low range", nl: "Ondergrens" },
     rangeHigh: { en: "High range", nl: "Bovengrens" },
