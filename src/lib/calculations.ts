@@ -188,6 +188,12 @@ export interface WorkstreamTotals {
   enabled: boolean;
   phase: ProjectPhase | null;
   stage: DealStage;
+  /**
+   * Display order among whatever else shares this phase - see
+   * StandardWorkstream.order. Third Party/ElixirSync Integration always
+   * sort last within their phase, matching today's fixed position.
+   */
+  order: number;
   hours: number;
   /** The workstream's rate - or, when lines carry their own rates, the effective (blended) rate: price / hours. */
   hourlyRate: number;
@@ -257,7 +263,8 @@ export function workstreamPmHours(ws: StandardWorkstream, pmPercent: number): nu
 export function computeStandardWorkstreamTotals(
   ws: StandardWorkstream,
   pmPercent: number,
-  pmRate: number
+  pmRate: number,
+  index: number
 ): WorkstreamTotals {
   const lines = ws.enabled ? ws.items.filter((item) => item.enabled) : [];
   const monthlyHours = lines.reduce((sum, item) => sum + lineItemFinalEffort(item, ws), 0);
@@ -321,6 +328,7 @@ export function computeStandardWorkstreamTotals(
     enabled: ws.enabled,
     phase: wsPhase,
     stage: ws.stage ?? "proposal",
+    order: ws.order ?? index,
     hours,
     hourlyRate: hasLineRates && monthlyHours > 0 ? monthlyPrice / monthlyHours : ws.hourlyRate,
     price: monthlyPrice * months,
@@ -371,6 +379,7 @@ export function computeThirdPartyTotals(
     enabled: state.enabled,
     phase: resolvePhase(state.phase),
     stage: state.stage ?? "proposal",
+    order: Number.POSITIVE_INFINITY,
     hours,
     hourlyRate: state.hourlyRate,
     price: hours * state.hourlyRate,
@@ -414,6 +423,7 @@ export function computeElixirSyncTotals(
     enabled: state.enabled,
     phase: resolvePhase(state.phase),
     stage: state.stage ?? "proposal",
+    order: Number.POSITIVE_INFINITY,
     hours,
     hourlyRate: state.hourlyRate,
     price: hours * state.hourlyRate,
@@ -469,8 +479,8 @@ export interface EstimationTotals {
 }
 
 export function computeEstimationTotals(state: EstimationState): EstimationTotals {
-  const workstreams = state.standardWorkstreams.map((ws) =>
-    computeStandardWorkstreamTotals(ws, state.pmPercent, state.pmRate)
+  const workstreams = state.standardWorkstreams.map((ws, index) =>
+    computeStandardWorkstreamTotals(ws, state.pmPercent, state.pmRate, index)
   );
   const thirdParty = computeThirdPartyTotals(state.thirdPartyIntegration, state.pmPercent, state.pmRate);
   const elixirSync = computeElixirSyncTotals(state.elixirSyncIntegration, state.pmPercent, state.pmRate);
@@ -568,6 +578,8 @@ export function computeEstimationTotals(state: EstimationState): EstimationTotal
 export interface PhaseGroupRow {
   key: string;
   label: LocalizedString;
+  /** This onderdeel's display order within this phase group - see WorkstreamTotals.order. */
+  order: number;
   hours: number;
   hourlyRate: number;
   price: number;
@@ -616,6 +628,7 @@ export function groupByPhase(totals: EstimationTotals): { groups: PhaseGroup[]; 
       rows.push({
         key: w.key,
         label: w.label,
+        order: w.order,
         phase: slice.phase,
         hours: slice.hours,
         price: slice.price,
@@ -633,6 +646,7 @@ export function groupByPhase(totals: EstimationTotals): { groups: PhaseGroup[]; 
     rows.push({
       key: w.key,
       label: w.label,
+      order: w.order,
       phase: w.phase,
       hours: w.hours,
       price: w.price,
@@ -647,7 +661,7 @@ export function groupByPhase(totals: EstimationTotals): { groups: PhaseGroup[]; 
   // Onderdelen (or slices) without a phase ("n.v.t.") come last, as their own group.
   const groups = ([1, 2, 3, null] as const)
     .map((phase) => {
-      const groupRows: PhaseGroupRow[] = rows.filter((r) => r.phase === phase);
+      const groupRows: PhaseGroupRow[] = rows.filter((r) => r.phase === phase).sort((a, b) => a.order - b.order);
       return {
         phase,
         rows: groupRows,

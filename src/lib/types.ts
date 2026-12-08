@@ -123,6 +123,14 @@ export interface StandardWorkstream {
   label: LocalizedString;
   phase?: ProjectPhase | null;
   stage?: DealStage;
+  /**
+   * Display order among the other workstreams sharing this one's phase;
+   * missing = fall back to this workstream's position in the saved array
+   * (today's only ordering, so nothing changes until someone reorders).
+   * Set by dragging a row in the editor's "Overview by phase" tab - see
+   * groupByPhase, which sorts each phase's rows by this.
+   */
+  order?: number | null;
   custom?: CustomWorkstreamSettings;
   /** A disabled workstream contributes 0 hours/price and is collapsed in the UI. */
   enabled: boolean;
