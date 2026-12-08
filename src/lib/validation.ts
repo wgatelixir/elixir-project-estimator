@@ -32,11 +32,17 @@ const standardLineItemSchema = z.object({
   topic: localizedStringSchema,
   duration: z.number().nonnegative().nullable().optional(),
   standardEffort: z.number(),
+  peopleCount: z.number().nullable().optional(),
+  occurrences: z.number().nullable().optional(),
+  pmPercent: z.number().min(0).max(1).nullable().optional(),
   complexityTable: z.enum(["session", "setup"]),
   complexity: z.string(),
+  rangeLow: z.string().nullable().optional(),
+  rangeHigh: z.string().nullable().optional(),
   linkedTo: z.string().nullable().optional(),
   comment: localizedStringSchema.nullable().optional(),
   enabled: z.boolean(),
+  phase: phaseSchema,
 });
 
 const standardWorkstreamSchema = z.object({
@@ -44,6 +50,7 @@ const standardWorkstreamSchema = z.object({
   label: localizedStringSchema,
   phase: phaseSchema,
   stage: stageSchema,
+  order: z.number().nullable().optional(),
   custom: z
     .object({
       type: z.enum(["support", "change_requests", "continuous_improvement", "other"]),
@@ -52,6 +59,7 @@ const standardWorkstreamSchema = z.object({
     .optional(),
   enabled: z.boolean(),
   hourlyRate: z.number().nonnegative(),
+  pmPercent: z.number().min(0).max(1).nullable().optional(),
   items: z.array(standardLineItemSchema),
   sessionComplexity: complexityTableSchema,
   setupComplexity: complexityTableSchema,
