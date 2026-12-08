@@ -149,6 +149,7 @@ export const UI_STRINGS = {
     columnTopic: { en: "Topic", nl: "Onderwerp" },
     columnDuration: { en: "Duration", nl: "Duur" },
     durationTitle: { en: "Session length in hours (informational, not counted in totals)", nl: "Sessieduur in uren (ter info, telt niet mee in de totalen)" },
+    notesPlaceholder: { en: "Add a note...", nl: "Notitie toevoegen..." },
     columnStandard: { en: "Standard", nl: "Standaard" },
     columnPeopleCount: { en: "People", nl: "Personen" },
     peopleCountTitle: {

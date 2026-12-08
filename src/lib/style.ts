@@ -147,7 +147,7 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
   session: {
     badge: "bg-brand-indigo/10 text-brand-indigo",
     dot: "bg-brand-indigo",
-    rowBg: "bg-indigo-50/50",
+    rowBg: "bg-indigo-100/80",
     label: { en: "Session", nl: "Sessie" },
   },
   // Blue, not sky - sky is Complexity's "Low" color (see COMPLEXITY_STYLES
@@ -157,20 +157,20 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
   "session-prep": {
     badge: "bg-blue-100 text-blue-700",
     dot: "bg-blue-400",
-    rowBg: "bg-blue-50",
+    rowBg: "bg-blue-100/80",
     label: { en: "Session Prep", nl: "Voorbereiding" },
   },
   setup: {
     badge: "bg-slate-200 text-slate-700",
     dot: "bg-slate-500",
-    rowBg: "bg-slate-100",
+    rowBg: "bg-slate-200/80",
     label: { en: "Setup", nl: "Setup" },
   },
   // Orange, not amber - amber is Complexity's "Medium" color, same reasoning.
   "risk-buffer": {
     badge: "bg-orange-100 text-orange-800",
     dot: "bg-orange-500",
-    rowBg: "bg-orange-50/60",
+    rowBg: "bg-orange-100/80",
     label: { en: "Risk Buffer", nl: "Risicobuffer" },
   },
   "desk-work": {

@@ -231,10 +231,11 @@ function LineItemGroup({
                 key={it.id}
                 type="button"
                 onClick={() => setActiveId(it.id)}
-                className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
                   isActive ? "bg-white text-brand-indigo shadow-sm" : "text-slate-500 hover:text-brand-indigo"
                 }`}
               >
+                <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${tabStyle.dot}`} />
                 {t(tabStyle.label, locale)}
               </button>
             );
@@ -278,7 +279,12 @@ function LineItemGroup({
               className="min-w-[160px] flex-1 rounded border border-transparent px-1.5 py-0.5 text-sm font-medium text-brand-ink hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
             />
           </div>
-          <LineItemNote comment={active.comment} locale={locale} />
+          <LineItemNote
+            comment={active.comment}
+            locale={locale}
+            placeholder={t(s.notesPlaceholder, locale)}
+            onChange={(comment) => updateItem(active.id, { comment })}
+          />
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <LineLink
               item={active}
