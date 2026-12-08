@@ -30,6 +30,11 @@ export function lineItemPeopleCount(item: Pick<StandardLineItem, "peopleCount">)
   return item.peopleCount ?? 1;
 }
 
+/** How many times this line actually happens; missing/null = 1 (no change in behavior). */
+export function lineItemOccurrences(item: Pick<StandardLineItem, "occurrences">): number {
+  return item.occurrences ?? 1;
+}
+
 /** Just the complexity table's delta for this line's current level - the piece lineItemFinalEffort adds on top of standardEffort, before the people multiplier. */
 export function lineItemComplexityHours(
   item: Pick<StandardLineItem, "complexityTable" | "complexity">,
@@ -41,24 +46,29 @@ export function lineItemComplexityHours(
 
 /**
  * Final Effort = (Standard Effort + the additional hours for the chosen
- * complexity level) x how many Elixir people the line needs (peopleCount,
- * default 1 - e.g. a 4-hour session with 2 people budgets 8 hours, not 4).
+ * complexity level) x how many Elixir people the line needs (peopleCount)
+ * x how many times it happens (occurrences) - both default 1, e.g. a
+ * 4-hour session with 2 people run 3 times budgets 24 hours, not 4.
  * Applies to every activity type and every workstream, template or
  * client-specific alike - a Setup, Consulting or Risk Buffer line can need
- * more than one person just as much as a Session can.
+ * more than one person, or repeat, just as much as a Session can.
  */
 export function lineItemFinalEffort(
   item: StandardLineItem,
   workstream: Pick<StandardWorkstream, "sessionComplexity" | "setupComplexity">
 ): number {
-  return (item.standardEffort + lineItemComplexityHours(item, workstream)) * lineItemPeopleCount(item);
+  return (
+    (item.standardEffort + lineItemComplexityHours(item, workstream)) *
+    lineItemPeopleCount(item) *
+    lineItemOccurrences(item)
+  );
 }
 
 /**
  * A line's optional low/high effort bound, each resolved the same way as
- * `complexity` itself (standard effort + that level's delta, x peopleCount) -
- * or null when neither bound is set. Purely a discussion aid: never fed into
- * any total.
+ * `complexity` itself (standard effort + that level's delta, x peopleCount
+ * x occurrences) - or null when neither bound is set. Purely a discussion
+ * aid: never fed into any total.
  */
 export function lineItemRangeHours(
   item: StandardLineItem,
@@ -66,10 +76,10 @@ export function lineItemRangeHours(
 ): { low: number; high: number } | null {
   if (item.rangeLow == null && item.rangeHigh == null) return null;
   const table = item.complexityTable === "session" ? workstream.sessionComplexity : workstream.setupComplexity;
-  const peopleCount = lineItemPeopleCount(item);
+  const multiplier = lineItemPeopleCount(item) * lineItemOccurrences(item);
   return {
-    low: (item.standardEffort + complexityHours(table, item.rangeLow ?? item.complexity)) * peopleCount,
-    high: (item.standardEffort + complexityHours(table, item.rangeHigh ?? item.complexity)) * peopleCount,
+    low: (item.standardEffort + complexityHours(table, item.rangeLow ?? item.complexity)) * multiplier,
+    high: (item.standardEffort + complexityHours(table, item.rangeHigh ?? item.complexity)) * multiplier,
   };
 }
 

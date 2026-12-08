@@ -54,6 +54,14 @@ export const UI_STRINGS = {
     },
     columnPhase: { en: "Phase", nl: "Fase" },
   },
+  phasePage: {
+    heading: { en: "Workstreams by phase", nl: "Workstreams per fase" },
+    intro: {
+      en: "The same workstreams as Cover, grouped by delivery phase instead of by category - edit a workstream's phase here (or on Cover) to move it between these blocks.",
+      nl: "Dezelfde workstreams als op het voorblad, gegroepeerd per opleverfase in plaats van per categorie - pas de fase van een workstream hier (of op het voorblad) aan om hem tussen deze blokken te verplaatsen.",
+    },
+    empty: { en: "No workstreams included yet - add or enable one on Cover.", nl: "Nog geen workstreams opgenomen - voeg er een toe of vink een aan op het voorblad." },
+  },
   templateUpgrade: {
     bannerTitle: { en: "Created with the old estimation template (V2)", nl: "Gemaakt met het oude estimation-template (V2)" },
     bannerBody: {
@@ -177,6 +185,11 @@ export const UI_STRINGS = {
     peopleCountTitle: {
       en: "How many Elixir people this line needs. Multiplies into the final effort - a 4-hour session with 2 people budgets 8 hours, not 4.",
       nl: "Hoeveel Elixir-personen deze regel nodig heeft. Telt mee in de uiteindelijke inspanning - een sessie van 4 uur met 2 personen budgetteert 8 uur, niet 4.",
+    },
+    columnOccurrences: { en: "Occurrences", nl: "Aantal keer" },
+    occurrencesTitle: {
+      en: "How many times this session happens. Multiplies into the final effort - 3 occurrences of a 4-hour session with 2 people budgets 24 hours, not 4.",
+      nl: "Hoe vaak deze sessie plaatsvindt. Telt mee in de uiteindelijke inspanning - 3 keer een sessie van 4 uur met 2 personen budgetteert 24 uur, niet 4.",
     },
     columnComplexity: { en: "Complexity", nl: "Complexiteit" },
     rangeLow: { en: "Low range", nl: "Ondergrens" },

@@ -47,6 +47,13 @@ export interface StandardLineItem {
    */
   peopleCount?: number | null;
   /**
+   * How many times this line actually happens; missing/null = 1. Multiplies
+   * into the final effort the same way peopleCount does - 3 occurrences of
+   * a 4-hour session with 2 people budgets 24 hours, not 4. Typically set on
+   * a Session (or Session Prep) that recurs, but not restricted to those.
+   */
+  occurrences?: number | null;
+  /**
    * This line's own hourly rate; missing/null = the workstream's rate. Lets a
    * client-specific workstream price consulting, development and support differently.
    */

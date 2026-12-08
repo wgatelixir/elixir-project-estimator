@@ -7,6 +7,7 @@ import {
   isProjectManagementLine,
   lineItemEffectivePmPercent,
   lineItemFinalEffort,
+  lineItemOccurrences,
   lineItemPeopleCount,
   lineItemPrice,
   lineItemRangeHours,
@@ -195,6 +196,7 @@ function LineItemGroup({
   const activeHours = lineItemFinalEffort(active, workstream);
   const activePmPercent = lineItemEffectivePmPercent(active, workstream, pmPercent);
   const activePeopleCount = lineItemPeopleCount(active);
+  const activeOccurrences = lineItemOccurrences(active);
   // Each tab only shows its own hours (e.g. Session vs. its linked Setup) -
   // this is the two/more added together, so the group's real total is visible
   // without having to add the tabs up yourself.
@@ -334,17 +336,29 @@ function LineItemGroup({
           </div>
         </div>
         <div className="flex-shrink-0 text-right">
-          <div className="text-sm font-semibold tabular-nums text-brand-ink">
-            {formatHours(lineItemFinalEffort(active, workstream), locale)}
-          </div>
-          {tabs.length > 1 && (
-            <div className="text-[11px] tabular-nums text-slate-400" title={t(s.groupTotalTitle, locale)}>
-              {t(s.groupTotalLabel, locale)} {formatHours(groupTotalHours, locale)}
+          {tabs.length > 1 ? (
+            <>
+              {/* This tab's own hours (what the active activity alone costs) - secondary to the group total below it. */}
+              <div className="text-xs tabular-nums text-slate-400">
+                {t(activityStyle.label, locale)} {formatHours(lineItemFinalEffort(active, workstream), locale)}
+              </div>
+              <div className="text-base font-bold tabular-nums text-brand-ink" title={t(s.groupTotalTitle, locale)}>
+                {t(s.groupTotalLabel, locale)} {formatHours(groupTotalHours, locale)}
+              </div>
+            </>
+          ) : (
+            <div className="text-sm font-semibold tabular-nums text-brand-ink">
+              {formatHours(lineItemFinalEffort(active, workstream), locale)}
             </div>
           )}
-          {activePeopleCount > 1 && (
-            <div className="text-[11px] tabular-nums text-slate-400" title={t(s.peopleCountTitle, locale)}>
-              &times;{activePeopleCount} {t(s.columnPeopleCount, locale).toLowerCase()}
+          {(activePeopleCount > 1 || activeOccurrences > 1) && (
+            <div className="text-[11px] tabular-nums text-slate-400" title={`${t(s.peopleCountTitle, locale)} ${t(s.occurrencesTitle, locale)}`}>
+              {[
+                activePeopleCount > 1 ? `×${activePeopleCount} ${t(s.columnPeopleCount, locale).toLowerCase()}` : null,
+                activeOccurrences > 1 ? `×${activeOccurrences} ${t(s.columnOccurrences, locale).toLowerCase()}` : null,
+              ]
+                .filter(Boolean)
+                .join(" ")}
             </div>
           )}
           {range && (
@@ -452,6 +466,22 @@ function LineItemGroup({
             className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
           />
         </label>
+        {(active.activity === "Session" || active.activity === "Session Prep") && (
+          <label className="flex items-center gap-1.5" title={t(s.occurrencesTitle, locale)}>
+            {t(s.columnOccurrences, locale)}
+            <input
+              type="number"
+              min={1}
+              step={1}
+              value={active.occurrences ?? 1}
+              onChange={(e) => {
+                const value = Number(e.target.value);
+                updateItem(active.id, { occurrences: value >= 1 ? Math.round(value) : 1 });
+              }}
+              className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
+            />
+          </label>
+        )}
         <label className="flex items-center gap-1.5">
           {t(s.columnComplexity, locale)}
           <select
