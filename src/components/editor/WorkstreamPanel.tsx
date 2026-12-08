@@ -268,11 +268,35 @@ function LineItemGroup({
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${activityStyle.badge}`}
-            >
-              {t(activityStyle.label, locale)}
-            </span>
+            {isCustom ? (
+              <select
+                value={active.activity}
+                onChange={(e) => {
+                  const nextActivity = e.target.value as LineActivityType;
+                  updateItem(active.id, {
+                    activity: nextActivity,
+                    complexityTable: nextActivity === "Session" ? "session" : "setup",
+                  });
+                }}
+                title={t(s.lineActivityTitle, locale)}
+                className={`rounded border-0 px-1.5 py-0.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-brand-indigo ${activityStyle.badge}`}
+              >
+                <option value="Session">{t(s.activitySession, locale)}</option>
+                <option value="Session Prep">{t(s.activitySessionPrep, locale)}</option>
+                <option value="Setup">{t(s.activitySetup, locale)}</option>
+                <option value="Risk Buffer">{t(s.activityRiskBuffer, locale)}</option>
+                <option value="Consulting">{t(s.activityConsulting, locale)}</option>
+                <option value="Development">{t(s.activityDevelopment, locale)}</option>
+                <option value="Support">{t(s.activitySupport, locale)}</option>
+                <option value="Project Management">{t(s.activityProjectManagement, locale)}</option>
+              </select>
+            ) : (
+              <span
+                className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${activityStyle.badge}`}
+              >
+                {t(activityStyle.label, locale)}
+              </span>
+            )}
             <input
               value={active.topic[locale]}
               onChange={(e) => updateItem(active.id, { topic: { ...active.topic, [locale]: e.target.value } })}

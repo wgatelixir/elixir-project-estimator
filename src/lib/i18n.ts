@@ -150,6 +150,10 @@ export const UI_STRINGS = {
     columnDuration: { en: "Duration", nl: "Duur" },
     durationTitle: { en: "Session length in hours (informational, not counted in totals)", nl: "Sessieduur in uren (ter info, telt niet mee in de totalen)" },
     notesPlaceholder: { en: "Add a note...", nl: "Notitie toevoegen..." },
+    lineActivityTitle: {
+      en: "Change this line's activity type - everything else about it (hours, notes, rate, PM %) is kept.",
+      nl: "Activiteittype van deze regel aanpassen - alles verder (uren, notities, tarief, PM %) blijft behouden.",
+    },
     columnStandard: { en: "Standard", nl: "Standaard" },
     columnPeopleCount: { en: "People", nl: "Personen" },
     peopleCountTitle: {
