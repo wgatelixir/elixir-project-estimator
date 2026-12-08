@@ -2,6 +2,7 @@
 
 import type { EstimationState, Locale, ProjectPhase, StandardWorkstream } from "@/lib/types";
 import { computeEstimationTotals } from "@/lib/calculations";
+import { formatCurrency, formatHours } from "@/lib/format";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { isCustomWorkstream } from "@/lib/customWorkstreams";
 import { GroupCard } from "./GroupCard";
@@ -44,15 +45,23 @@ export function PhasePage({
   const resultFor = (key: string) => totals.workstreams.find((w) => w.key === key);
 
   const groups = ([1, 2, 3, null] as const)
-    .map((phase) => ({
-      phase,
-      workstreams: data.standardWorkstreams
+    .map((phase) => {
+      const workstreams = data.standardWorkstreams
         .filter((ws) => ws.enabled && resolveWorkstreamPhase(ws) === phase)
         .sort(
           (a, b) =>
             (a.order ?? data.standardWorkstreams.indexOf(a)) - (b.order ?? data.standardWorkstreams.indexOf(b))
-        ),
-    }))
+        );
+      const totalHours = workstreams.reduce((sum, ws) => {
+        const r = resultFor(ws.key);
+        return sum + (r ? r.hours + r.pmHours : 0);
+      }, 0);
+      const totalPrice = workstreams.reduce((sum, ws) => {
+        const r = resultFor(ws.key);
+        return sum + (r ? r.price + r.pmPrice : 0);
+      }, 0);
+      return { phase, workstreams, totalHours, totalPrice };
+    })
     .filter((group) => group.workstreams.length > 0);
 
   return (
@@ -63,7 +72,18 @@ export function PhasePage({
       </div>
 
       {groups.map((group) => (
-        <GroupCard key={group.phase ?? "na"} title={phaseTitle(group.phase, locale)}>
+        <GroupCard
+          key={group.phase ?? "na"}
+          title={phaseTitle(group.phase, locale)}
+          right={
+            <div className="text-right" title={t(s.phaseTotal, locale)}>
+              <div className="text-sm font-semibold tabular-nums text-brand-ink">
+                {formatCurrency(group.totalPrice, locale)}
+              </div>
+              <div className="text-xs tabular-nums text-slate-500">{formatHours(group.totalHours, locale)}</div>
+            </div>
+          }
+        >
           <ColumnHeader locale={locale} />
           <div className="divide-y divide-slate-100 p-1.5 pt-0">
             {group.workstreams.map((ws) =>

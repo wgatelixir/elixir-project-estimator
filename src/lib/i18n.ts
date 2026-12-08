@@ -61,6 +61,7 @@ export const UI_STRINGS = {
       nl: "Dezelfde workstreams als op het voorblad, gegroepeerd per opleverfase in plaats van per categorie - pas de fase van een workstream hier (of op het voorblad) aan om hem tussen deze blokken te verplaatsen.",
     },
     empty: { en: "No workstreams included yet - add or enable one on Cover.", nl: "Nog geen workstreams opgenomen - voeg er een toe of vink een aan op het voorblad." },
+    phaseTotal: { en: "Phase total (incl. PM)", nl: "Totaal fase (incl. PM)" },
   },
   templateUpgrade: {
     bannerTitle: { en: "Created with the old estimation template (V2)", nl: "Gemaakt met het oude estimation-template (V2)" },
