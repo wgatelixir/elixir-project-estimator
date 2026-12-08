@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ComplexityTable, LineActivityType, Locale, ProjectPhase, StandardLineItem, StandardWorkstream } from "@/lib/types";
 import {
   isProjectManagementLine,
+  lineItemEffectivePmPercent,
   lineItemFinalEffort,
   lineItemPeopleCount,
   lineItemPrice,
@@ -192,7 +193,7 @@ function LineItemGroup({
   const complexityStyle = COMPLEXITY_STYLES[classifyComplexity(active.complexity)];
   const range = lineItemRangeHours(active, workstream);
   const activeHours = lineItemFinalEffort(active, workstream);
-  const activePmPercent = active.pmPercent ?? pmPercent;
+  const activePmPercent = lineItemEffectivePmPercent(active, workstream, pmPercent);
   const activePeopleCount = lineItemPeopleCount(active);
   // Each tab only shows its own hours (e.g. Session vs. its linked Setup) -
   // this is the two/more added together, so the group's real total is visible
@@ -384,7 +385,7 @@ function LineItemGroup({
               max={100}
               step={1}
               value={active.pmPercent != null ? Math.round(active.pmPercent * 1000) / 10 : ""}
-              placeholder={String(Math.round(pmPercent * 1000) / 10)}
+              placeholder={String(Math.round((workstream.pmPercent ?? pmPercent) * 1000) / 10)}
               onChange={(e) => {
                 const raw = e.target.value;
                 if (raw === "") return updateItem(active.id, { pmPercent: null });
@@ -757,6 +758,27 @@ export function WorkstreamPanel({
             defaultRate={DEFAULT_HOURLY_RATES[workstream.key] ?? workstream.hourlyRate}
             locale={locale}
           />
+          {isCustom && (
+            <label className="flex items-center gap-1.5" title={t(s.workstreamPmPercentTitle, locale)}>
+              {t(s.workstreamPmPercentLabel, locale)}
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                value={workstream.pmPercent != null ? Math.round(workstream.pmPercent * 1000) / 10 : ""}
+                placeholder={String(Math.round(pmPercent * 1000) / 10)}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === "") return onChange({ ...workstream, pmPercent: null });
+                  const value = Number(raw);
+                  if (value >= 0 && value <= 100) onChange({ ...workstream, pmPercent: value / 100 });
+                }}
+                className="w-16 rounded border border-slate-300 bg-white px-1.5 py-1 text-right tabular-nums placeholder:text-slate-400 focus:border-brand-indigo focus:outline-none focus:ring-1 focus:ring-brand-indigo"
+              />
+              %
+            </label>
+          )}
           <span className={`font-medium ${workstream.enabled ? "text-brand-ink" : "text-slate-400"}`}>
             {formatHours(totalHours, locale)} &middot; {formatCurrency(totalPrice, locale)}
           </span>

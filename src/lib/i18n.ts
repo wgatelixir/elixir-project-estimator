@@ -32,6 +32,7 @@ export const UI_STRINGS = {
   },
   editor: {
     tabCover: { en: "Cover", nl: "Voorblad" },
+    tabPhase: { en: "Phase", nl: "Fase" },
     tabOverview: { en: "Overview", nl: "Overzicht" },
     tabHubspotLicense: { en: "HubSpot License", nl: "HubSpot-licentie" },
     tabRates: { en: "Rates", nl: "Tarieven" },
@@ -152,6 +153,11 @@ export const UI_STRINGS = {
       nl: "Niet opgenomen - deze uren en dit budget tellen niet mee in het totaal. Vink \"Deze workstream opnemen\" hierboven aan om het toe te voegen.",
     },
     hourlyRate: { en: "Hourly rate €", nl: "Uurtarief €" },
+    workstreamPmPercentLabel: { en: "PM %", nl: "PM %" },
+    workstreamPmPercentTitle: {
+      en: "PM percentage for every activity in this workstream. Leave empty to use the estimation's own PM percentage; a line can still override this on its own.",
+      nl: "PM-percentage voor elke activiteit in deze workstream. Laat leeg om het PM-percentage van de estimate te gebruiken; een regel kan dit nog steeds zelf overschrijven.",
+    },
     columnActivity: { en: "Activity", nl: "Activiteit" },
     columnTopic: { en: "Topic", nl: "Onderwerp" },
     columnDuration: { en: "Duration", nl: "Duur" },

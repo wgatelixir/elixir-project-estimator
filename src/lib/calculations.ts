@@ -250,14 +250,25 @@ export function isProjectManagementLine(item: Pick<StandardLineItem, "activity">
 }
 
 /**
- * Per-month PM hours: each included, non-PM line's own hours times its own
- * PM % override (see StandardLineItem.pmPercent), or the estimation's own
- * pmPercent when a line doesn't override it.
+ * A line's own effective PM % - its own override, else its workstream's own
+ * (see StandardWorkstream.pmPercent), else the estimation's own pmPercent.
+ */
+export function lineItemEffectivePmPercent(
+  item: Pick<StandardLineItem, "pmPercent">,
+  ws: Pick<StandardWorkstream, "pmPercent">,
+  pmPercent: number
+): number {
+  return item.pmPercent ?? ws.pmPercent ?? pmPercent;
+}
+
+/**
+ * Per-month PM hours: each included, non-PM line's own hours times its
+ * effective PM % (see lineItemEffectivePmPercent).
  */
 export function workstreamPmHours(ws: StandardWorkstream, pmPercent: number): number {
   return ws.items
     .filter((item) => item.enabled && !isProjectManagementLine(item))
-    .reduce((sum, item) => sum + lineItemFinalEffort(item, ws) * (item.pmPercent ?? pmPercent), 0);
+    .reduce((sum, item) => sum + lineItemFinalEffort(item, ws) * lineItemEffectivePmPercent(item, ws, pmPercent), 0);
 }
 
 export function computeStandardWorkstreamTotals(
@@ -273,18 +284,20 @@ export function computeStandardWorkstreamTotals(
   const months = workstreamMonths(ws);
   const hours = monthlyHours * months;
   const pmHours = (ws.enabled ? workstreamPmHours(ws, pmPercent) : 0) * months;
-  // Split the PM-eligible lines into those with their own override (fixed,
-  // regardless of the estimation's pmPercent) and those without (still
-  // driven by it) - see WorkstreamTotals.pmFixedHours/pmVariableBaseHours.
+  // Split the PM-eligible lines into those with their own or their
+  // workstream's own override (fixed, regardless of the estimation's
+  // pmPercent) and those without either (still driven by it) - see
+  // WorkstreamTotals.pmFixedHours/pmVariableBaseHours.
   let overriddenBaseHours = 0;
   let pmFixedMonthlyHours = 0;
   let nonOverriddenBaseHours = 0;
   for (const item of lines) {
     if (isProjectManagementLine(item)) continue;
     const itemHours = lineItemFinalEffort(item, ws);
-    if (item.pmPercent != null) {
+    const ownOrWorkstreamPercent = item.pmPercent ?? ws.pmPercent;
+    if (ownOrWorkstreamPercent != null) {
       overriddenBaseHours += itemHours;
-      pmFixedMonthlyHours += itemHours * item.pmPercent;
+      pmFixedMonthlyHours += itemHours * ownOrWorkstreamPercent;
     } else {
       nonOverriddenBaseHours += itemHours;
     }
@@ -304,7 +317,7 @@ export function computeStandardWorkstreamTotals(
     bucket.hours += lineItemFinalEffort(item, ws) * months;
     bucket.price += lineItemPrice(item, ws) * months;
     if (!isProjectManagementLine(item)) {
-      bucket.pmHours += lineItemFinalEffort(item, ws) * months * (item.pmPercent ?? pmPercent);
+      bucket.pmHours += lineItemFinalEffort(item, ws) * months * lineItemEffectivePmPercent(item, ws, pmPercent);
     }
     buckets.set(itemPhase, bucket);
   }

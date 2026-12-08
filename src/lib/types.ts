@@ -135,6 +135,15 @@ export interface StandardWorkstream {
   /** A disabled workstream contributes 0 hours/price and is collapsed in the UI. */
   enabled: boolean;
   hourlyRate: number;
+  /**
+   * This workstream's own PM percentage (a fraction); missing/null = the
+   * estimation's own pmPercent. Sits between that global default and a
+   * line's own override in StandardLineItem.pmPercent: a line resolves as
+   * `item.pmPercent ?? workstream.pmPercent ?? estimation.pmPercent`. Lets a
+   * client-specific workstream set its own PM overhead once, for every
+   * activity in it, still overridable per line where needed.
+   */
+  pmPercent?: number | null;
   items: StandardLineItem[];
   sessionComplexity: ComplexityTable;
   setupComplexity: ComplexityTable;
