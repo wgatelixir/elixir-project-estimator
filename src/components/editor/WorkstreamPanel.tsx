@@ -76,7 +76,11 @@ function LineLink({
       </p>
     );
   }
-  if (item.activity !== "Session Prep" && !item.linkedTo) return null;
+  // Any other activity type (Setup, Risk Buffer, a custom workstream's
+  // service activities, ...) can also optionally link to a session - not
+  // just Session Prep, so a Setup line that didn't come pre-linked from the
+  // template (e.g. most of Data Migration's) can still be grouped with its
+  // session.
   const sessions = workstream.items.filter((it) => it.activity === "Session");
   return (
     <label className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500" title={t(s.linkTitle, locale)}>
