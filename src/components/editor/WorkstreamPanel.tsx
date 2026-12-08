@@ -156,6 +156,8 @@ function LineItemGroup({
   childItems,
   workstream,
   isCustom,
+  otherWorkstreams,
+  onMoveLineGroup,
   pmPercent,
   locale,
   activityFilter,
@@ -173,6 +175,8 @@ function LineItemGroup({
   childItems: StandardLineItem[];
   workstream: StandardWorkstream;
   isCustom: boolean;
+  otherWorkstreams: StandardWorkstream[];
+  onMoveLineGroup: (targetKey: string, mainId: string) => void;
   /** The estimation's own PM percentage - shown as this line's placeholder when it doesn't override it. */
   pmPercent: number;
   locale: Locale;
@@ -532,9 +536,28 @@ function LineItemGroup({
             </select>
           </span>
         </label>
+        {isCustom && otherWorkstreams.length > 0 && (
+          <select
+            value=""
+            onChange={(e) => {
+              if (e.target.value) onMoveLineGroup(e.target.value, main.id);
+            }}
+            title={t(s.moveToWorkstreamTitle, locale)}
+            className="ml-auto rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-500 focus:border-brand-indigo focus:outline-none"
+          >
+            <option value="">{t(s.moveToWorkstreamLabel, locale)}</option>
+            {otherWorkstreams.map((ws) => (
+              <option key={ws.key} value={ws.key}>
+                {t(ws.label, locale)}
+              </option>
+            ))}
+          </select>
+        )}
         <button
           onClick={() => removeItem(active.id)}
-          className="ml-auto rounded p-1 text-slate-300 hover:bg-brand-crimson/5 hover:text-brand-crimson"
+          className={`rounded p-1 text-slate-300 hover:bg-brand-crimson/5 hover:text-brand-crimson ${
+            isCustom && otherWorkstreams.length > 0 ? "" : "ml-auto"
+          }`}
           title={t(s.removeLine, locale)}
         >
           <X {...iconProps} />
@@ -606,12 +629,17 @@ function ActivityFilterBar({
 export function WorkstreamPanel({
   workstream,
   onChange,
+  otherWorkstreams,
+  onMoveLineGroup,
   pmPercent,
   pmRate,
   locale = "en",
 }: {
   workstream: StandardWorkstream;
   onChange: (next: StandardWorkstream) => void;
+  /** Every other workstream in this estimation, as move-to-workstream targets. */
+  otherWorkstreams: StandardWorkstream[];
+  onMoveLineGroup: (targetKey: string, mainId: string) => void;
   pmPercent: number;
   pmRate: number;
   locale?: Locale;
@@ -906,6 +934,8 @@ export function WorkstreamPanel({
             childItems={childItems}
             workstream={workstream}
             isCustom={isCustom}
+            otherWorkstreams={otherWorkstreams}
+            onMoveLineGroup={onMoveLineGroup}
             pmPercent={pmPercent}
             locale={locale}
             activityFilter={activityFilter}

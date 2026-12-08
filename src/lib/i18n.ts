@@ -209,6 +209,11 @@ export const UI_STRINGS = {
     filterActivityLabel: { en: "Filter by activity:", nl: "Filteren op activiteit:" },
     filterActivityTitle: { en: "Filter by activity", nl: "Filteren op activiteit" },
     removeLine: { en: "Remove line", nl: "Regel verwijderen" },
+    moveToWorkstreamLabel: { en: "Move to...", nl: "Verplaatsen naar..." },
+    moveToWorkstreamTitle: {
+      en: "Move this line - and whatever's linked to it - to a different workstream. Everything about it (hours, notes, rate, complexity) is kept.",
+      nl: "Verplaats deze regel - en wat eraan gekoppeld is - naar een andere workstream. Alles erover (uren, notities, tarief, complexiteit) blijft behouden.",
+    },
     dragToReorder: { en: "Drag to reorder", nl: "Sleep om te verplaatsen" },
     workstreamName: { en: "Workstream name", nl: "Naam workstream" },
     workstreamType: { en: "Type", nl: "Type" },

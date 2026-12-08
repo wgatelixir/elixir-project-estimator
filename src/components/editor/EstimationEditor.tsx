@@ -244,6 +244,43 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
     markDirty();
   }
 
+  /**
+   * Moves a line - and whatever's linked to it (its Setup/Prep) - out of one
+   * workstream and into another, keeping everything else about those lines
+   * (hours, notes, rate, complexity, PM %...) exactly as they were. Avoids
+   * an id collision in the target by suffixing the moved line's id (and
+   * fixing up any linkedTo that pointed at it) only when the target
+   * already has that id - vanishingly rare, but cheap to guard against.
+   */
+  function moveLineGroup(sourceKey: string, targetKey: string, mainId: string) {
+    setData((prev) => {
+      const source = prev.standardWorkstreams.find((ws) => ws.key === sourceKey);
+      const target = prev.standardWorkstreams.find((ws) => ws.key === targetKey);
+      if (!source || !target || sourceKey === targetKey) return prev;
+      const movingIds = new Set([mainId, ...source.items.filter((it) => it.linkedTo === mainId).map((it) => it.id)]);
+      const targetIds = new Set(target.items.map((it) => it.id));
+      const idMap = new Map<string, string>();
+      const moved = source.items
+        .filter((it) => movingIds.has(it.id))
+        .map((it) => {
+          if (!targetIds.has(it.id)) return it;
+          const newId = `${it.id}-moved-${Math.random().toString(36).slice(2, 7)}`;
+          idMap.set(it.id, newId);
+          return { ...it, id: newId };
+        })
+        .map((it) => (it.linkedTo && idMap.has(it.linkedTo) ? { ...it, linkedTo: idMap.get(it.linkedTo) } : it));
+      return {
+        ...prev,
+        standardWorkstreams: prev.standardWorkstreams.map((ws) => {
+          if (ws.key === sourceKey) return { ...ws, items: ws.items.filter((it) => !movingIds.has(it.id)) };
+          if (ws.key === targetKey) return { ...ws, items: [...ws.items, ...moved] };
+          return ws;
+        }),
+      };
+    });
+    markDirty();
+  }
+
   function addWorkstream(ws: StandardWorkstream) {
     // Stays on the Cover page, where the new workstream's edit form opens; its tab appears in the bar.
     setData((prev) => ({ ...prev, standardWorkstreams: [...prev.standardWorkstreams, ws] }));
@@ -526,6 +563,8 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
                   key={activeWorkstream.key}
                   workstream={activeWorkstream}
                   onChange={(next) => updateWorkstream(activeWorkstream.key, next)}
+                  otherWorkstreams={data.standardWorkstreams.filter((ws) => ws.key !== activeWorkstream.key)}
+                  onMoveLineGroup={(targetKey, mainId) => moveLineGroup(activeWorkstream.key, targetKey, mainId)}
                   pmPercent={data.pmPercent}
                   pmRate={data.pmRate}
                   locale={locale}
