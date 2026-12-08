@@ -194,6 +194,13 @@ function LineItemGroup({
   const activeHours = lineItemFinalEffort(active, workstream);
   const activePmPercent = active.pmPercent ?? pmPercent;
   const activePeopleCount = lineItemPeopleCount(active);
+  // Each tab only shows its own hours (e.g. Session vs. its linked Setup) -
+  // this is the two/more added together, so the group's real total is visible
+  // without having to add the tabs up yourself.
+  const groupTotalHours = tabs.reduce(
+    (sum, it) => (it.enabled ? sum + lineItemFinalEffort(it, workstream) : sum),
+    0
+  );
 
   return (
     <div
@@ -329,6 +336,11 @@ function LineItemGroup({
           <div className="text-sm font-semibold tabular-nums text-brand-ink">
             {formatHours(lineItemFinalEffort(active, workstream), locale)}
           </div>
+          {tabs.length > 1 && (
+            <div className="text-[11px] tabular-nums text-slate-400" title={t(s.groupTotalTitle, locale)}>
+              {t(s.groupTotalLabel, locale)} {formatHours(groupTotalHours, locale)}
+            </div>
+          )}
           {activePeopleCount > 1 && (
             <div className="text-[11px] tabular-nums text-slate-400" title={t(s.peopleCountTitle, locale)}>
               &times;{activePeopleCount} {t(s.columnPeopleCount, locale).toLowerCase()}
