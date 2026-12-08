@@ -30,6 +30,7 @@ import { TopBar } from "./TopBar";
 import { SummarySidebar } from "./SummarySidebar";
 import { EditorNav, type NavGroup } from "./EditorNav";
 import { CoverPage } from "./CoverPage";
+import { PhasePage } from "./PhasePage";
 import { RatesPanel } from "./RatesPanel";
 import { OverviewPanel } from "./OverviewPanel";
 import { WorkstreamPanel } from "./WorkstreamPanel";
@@ -45,6 +46,7 @@ import {
   ClipboardList,
   FileText,
   LayoutDashboard,
+  LayoutGrid,
   Plug,
   Printer,
   Receipt,
@@ -55,6 +57,7 @@ import {
 } from "@/components/ui/icons";
 
 const COVER_TAB_ID = "cover";
+const PHASE_TAB_ID = "phase";
 const OVERVIEW_TAB_ID = "overview";
 const RATES_TAB_ID = "rates";
 const HUBSPOT_LICENSE_TAB_ID = "hubspot_license";
@@ -137,6 +140,7 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
         id: "fixed",
         items: [
           { id: COVER_TAB_ID, label: t(UI_STRINGS.editor.tabCover, locale), icon: FileText },
+          { id: PHASE_TAB_ID, label: t(UI_STRINGS.editor.tabPhase, locale), icon: LayoutGrid },
           { id: OVERVIEW_TAB_ID, label: t(UI_STRINGS.editor.tabOverview, locale), icon: LayoutDashboard },
           { id: RATES_TAB_ID, label: t(UI_STRINGS.editor.tabRates, locale), icon: Calculator },
           ...(FEATURES.hubspotLicense && data.hubspotLicense.enabled
@@ -488,6 +492,14 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
                   onChangeHubSpotLicense={updateHubSpotLicense}
                   onChangePm={updatePm}
                   onApplyServiceRate={applyServiceRate}
+                  locale={locale}
+                />
+              )}
+              {activeTab === PHASE_TAB_ID && (
+                <PhasePage
+                  data={data}
+                  onChangeWorkstream={updateWorkstream}
+                  onRemoveWorkstream={removeWorkstream}
                   locale={locale}
                 />
               )}

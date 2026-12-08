@@ -44,7 +44,7 @@ const ROW_GRID = "grid grid-cols-[minmax(0,1fr)_85px_105px_145px_58px_90px] item
 
 const PHASES: ProjectPhase[] = [1, 2, 3];
 
-function ColumnHeader({ locale }: { locale: Locale }) {
+export function ColumnHeader({ locale }: { locale: Locale }) {
   const s = UI_STRINGS.coverPage;
   return (
     <div className={`${ROW_GRID} px-3 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400`}>
@@ -140,7 +140,7 @@ function BudgetCell({ enabled, price, locale }: { enabled: boolean; price: numbe
   );
 }
 
-function WorkstreamRow({
+export function WorkstreamRow({
   workstream,
   hours,
   price,
@@ -307,7 +307,7 @@ interface CoverPageProps {
  * type, billing, retainer months, remove) behind the pencil button - so the
  * workstream can be defined and changed here without opening its tab.
  */
-function CustomWorkstreamRow({
+export function CustomWorkstreamRow({
   workstream,
   hours,
   price,
