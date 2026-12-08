@@ -45,6 +45,13 @@ export const UI_STRINGS = {
       en: "Every included onderdeel, grouped by delivery phase - set per onderdeel on Cover, or per session within a workstream. The same roadmap shown on the Proposal Summary's Overview page.",
       nl: "Elk opgenomen onderdeel, gegroepeerd per opleverfase - ingesteld per onderdeel op het voorblad, of per sessie binnen een workstream. Dezelfde roadmap als op de Overzicht-pagina van de Proposal Summary.",
     },
+    viewByPhase: { en: "By phase", nl: "Per fase" },
+    viewByWorkstream: { en: "By workstream", nl: "Per workstream" },
+    introByWorkstream: {
+      en: "Every included onderdeel in one flat list, in the same order as the phase view - just without the phase headings. Drag a row in the phase view to change where it sits here too.",
+      nl: "Elk opgenomen onderdeel in één platte lijst, in dezelfde volgorde als de weergave per fase - alleen zonder de faseindeling. Sleep een rij in de weergave per fase om ook hier de positie te wijzigen.",
+    },
+    columnPhase: { en: "Phase", nl: "Fase" },
   },
   templateUpgrade: {
     bannerTitle: { en: "Created with the old estimation template (V2)", nl: "Gemaakt met het oude estimation-template (V2)" },
@@ -412,6 +419,10 @@ export const UI_STRINGS = {
     grandTotal: { en: "Grand total", nl: "Totaalbedrag" },
     totalEffort: { en: "total effort", nl: "totale inspanning" },
     budgetRange: { en: "Budget range", nl: "Budgetbandbreedte" },
+    reorderWorkstreamTitle: {
+      en: "Drag to change this workstream's position within its phase",
+      nl: "Sleep om de positie van deze workstream binnen zijn fase te wijzigen",
+    },
     sessionsOverview: { en: "Sessions overview", nl: "Sessieoverzicht" },
     columnSession: { en: "Session", nl: "Sessie" },
     columnSetup: { en: "Setup", nl: "Setup" },

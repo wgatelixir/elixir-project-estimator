@@ -1,7 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import type { Locale, ProjectPhase } from "@/lib/types";
 import { groupByPhase, type EstimationTotals } from "@/lib/calculations";
 import { formatCurrency, formatHours, formatPercent } from "@/lib/format";
 import { t, UI_STRINGS } from "@/lib/i18n";
+import { GripVertical, iconProps } from "@/components/ui/icons";
 
 const OVERVIEW_COLS = ["40%", "20%", "20%", "20%"];
 
@@ -61,9 +65,40 @@ export function OverviewPmRow({
  * Shared by the Proposal Summary's own "Overview" page and the editor's
  * "Overview" tab, so both always show the identical roadmap.
  */
-export function PhaseOverviewTable({ totals, locale }: { totals: EstimationTotals; locale: Locale }) {
+export function PhaseOverviewTable({
+  totals,
+  locale,
+  onReorderPhase,
+}: {
+  totals: EstimationTotals;
+  locale: Locale;
+  /**
+   * When set, each row within a phase group gets a drag handle; dropping it
+   * elsewhere in the same group calls this with that phase and the group's
+   * new key order (see StandardWorkstream.order). Left unset on the
+   * client-facing Proposal Summary - reordering is an editor-only tool.
+   */
+  onReorderPhase?: (phase: ProjectPhase | null, orderedKeys: string[]) => void;
+}) {
   const s = UI_STRINGS.proposalSummary;
   const { groups: phaseGroups, showPhases } = groupByPhase(totals);
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ phase: ProjectPhase | null; key: string; after: boolean } | null>(null);
+
+  function moveRow(phase: ProjectPhase | null, fromKey: string, toKey: string, after: boolean) {
+    if (!onReorderPhase || fromKey === toKey) return;
+    const group = phaseGroups.find((g) => g.phase === phase);
+    if (!group) return;
+    const keys = group.rows.map((r) => r.key);
+    const fromIndex = keys.indexOf(fromKey);
+    if (fromIndex === -1) return;
+    keys.splice(fromIndex, 1);
+    let toIndex = keys.indexOf(toKey);
+    if (toIndex === -1) return;
+    if (after) toIndex += 1;
+    keys.splice(toIndex, 0, fromKey);
+    onReorderPhase(phase, keys);
+  }
 
   return (
     <>
@@ -89,8 +124,47 @@ export function PhaseOverviewTable({ totals, locale }: { totals: EstimationTotal
                 ]
               : []),
             ...group.rows.flatMap((w) => [
-              <tr key={w.key} className="print:break-inside-avoid">
+              <tr
+                key={w.key}
+                className={`print:break-inside-avoid ${dragKey === w.key ? "opacity-30" : ""} ${
+                  dropTarget?.phase === group.phase && dropTarget.key === w.key && dragKey !== w.key
+                    ? dropTarget.after
+                      ? "shadow-[inset_0_-2px_0_0_var(--color-brand-indigo)]"
+                      : "shadow-[inset_0_2px_0_0_var(--color-brand-indigo)]"
+                    : ""
+                }`}
+                onDragOver={(e) => {
+                  if (!onReorderPhase || !dragKey) return;
+                  e.preventDefault();
+                  const after = e.clientY - e.currentTarget.getBoundingClientRect().top > e.currentTarget.clientHeight / 2;
+                  setDropTarget({ phase: group.phase, key: w.key, after });
+                }}
+                onDrop={(e) => {
+                  if (!onReorderPhase || !dragKey) return;
+                  e.preventDefault();
+                  if (dropTarget) moveRow(group.phase, dragKey, dropTarget.key, dropTarget.after);
+                  setDragKey(null);
+                  setDropTarget(null);
+                }}
+              >
                 <td className="truncate px-3 py-1 text-brand-ink">
+                  {onReorderPhase && (
+                    <span
+                      draggable
+                      onDragStart={(e) => {
+                        setDragKey(w.key);
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      onDragEnd={() => {
+                        setDragKey(null);
+                        setDropTarget(null);
+                      }}
+                      title={t(s.reorderWorkstreamTitle, locale)}
+                      className="mr-1 inline-flex cursor-grab select-none align-middle text-slate-300 hover:text-slate-500 active:cursor-grabbing"
+                    >
+                      <GripVertical {...iconProps} />
+                    </span>
+                  )}
                   {t(w.label, locale)}
                   {w.isPartial && <span className="text-slate-400"> ({t(s.partialNote, locale)})</span>}
                   {w.retainer && <span className="text-slate-400"> ({retainerText(w.retainer, locale)})</span>}

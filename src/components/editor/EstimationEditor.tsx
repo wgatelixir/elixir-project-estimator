@@ -10,6 +10,7 @@ import type {
   HubSpotLicenseState,
   Locale,
   OpportunityPhase,
+  ProjectPhase,
   StandardWorkstream,
   ThirdPartyIntegrationState,
 } from "@/lib/types";
@@ -221,6 +222,20 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
     setData((prev) => ({
       ...prev,
       standardWorkstreams: prev.standardWorkstreams.map((ws) => (ws.key === key ? next : ws)),
+    }));
+    markDirty();
+  }
+
+  // orderedKeys is one phase group's new key order (see PhaseOverviewTable's
+  // drag-and-drop) - every workstream in it gets its position as its order;
+  // everything else is left alone.
+  function reorderWorkstreams(_phase: ProjectPhase | null, orderedKeys: string[]) {
+    setData((prev) => ({
+      ...prev,
+      standardWorkstreams: prev.standardWorkstreams.map((ws) => {
+        const index = orderedKeys.indexOf(ws.key);
+        return index === -1 ? ws : { ...ws, order: index };
+      }),
     }));
     markDirty();
   }
@@ -476,7 +491,9 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
                   locale={locale}
                 />
               )}
-              {activeTab === OVERVIEW_TAB_ID && <OverviewPanel totals={totals} locale={locale} />}
+              {activeTab === OVERVIEW_TAB_ID && (
+                <OverviewPanel totals={totals} locale={locale} onReorderPhase={reorderWorkstreams} />
+              )}
               {activeTab === RATES_TAB_ID && (
                 <RatesPanel
                   data={data}
