@@ -22,6 +22,8 @@ export type ComplexityTable = Record<string, ComplexityTableEntry>;
 export type LineActivityType =
   | "Session"
   | "Session Prep"
+  /** Follow-up/write-up work after a session (homework, elaborating notes into findings) - the mirror of Session Prep. */
+  | "Recap"
   | "Setup"
   | "Risk Buffer"
   | "Desk work"

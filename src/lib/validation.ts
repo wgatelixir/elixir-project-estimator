@@ -20,6 +20,7 @@ const standardLineItemSchema = z.object({
   activity: z.enum([
     "Session",
     "Session Prep",
+    "Recap",
     "Setup",
     "Risk Buffer",
     "Desk work",

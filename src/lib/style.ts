@@ -114,6 +114,7 @@ export const COMPLEXITY_DESCRIPTIONS: Record<
 export type ActivityBand =
   | "session"
   | "session-prep"
+  | "recap"
   | "setup"
   | "risk-buffer"
   | "desk-work"
@@ -126,6 +127,7 @@ export function classifyActivity(activity: string): ActivityBand {
   const a = activity.toLowerCase();
   if (a === "session") return "session";
   if (a === "session prep") return "session-prep";
+  if (a === "recap") return "recap";
   if (a === "setup") return "setup";
   if (a === "risk buffer") return "risk-buffer";
   if (a === "consulting") return "consulting";
@@ -159,6 +161,14 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
     dot: "bg-blue-400",
     rowBg: "bg-blue-100/80",
     label: { en: "Session Prep", nl: "Voorbereiding" },
+  },
+  // Cyan, the mirror of Session Prep's blue - follow-up work after the
+  // session (write-up, elaborating notes into findings) rather than before it.
+  recap: {
+    badge: "bg-cyan-100 text-cyan-700",
+    dot: "bg-cyan-400",
+    rowBg: "bg-cyan-100/80",
+    label: { en: "Recap", nl: "Uitwerking" },
   },
   setup: {
     badge: "bg-slate-200 text-slate-700",
@@ -207,7 +217,7 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
 
 // "desk-work" is left out: only legacy (V2-template) estimations still use it, and its
 // badge on those rows is self-explanatory.
-export const ACTIVITY_LEGEND: ActivityBand[] = ["session", "session-prep", "setup", "risk-buffer"];
+export const ACTIVITY_LEGEND: ActivityBand[] = ["session", "session-prep", "recap", "setup", "risk-buffer"];
 /** Client-specific workstreams also offer the service activities. */
 export const CUSTOM_ACTIVITY_LEGEND: ActivityBand[] = [...ACTIVITY_LEGEND, "consulting", "development", "support", "project-management"];
 

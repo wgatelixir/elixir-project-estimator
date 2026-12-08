@@ -301,6 +301,7 @@ function LineItemGroup({
               >
                 <option value="Session">{t(s.activitySession, locale)}</option>
                 <option value="Session Prep">{t(s.activitySessionPrep, locale)}</option>
+                <option value="Recap">{t(s.activityRecap, locale)}</option>
                 <option value="Setup">{t(s.activitySetup, locale)}</option>
                 <option value="Risk Buffer">{t(s.activityRiskBuffer, locale)}</option>
                 <option value="Consulting">{t(s.activityConsulting, locale)}</option>
@@ -474,7 +475,7 @@ function LineItemGroup({
             className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
           />
         </label>
-        {(active.activity === "Session" || active.activity === "Session Prep") && (
+        {(active.activity === "Session" || active.activity === "Session Prep" || active.activity === "Recap") && (
           <label className="flex items-center gap-1.5" title={t(s.occurrencesTitle, locale)}>
             {t(s.columnOccurrences, locale)}
             <input
@@ -692,9 +693,9 @@ export function WorkstreamPanel({
   function addItem() {
     if (!newTopic.trim()) return;
     const topicText = newTopic.trim();
-    // A new prep line links itself to the session with the same topic, if there is one.
+    // A new prep/recap line links itself to the session with the same topic, if there is one.
     const sameTopicSession =
-      newActivity === "Session Prep"
+      newActivity === "Session Prep" || newActivity === "Recap"
         ? workstream.items.find(
             (it) => it.activity === "Session" && it.topic[locale].trim().toLowerCase() === topicText.toLowerCase()
           )
@@ -1003,6 +1004,7 @@ export function WorkstreamPanel({
         >
           <option value="Session">{t(s.activitySession, locale)}</option>
           <option value="Session Prep">{t(s.activitySessionPrep, locale)}</option>
+          <option value="Recap">{t(s.activityRecap, locale)}</option>
           <option value="Setup">{t(s.activitySetup, locale)}</option>
           <option value="Risk Buffer">{t(s.activityRiskBuffer, locale)}</option>
           {isCustom && (

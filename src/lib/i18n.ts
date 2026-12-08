@@ -246,6 +246,7 @@ export const UI_STRINGS = {
     complexityTablesAdvanced: { en: "Complexity tables (advanced)", nl: "Complexiteitstabellen (geavanceerd)" },
     activitySession: { en: "Session", nl: "Sessie" },
     activitySessionPrep: { en: "Session Prep", nl: "Voorbereiding" },
+    activityRecap: { en: "Recap", nl: "Uitwerking" },
     activitySetup: { en: "Setup", nl: "Setup" },
     activityRiskBuffer: { en: "Risk Buffer", nl: "Risicobuffer" },
     activityConsulting: { en: "Consulting", nl: "Consulting" },

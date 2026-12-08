@@ -135,8 +135,8 @@ export interface SessionSetupSplit {
 /**
  * Splits a standard workstream's lines into the two client-facing blocks for
  * the Proposal Summary's Sessions overview page: Session (always includes
- * Session Prep - a prep/write-up line answers the same question as its
- * session, not a separate one) and Setup (the workstream's own build/config
+ * Session Prep and Recap - a prep/write-up line answers the same question as
+ * its session, not a separate one) and Setup (the workstream's own build/config
  * work, kept separate). Technical Assessment is the one named exception:
  * none of its "Setup"-activity lines are independent build work - they're
  * either a session's own write-up or the closing Functional Requirements
@@ -154,7 +154,8 @@ export function workstreamSessionSetupSplit(ws: StandardWorkstream): SessionSetu
   let setupPrice = 0;
   for (const item of ws.items) {
     if (!item.enabled) continue;
-    const isSessionLike = item.activity === "Session" || item.activity === "Session Prep";
+    const isSessionLike =
+      item.activity === "Session" || item.activity === "Session Prep" || item.activity === "Recap";
     const isSetup = item.activity === "Setup";
     if (!isSessionLike && !isSetup) continue;
     const hours = lineItemFinalEffort(item, ws);
