@@ -25,7 +25,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
     items: [
       {
         id: "business_assessment-1-strategy-interview",
-        activity: "Session",
+        activity: "Interview",
         topic: { en: "Strategy Interview", nl: "Strategie-interview" },
         duration: 1.0,
         standardEffort: 2.0,
@@ -36,7 +36,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-2-marketing-interview",
-        activity: "Session",
+        activity: "Interview",
         topic: { en: "Marketing Interview", nl: "Marketing-interview" },
         duration: 1.0,
         standardEffort: 2.0,
@@ -47,7 +47,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-3-sales-interview",
-        activity: "Session",
+        activity: "Interview",
         topic: { en: "Sales Interview", nl: "Sales-interview" },
         duration: 1.0,
         standardEffort: 2.0,
@@ -58,7 +58,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-4-service-interview",
-        activity: "Session",
+        activity: "Interview",
         topic: { en: "Service Interview", nl: "Service-interview" },
         duration: 1.0,
         standardEffort: 2.0,
@@ -69,7 +69,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-5-datait-interview-reverse-demo",
-        activity: "Session",
+        activity: "Interview",
         topic: { en: "Data/IT Interview - Reverse demo", nl: "Data/IT-interview - Reverse demo" },
         duration: 1.0,
         standardEffort: 2.0,
@@ -91,7 +91,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-7-strategy-interview",
-        activity: "Setup",
+        activity: "Interview Setup",
         topic: { en: "Strategy Interview", nl: "Strategie-interview" },
         duration: null,
         standardEffort: 1.0,
@@ -103,7 +103,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-8-marketing-interview",
-        activity: "Setup",
+        activity: "Interview Setup",
         topic: { en: "Marketing Interview", nl: "Marketing-interview" },
         duration: null,
         standardEffort: 1.0,
@@ -115,7 +115,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-9-sales-interview",
-        activity: "Setup",
+        activity: "Interview Setup",
         topic: { en: "Sales Interview", nl: "Sales-interview" },
         duration: null,
         standardEffort: 1.0,
@@ -127,7 +127,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-10-service-interview",
-        activity: "Setup",
+        activity: "Interview Setup",
         topic: { en: "Service Interview", nl: "Service-interview" },
         duration: null,
         standardEffort: 1.0,
@@ -139,7 +139,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-11-datait-interview-reverse-demo",
-        activity: "Setup",
+        activity: "Interview Setup",
         topic: { en: "Data/IT Interview - Reverse demo", nl: "Data/IT-interview - Reverse demo" },
         duration: null,
         standardEffort: 1.0,
