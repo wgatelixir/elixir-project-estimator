@@ -135,7 +135,7 @@ export interface SessionSetupSplit {
 /**
  * Splits a standard workstream's lines into the two client-facing blocks for
  * the Proposal Summary's Sessions overview page: Session (always includes
- * Session Prep and Recap - a prep/write-up line answers the same question as
+ * Session Prep and Recap (shown to users as "Session Wrap-up") - a prep/write-up line answers the same question as
  * its session, not a separate one) and Setup (the workstream's own build/config
  * work, kept separate). Technical Assessment is the one named exception:
  * none of its "Setup"-activity lines are independent build work - they're

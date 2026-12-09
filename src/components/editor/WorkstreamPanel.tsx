@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ComplexityTable, LineActivityType, Locale, ProjectPhase, StandardLineItem, StandardWorkstream } from "@/lib/types";
 import {
   isProjectManagementLine,
+  lineItemComplexityHours,
   lineItemEffectivePmPercent,
   lineItemFinalEffort,
   lineItemOccurrences,
@@ -30,7 +31,14 @@ import {
 } from "@/lib/style";
 import { DEFAULT_HOURLY_RATES } from "@/lib/templates";
 import { t, UI_STRINGS } from "@/lib/i18n";
-import { removeLine, setLineComplexity, setLineEnabled, setLineRange } from "@/lib/lineLinks";
+import {
+  isTemplateLine,
+  removeLine,
+  setLineComplexity,
+  setLineEnabled,
+  setLineOccurrences,
+  setLineRange,
+} from "@/lib/lineLinks";
 import { CUSTOM_WORKSTREAM_TYPES, CUSTOM_WORKSTREAM_TYPE_LABELS, DEFAULT_RETAINER_MONTHS } from "@/lib/customWorkstreams";
 import type { CustomWorkstreamType } from "@/lib/types";
 import { CollapsibleComplexityGuide } from "./Legend";
@@ -200,6 +208,7 @@ function LineItemGroup({
   const active = filterMatch ?? tabs.find((it) => it.id === activeId) ?? main;
   const activityStyle = ACTIVITY_STYLES[classifyActivity(active.activity)];
   const complexityStyle = COMPLEXITY_STYLES[classifyComplexity(active.complexity)];
+  const complexityDelta = lineItemComplexityHours(active, workstream);
   const range = lineItemRangeHours(active, workstream);
   const activeHours = lineItemFinalEffort(active, workstream);
   const activePmPercent = lineItemEffectivePmPercent(active, workstream, pmPercent);
@@ -286,7 +295,7 @@ function LineItemGroup({
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {isCustom ? (
+            {isCustom || !isTemplateLine(active.id) ? (
               <select
                 value={active.activity}
                 onChange={(e) => {
@@ -304,10 +313,14 @@ function LineItemGroup({
                 <option value="Recap">{t(s.activityRecap, locale)}</option>
                 <option value="Setup">{t(s.activitySetup, locale)}</option>
                 <option value="Risk Buffer">{t(s.activityRiskBuffer, locale)}</option>
-                <option value="Consulting">{t(s.activityConsulting, locale)}</option>
-                <option value="Development">{t(s.activityDevelopment, locale)}</option>
-                <option value="Support">{t(s.activitySupport, locale)}</option>
-                <option value="Project Management">{t(s.activityProjectManagement, locale)}</option>
+                {isCustom && (
+                  <>
+                    <option value="Consulting">{t(s.activityConsulting, locale)}</option>
+                    <option value="Development">{t(s.activityDevelopment, locale)}</option>
+                    <option value="Support">{t(s.activitySupport, locale)}</option>
+                    <option value="Project Management">{t(s.activityProjectManagement, locale)}</option>
+                  </>
+                )}
               </select>
             ) : (
               <span
@@ -451,7 +464,7 @@ function LineItemGroup({
             />
           </label>
         ) : null}
-        <label className="flex items-center gap-1.5">
+        <label className="flex items-center gap-1.5" title={t(s.columnStandardTitle, locale)}>
           {t(isCustom ? s.columnHours : s.columnStandard, locale)}
           <input
             type="number"
@@ -485,13 +498,16 @@ function LineItemGroup({
               value={active.occurrences ?? 1}
               onChange={(e) => {
                 const value = Number(e.target.value);
-                updateItem(active.id, { occurrences: value >= 1 ? Math.round(value) : 1 });
+                onChange(setLineOccurrences(workstream, active.id, value >= 1 ? Math.round(value) : 1));
               }}
               className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
             />
           </label>
         )}
-        <label className="flex items-center gap-1.5">
+        <label
+          className="flex items-center gap-1.5"
+          title={`${t(s.columnComplexityTitle, locale)} ${complexityDelta >= 0 ? "+" : ""}${formatHours(complexityDelta, locale)}.`}
+        >
           {t(s.columnComplexity, locale)}
           <select
             value={active.complexity}

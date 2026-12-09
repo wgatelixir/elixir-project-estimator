@@ -170,7 +170,10 @@ export const UI_STRINGS = {
     columnActivity: { en: "Activity", nl: "Activiteit" },
     columnTopic: { en: "Topic", nl: "Onderwerp" },
     columnDuration: { en: "Duration", nl: "Duur" },
-    durationTitle: { en: "Session length in hours (informational, not counted in totals)", nl: "Sessieduur in uren (ter info, telt niet mee in de totalen)" },
+    durationTitle: {
+      en: "Session length in hours, shown for reference only - it does not feed into Standard, Complexity or the hours this line is actually budgeted for. Change Standard or Complexity to affect the budget.",
+      nl: "Sessieduur in uren, alleen ter referentie - telt niet door in Standaard, Complexiteit of de uren waarop deze regel echt begroot wordt. Pas Standaard of Complexiteit aan om het budget te veranderen.",
+    },
     notesPlaceholder: { en: "Add a note...", nl: "Notitie toevoegen..." },
     groupTotalLabel: { en: "Total", nl: "Totaal" },
     groupTotalTitle: {
@@ -182,6 +185,14 @@ export const UI_STRINGS = {
       nl: "Activiteittype van deze regel aanpassen - alles verder (uren, notities, tarief, PM %) blijft behouden.",
     },
     columnStandard: { en: "Standard", nl: "Standaard" },
+    columnStandardTitle: {
+      en: "This line's base hours, at the 'Standard' complexity level. The Complexity field to the right adds hours on top for a higher level, or removes them for a lower one - Duration plays no part in this.",
+      nl: "De basisuren van deze regel, bij complexiteitsniveau 'Standaard'. Het veld Complexiteit ernaast telt er uren bij op voor een hoger niveau, of haalt ze eraf voor een lager niveau - Duur speelt hierin geen rol.",
+    },
+    columnComplexityTitle: {
+      en: "Adds to (or subtracts from) the Standard hours for this level - currently",
+      nl: "Telt uren bij de Standaard-uren op (of haalt ze eraf) voor dit niveau - momenteel",
+    },
     columnPeopleCount: { en: "People", nl: "Personen" },
     peopleCountTitle: {
       en: "How many Elixir people this line needs. Multiplies into the final effort - a 4-hour session with 2 people budgets 8 hours, not 4.",
@@ -189,8 +200,8 @@ export const UI_STRINGS = {
     },
     columnOccurrences: { en: "Occurrences", nl: "Aantal keer" },
     occurrencesTitle: {
-      en: "How many times this session happens. Multiplies into the final effort - 3 occurrences of a 4-hour session with 2 people budgets 24 hours, not 4.",
-      nl: "Hoe vaak deze sessie plaatsvindt. Telt mee in de uiteindelijke inspanning - 3 keer een sessie van 4 uur met 2 personen budgetteert 24 uur, niet 4.",
+      en: "How many times this session happens. Multiplies into the final effort - 3 occurrences of a 4-hour session with 2 people budgets 24 hours, not 4. Setting this on a Session also sets it on its linked Session Prep/Wrap-up lines.",
+      nl: "Hoe vaak deze sessie plaatsvindt. Telt mee in de uiteindelijke inspanning - 3 keer een sessie van 4 uur met 2 personen budgetteert 24 uur, niet 4. Dit instellen bij een sessie zet het ook bij de gekoppelde voorbereidings-/afrondingsregels.",
     },
     columnComplexity: { en: "Complexity", nl: "Complexiteit" },
     rangeLow: { en: "Low range", nl: "Ondergrens" },
@@ -247,7 +258,7 @@ export const UI_STRINGS = {
     complexityTablesAdvanced: { en: "Complexity tables (advanced)", nl: "Complexiteitstabellen (geavanceerd)" },
     activitySession: { en: "Session", nl: "Sessie" },
     activitySessionPrep: { en: "Session Prep", nl: "Voorbereiding" },
-    activityRecap: { en: "Recap", nl: "Uitwerking" },
+    activityRecap: { en: "Session Wrap-up", nl: "Afronding" },
     activitySetup: { en: "Setup", nl: "Setup" },
     activityRiskBuffer: { en: "Risk Buffer", nl: "Risicobuffer" },
     activityConsulting: { en: "Consulting", nl: "Consulting" },

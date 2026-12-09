@@ -168,7 +168,7 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
     badge: "bg-cyan-100 text-cyan-700",
     dot: "bg-cyan-400",
     rowBg: "bg-cyan-100/80",
-    label: { en: "Recap", nl: "Uitwerking" },
+    label: { en: "Session Wrap-up", nl: "Afronding" },
   },
   setup: {
     badge: "bg-slate-200 text-slate-700",
