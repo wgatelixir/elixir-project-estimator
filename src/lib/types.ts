@@ -24,7 +24,16 @@ export type LineActivityType =
   | "Session Prep"
   /** Follow-up/write-up work after a session (homework, elaborating notes into findings) - the mirror of Session Prep. Shown to users as "Session Wrap-up". */
   | "Recap"
+  /**
+   * Mechanically identical to "Session" (can have Session Prep/Wrap-up/Setup
+   * linked to it, same occurrences/complexity/range propagation) - a separate
+   * wording for a booking that's specifically an interview, so its badge
+   * doesn't read "Session" next to a topic that already says "Interview".
+   */
+  | "Interview"
   | "Setup"
+  /** Mechanically identical to "Setup" - the write-up wording for an Interview, same reasoning as "Interview" above. */
+  | "Interview Setup"
   | "Risk Buffer"
   | "Desk work"
   // Service activities, offered in client-specific workstreams.

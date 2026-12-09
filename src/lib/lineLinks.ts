@@ -5,7 +5,12 @@
 // the link is a convenience, never a lock.
 
 import { STANDARD_WORKSTREAM_TEMPLATES } from "./templates";
-import type { EstimationState, StandardWorkstream } from "./types";
+import type { EstimationState, LineActivityType, StandardWorkstream } from "./types";
+
+/** "Session" and "Interview" are mechanically the same thing - a bookable line other lines can link to. */
+export function isSessionLikeParent(activity: LineActivityType): boolean {
+  return activity === "Session" || activity === "Interview";
+}
 
 const TEMPLATE_LINKS = new Map(
   STANDARD_WORKSTREAM_TEMPLATES.flatMap((ws) =>
@@ -51,9 +56,9 @@ export function backfillTemplateLinks(state: EstimationState): EstimationState {
   };
 }
 
-/** Switches a line on/off; for a Session, its linked lines follow. */
+/** Switches a line on/off; for a Session (or Interview), its linked lines follow. */
 export function setLineEnabled(ws: StandardWorkstream, id: string, enabled: boolean): StandardWorkstream {
-  const isSession = ws.items.some((item) => item.id === id && item.activity === "Session");
+  const isSession = ws.items.some((item) => item.id === id && isSessionLikeParent(item.activity));
   return {
     ...ws,
     items: ws.items.map((item) =>
@@ -69,7 +74,7 @@ export function setLineEnabled(ws: StandardWorkstream, id: string, enabled: bool
  * on its own afterwards, same as every other link.
  */
 export function setLineOccurrences(ws: StandardWorkstream, id: string, occurrences: number): StandardWorkstream {
-  const isSession = ws.items.some((item) => item.id === id && item.activity === "Session");
+  const isSession = ws.items.some((item) => item.id === id && isSessionLikeParent(item.activity));
   return {
     ...ws,
     items: ws.items.map((item) =>
@@ -84,7 +89,7 @@ export function setLineOccurrences(ws: StandardWorkstream, id: string, occurrenc
  * same Low/Standard/Medium/High levels in every template workstream).
  */
 export function setLineComplexity(ws: StandardWorkstream, id: string, complexity: string): StandardWorkstream {
-  const isSession = ws.items.some((item) => item.id === id && item.activity === "Session");
+  const isSession = ws.items.some((item) => item.id === id && isSessionLikeParent(item.activity));
   return {
     ...ws,
     items: ws.items.map((item) => {
@@ -109,7 +114,7 @@ export function setLineRange(
   bound: "rangeLow" | "rangeHigh",
   value: string | null
 ): StandardWorkstream {
-  const isSession = ws.items.some((item) => item.id === id && item.activity === "Session");
+  const isSession = ws.items.some((item) => item.id === id && isSessionLikeParent(item.activity));
   return {
     ...ws,
     items: ws.items.map((item) => {

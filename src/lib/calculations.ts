@@ -134,10 +134,13 @@ export interface SessionSetupSplit {
 
 /**
  * Splits a standard workstream's lines into the two client-facing blocks for
- * the Proposal Summary's Sessions overview page: Session (always includes
- * Session Prep and Recap (shown to users as "Session Wrap-up") - a prep/write-up line answers the same question as
- * its session, not a separate one) and Setup (the workstream's own build/config
- * work, kept separate). Technical Assessment is the one named exception:
+ * the Proposal Summary's Sessions overview page: Session (an "Interview" counts
+ * the same as a "Session" here - they're mechanically identical, just worded
+ * differently; always also includes Session Prep and the wrap-up (Recap) - a
+ * prep/write-up line answers the same question as its session, not a separate
+ * one) and Setup ("Interview Setup" counts the same as "Setup" - the
+ * workstream's own build/config work, kept separate). Technical Assessment is
+ * the one named exception:
  * none of its "Setup"-activity lines are independent build work - they're
  * either a session's own write-up or the closing Functional Requirements
  * Document - so its Setup is folded into Session too, same as Session Prep.
@@ -155,8 +158,11 @@ export function workstreamSessionSetupSplit(ws: StandardWorkstream): SessionSetu
   for (const item of ws.items) {
     if (!item.enabled) continue;
     const isSessionLike =
-      item.activity === "Session" || item.activity === "Session Prep" || item.activity === "Recap";
-    const isSetup = item.activity === "Setup";
+      item.activity === "Session" ||
+      item.activity === "Session Prep" ||
+      item.activity === "Recap" ||
+      item.activity === "Interview";
+    const isSetup = item.activity === "Setup" || item.activity === "Interview Setup";
     if (!isSessionLike && !isSetup) continue;
     const hours = lineItemFinalEffort(item, ws);
     const price = lineItemPrice(item, ws);

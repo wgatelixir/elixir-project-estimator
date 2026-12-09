@@ -115,7 +115,9 @@ export type ActivityBand =
   | "session"
   | "session-prep"
   | "recap"
+  | "interview"
   | "setup"
+  | "interview-setup"
   | "risk-buffer"
   | "desk-work"
   | "consulting"
@@ -128,7 +130,9 @@ export function classifyActivity(activity: string): ActivityBand {
   if (a === "session") return "session";
   if (a === "session prep") return "session-prep";
   if (a === "recap") return "recap";
+  if (a === "interview") return "interview";
   if (a === "setup") return "setup";
+  if (a === "interview setup") return "interview-setup";
   if (a === "risk buffer") return "risk-buffer";
   if (a === "consulting") return "consulting";
   if (a === "development") return "development";
@@ -170,11 +174,28 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
     rowBg: "bg-cyan-100/80",
     label: { en: "Session Wrap-up", nl: "Afronding" },
   },
+  // Purple, a sibling of Session's indigo - mechanically the same thing (a
+  // bookable parent line that Session Prep/Wrap-up/Setup can link to), just
+  // worded "Interview" so the badge doesn't read "Session" next to a topic
+  // that already says "Interview".
+  interview: {
+    badge: "bg-purple-100 text-purple-700",
+    dot: "bg-purple-400",
+    rowBg: "bg-purple-100/80",
+    label: { en: "Interview", nl: "Interview" },
+  },
   setup: {
     badge: "bg-slate-200 text-slate-700",
     dot: "bg-slate-500",
     rowBg: "bg-slate-200/80",
     label: { en: "Setup", nl: "Setup" },
+  },
+  // Rose, a sibling of Setup's slate - the "Interview" wording for Setup, same reasoning as above.
+  "interview-setup": {
+    badge: "bg-rose-100 text-rose-700",
+    dot: "bg-rose-400",
+    rowBg: "bg-rose-100/80",
+    label: { en: "Interview Setup", nl: "Interview setup" },
   },
   // Orange, not amber - amber is Complexity's "Medium" color, same reasoning.
   "risk-buffer": {
@@ -217,7 +238,15 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
 
 // "desk-work" is left out: only legacy (V2-template) estimations still use it, and its
 // badge on those rows is self-explanatory.
-export const ACTIVITY_LEGEND: ActivityBand[] = ["session", "session-prep", "recap", "setup", "risk-buffer"];
+export const ACTIVITY_LEGEND: ActivityBand[] = [
+  "session",
+  "session-prep",
+  "recap",
+  "interview",
+  "setup",
+  "interview-setup",
+  "risk-buffer",
+];
 /** Client-specific workstreams also offer the service activities. */
 export const CUSTOM_ACTIVITY_LEGEND: ActivityBand[] = [...ACTIVITY_LEGEND, "consulting", "development", "support", "project-management"];
 
