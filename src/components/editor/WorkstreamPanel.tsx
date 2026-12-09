@@ -346,7 +346,12 @@ function LineItemGroup({
               item={active}
               workstream={workstream}
               locale={locale}
-              onChange={(linkedTo) => updateItem(active.id, { linkedTo })}
+              onChange={(linkedTo) => {
+                // Linking to a session also takes on its current occurrences right
+                // away, not just on the next time the session's own count changes.
+                const session = linkedTo ? workstream.items.find((it) => it.id === linkedTo) : undefined;
+                updateItem(active.id, { linkedTo, ...(session ? { occurrences: session.occurrences } : {}) });
+              }}
               hideSessionBadge={tabs.length > 1}
             />
             <LinePhaseSelect
@@ -729,6 +734,10 @@ export function WorkstreamPanel({
       enabled: true,
       // A project management line starts at the PM rate (still editable per line).
       ...(newActivity === "Project Management" ? { hourlyRate: pmRate } : {}),
+      // Auto-linking to a session also takes on its current occurrences, same as
+      // linking an existing line does (see LineLink's onChange below) - a prep/wrap-up
+      // added to an already-multi-occurrence session shouldn't start out at 1.
+      ...(sameTopicSession ? { occurrences: sameTopicSession.occurrences } : {}),
     };
     // Land the new line at the end of its own activity group (e.g. after the last
     // Session Prep line) rather than at the bottom of the table.
