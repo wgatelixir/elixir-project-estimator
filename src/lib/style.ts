@@ -118,6 +118,7 @@ export type ActivityBand =
   | "interview"
   | "setup"
   | "interview-setup"
+  | "interview-recap"
   | "risk-buffer"
   | "desk-work"
   | "consulting"
@@ -133,6 +134,7 @@ export function classifyActivity(activity: string): ActivityBand {
   if (a === "interview") return "interview";
   if (a === "setup") return "setup";
   if (a === "interview setup") return "interview-setup";
+  if (a === "interview recap") return "interview-recap";
   if (a === "risk buffer") return "risk-buffer";
   if (a === "consulting") return "consulting";
   if (a === "development") return "development";
@@ -197,6 +199,14 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
     rowBg: "bg-rose-100/80",
     label: { en: "Interview Setup", nl: "Interview setup" },
   },
+  // Pink, a sibling of Recap's cyan - the "Interview" wording for the
+  // wrap-up/processing work, same reasoning as "Interview" and "Interview Setup" above.
+  "interview-recap": {
+    badge: "bg-pink-100 text-pink-700",
+    dot: "bg-pink-400",
+    rowBg: "bg-pink-100/80",
+    label: { en: "Interview Wrap-up", nl: "Interview afronding" },
+  },
   // Orange, not amber - amber is Complexity's "Medium" color, same reasoning.
   "risk-buffer": {
     badge: "bg-orange-100 text-orange-800",
@@ -245,6 +255,7 @@ export const ACTIVITY_LEGEND: ActivityBand[] = [
   "interview",
   "setup",
   "interview-setup",
+  "interview-recap",
   "risk-buffer",
 ];
 /** Client-specific workstreams also offer the service activities. */

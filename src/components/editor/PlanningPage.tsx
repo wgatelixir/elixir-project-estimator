@@ -4,20 +4,30 @@ import { useMemo, useState } from "react";
 import type { EstimationState, Locale, StandardWorkstream } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
-import { allOccurrences, setOccurrenceDate, workstreamGanttRows, type OccurrenceRef, type PlannedOccurrence } from "@/lib/planning";
+import {
+  addMonthsISO,
+  allOccurrences,
+  setOccurrenceDate,
+  todayISODate,
+  workstreamGanttRows,
+  type OccurrenceRef,
+  type PlannedOccurrence,
+} from "@/lib/planning";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
 import { PlanningGantt } from "./PlanningGantt";
-import { Calendar, iconProps } from "@/components/ui/icons";
+import { Calendar, ChevronLeft, ChevronRight, iconProps } from "@/components/ui/icons";
 
 /** One row in either the Unscheduled or Scheduled sessions table - same shape, just a different starting date value. */
 function OccurrenceRow({
   occ,
   onChangeDate,
+  onChangeTopic,
   locale,
 }: {
   occ: PlannedOccurrence;
   onChangeDate: (date: string | null) => void;
+  onChangeTopic: (topic: string) => void;
   locale: Locale;
 }) {
   const s = UI_STRINGS.planningPage;
@@ -30,9 +40,12 @@ function OccurrenceRow({
       <span className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
         {t(style.label, locale)}
       </span>
-      <span className="truncate text-brand-ink" title={occ.topic[locale]}>
-        {occ.topic[locale]}
-      </span>
+      <input
+        value={occ.topic[locale]}
+        onChange={(e) => onChangeTopic(e.target.value)}
+        title={t(s.editTopicTitle, locale)}
+        className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-sm text-brand-ink hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
+      />
       <span className="whitespace-nowrap text-xs text-slate-400">
         {occ.occurrenceCount > 1
           ? t(s.occurrenceOf, locale)
@@ -40,12 +53,30 @@ function OccurrenceRow({
               .replace("{count}", String(occ.occurrenceCount))
           : "—"}
       </span>
-      <input
-        type="date"
-        value={occ.date ?? ""}
-        onChange={(e) => onChangeDate(e.target.value || null)}
-        className="rounded border border-slate-300 px-2 py-1 text-sm"
-      />
+      <div className="flex items-center gap-0.5">
+        <button
+          type="button"
+          onClick={() => onChangeDate(addMonthsISO(occ.date ?? todayISODate(), -1))}
+          title={t(s.prevMonthTitle, locale)}
+          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        >
+          <ChevronLeft {...iconProps} size={14} />
+        </button>
+        <input
+          type="date"
+          value={occ.date ?? ""}
+          onChange={(e) => onChangeDate(e.target.value || null)}
+          className="rounded border border-slate-300 px-2 py-1 text-sm"
+        />
+        <button
+          type="button"
+          onClick={() => onChangeDate(addMonthsISO(occ.date ?? todayISODate(), 1))}
+          title={t(s.nextMonthTitle, locale)}
+          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        >
+          <ChevronRight {...iconProps} size={14} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -97,6 +128,15 @@ export function PlanningPage({
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
     onChangeWorkstream(ref.wsKey, setOccurrenceDate(ws, ref.itemId, ref.occurrenceIndex, date));
+  }
+
+  function renameTopic(ref: OccurrenceRef, topic: string) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(ref.wsKey, {
+      ...ws,
+      items: ws.items.map((item) => (item.id === ref.itemId ? { ...item, topic: { ...item.topic, [locale]: topic } } : item)),
+    });
   }
 
   function prevMonth() {
@@ -152,6 +192,7 @@ export function PlanningPage({
                 key={`${occ.itemId}-${occ.occurrenceIndex}`}
                 occ={occ}
                 onChangeDate={(date) => assign(occ, date)}
+                onChangeTopic={(topic) => renameTopic(occ, topic)}
                 locale={locale}
               />
             ))}
@@ -170,6 +211,7 @@ export function PlanningPage({
                 key={`${occ.itemId}-${occ.occurrenceIndex}`}
                 occ={occ}
                 onChangeDate={(date) => assign(occ, date)}
+                onChangeTopic={(topic) => renameTopic(occ, topic)}
                 locale={locale}
               />
             ))}

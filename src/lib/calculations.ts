@@ -161,7 +161,8 @@ export function workstreamSessionSetupSplit(ws: StandardWorkstream): SessionSetu
       item.activity === "Session" ||
       item.activity === "Session Prep" ||
       item.activity === "Recap" ||
-      item.activity === "Interview";
+      item.activity === "Interview" ||
+      item.activity === "Interview Recap";
     const isSetup = item.activity === "Setup" || item.activity === "Interview Setup";
     if (!isSessionLike && !isSetup) continue;
     const hours = lineItemFinalEffort(item, ws);

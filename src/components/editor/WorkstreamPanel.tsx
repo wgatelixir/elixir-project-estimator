@@ -315,6 +315,7 @@ function LineItemGroup({
                 <option value="Interview">{t(s.activityInterview, locale)}</option>
                 <option value="Setup">{t(s.activitySetup, locale)}</option>
                 <option value="Interview Setup">{t(s.activityInterviewSetup, locale)}</option>
+                <option value="Interview Recap">{t(s.activityInterviewRecap, locale)}</option>
                 <option value="Risk Buffer">{t(s.activityRiskBuffer, locale)}</option>
                 {isCustom && (
                   <>
@@ -499,7 +500,8 @@ function LineItemGroup({
         {(active.activity === "Session" ||
           active.activity === "Session Prep" ||
           active.activity === "Recap" ||
-          active.activity === "Interview") && (
+          active.activity === "Interview" ||
+          active.activity === "Interview Recap") && (
           <label className="flex items-center gap-1.5" title={t(s.occurrencesTitle, locale)}>
             {t(s.columnOccurrences, locale)}
             <input
@@ -722,7 +724,7 @@ export function WorkstreamPanel({
     const topicText = newTopic.trim();
     // A new prep/recap line links itself to the session (or interview) with the same topic, if there is one.
     const sameTopicSession =
-      newActivity === "Session Prep" || newActivity === "Recap"
+      newActivity === "Session Prep" || newActivity === "Recap" || newActivity === "Interview Recap"
         ? workstream.items.find(
             (it) => isSessionLikeParent(it.activity) && it.topic[locale].trim().toLowerCase() === topicText.toLowerCase()
           )
@@ -1039,6 +1041,7 @@ export function WorkstreamPanel({
           <option value="Interview">{t(s.activityInterview, locale)}</option>
           <option value="Setup">{t(s.activitySetup, locale)}</option>
           <option value="Interview Setup">{t(s.activityInterviewSetup, locale)}</option>
+          <option value="Interview Recap">{t(s.activityInterviewRecap, locale)}</option>
           <option value="Risk Buffer">{t(s.activityRiskBuffer, locale)}</option>
           {isCustom && (
             <>

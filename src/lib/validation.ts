@@ -24,6 +24,7 @@ const standardLineItemSchema = z.object({
     "Interview",
     "Setup",
     "Interview Setup",
+    "Interview Recap",
     "Risk Buffer",
     "Desk work",
     "Consulting",

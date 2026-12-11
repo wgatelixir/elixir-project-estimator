@@ -34,6 +34,8 @@ export type LineActivityType =
   | "Setup"
   /** Mechanically identical to "Setup" - the write-up wording for an Interview, same reasoning as "Interview" above. */
   | "Interview Setup"
+  /** Mechanically identical to "Recap" - processing/elaborating an interview's own findings, distinct from Interview Setup. Shown to users as "Interview Wrap-up". */
+  | "Interview Recap"
   | "Risk Buffer"
   | "Desk work"
   // Service activities, offered in client-specific workstreams.
