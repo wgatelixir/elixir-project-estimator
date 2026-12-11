@@ -72,7 +72,7 @@ export function PlanningGantt({ rows, locale }: { rows: WorkstreamGanttRow[]; lo
 
   return (
     <div className="space-y-3">
-      <div className="relative ml-40 h-5 border-b border-slate-200 text-[10px] text-slate-400">
+      <div className="relative ml-40 h-5 border-b border-slate-200 text-[11px] font-medium text-slate-600">
         {ticks.map((tick, i) => (
           <span key={i} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${tick.pct}%` }}>
             {tick.label}

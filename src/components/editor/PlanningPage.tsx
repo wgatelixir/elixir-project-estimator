@@ -141,7 +141,7 @@ export function PlanningPage({
         </button>
       </div>
 
-      <GroupCard title={t(s.unscheduledTitle, locale)} description={t(s.unscheduledIntro, locale)}>
+      <GroupCard title={t(s.unscheduledTitle, locale)} description={t(s.unscheduledIntro, locale)} collapsible>
         {unscheduled.length === 0 ? (
           <p className="p-3 text-sm text-slate-400">{t(s.unscheduledEmpty, locale)}</p>
         ) : (
@@ -159,7 +159,7 @@ export function PlanningPage({
         )}
       </GroupCard>
 
-      <GroupCard title={t(s.scheduledTitle, locale)} description={t(s.scheduledIntro, locale)}>
+      <GroupCard title={t(s.scheduledTitle, locale)} description={t(s.scheduledIntro, locale)} collapsible>
         {scheduled.length === 0 ? (
           <p className="p-3 text-sm text-slate-400">{t(s.scheduledEmpty, locale)}</p>
         ) : (
@@ -177,7 +177,7 @@ export function PlanningPage({
         )}
       </GroupCard>
 
-      <GroupCard title={t(s.calendarTitle, locale)}>
+      <GroupCard title={t(s.calendarTitle, locale)} collapsible>
         <div className="p-3">
           <PlanningCalendar
             year={viewYear}
@@ -192,7 +192,7 @@ export function PlanningPage({
         </div>
       </GroupCard>
 
-      <GroupCard title={t(s.ganttTitle, locale)} description={t(s.ganttIntro, locale)}>
+      <GroupCard title={t(s.ganttTitle, locale)} description={t(s.ganttIntro, locale)} collapsible>
         <div className="p-3">
           <PlanningGantt rows={ganttRows} locale={locale} />
         </div>

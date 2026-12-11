@@ -105,6 +105,8 @@ export const UI_STRINGS = {
       nl: "Ma,Di,Wo,Do,Vr,Za,Zo",
     },
     noSessionsThisMonth: { en: "No sessions scheduled this month.", nl: "Geen sessies gepland deze maand." },
+    filterActivityLabel: { en: "Filter by activity:", nl: "Filteren op activiteit:" },
+    filterAll: { en: "All", nl: "Alles" },
     ganttTitle: { en: "Gantt chart", nl: "Gantt-chart" },
     ganttIntro: {
       en: "One bar per workstream, spanning its earliest to latest scheduled session - only workstreams with at least one scheduled session show up here. Click a row to expand it into the activities underneath.",

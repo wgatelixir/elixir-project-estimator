@@ -3,7 +3,7 @@
 import { useState, type DragEvent } from "react";
 import type { Locale } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
-import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
+import { ACTIVITY_LEGEND, ACTIVITY_STYLES, classifyActivity, type ActivityBand } from "@/lib/style";
 import { toISODate, todayISODate, type OccurrenceRef, type PlannedOccurrence } from "@/lib/planning";
 import { ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
 
@@ -60,12 +60,20 @@ export function PlanningCalendar({
 }) {
   const s = UI_STRINGS.planningPage;
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
+  const [activityFilter, setActivityFilter] = useState<ActivityBand | "all">("all");
   const cells = buildMonthGrid(year, month);
   const weekdays = t(s.weekdaysShort, locale).split(",");
+
+  // Only offer bands that actually occur somewhere in this workstream's scheduled
+  // sessions, in the legend's own order, so the filter bar never shows a type with
+  // nothing to filter.
+  const presentBands = new Set(occurrences.filter((o) => o.date).map((o) => classifyActivity(o.activity)));
+  const availableBands = ACTIVITY_LEGEND.filter((band) => presentBands.has(band));
 
   const byDate = new Map<string, PlannedOccurrence[]>();
   for (const occ of occurrences) {
     if (!occ.date) continue;
+    if (activityFilter !== "all" && classifyActivity(occ.activity) !== activityFilter) continue;
     const list = byDate.get(occ.date) ?? [];
     list.push(occ);
     byDate.set(occ.date, list);
@@ -77,7 +85,9 @@ export function PlanningCalendar({
     timeZone: "UTC",
   });
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const hasAnyThisMonth = occurrences.some((o) => o.date?.startsWith(monthPrefix));
+  const hasAnyThisMonth = occurrences.some(
+    (o) => o.date?.startsWith(monthPrefix) && (activityFilter === "all" || classifyActivity(o.activity) === activityFilter)
+  );
 
   function handleDrop(e: DragEvent<HTMLDivElement>, date: string) {
     e.preventDefault();
@@ -99,6 +109,39 @@ export function PlanningCalendar({
           <ChevronRight {...iconProps} />
         </button>
       </div>
+      {availableBands.length > 1 && (
+        <div className="mb-2 flex flex-wrap items-center gap-1.5 px-1">
+          <span className="mr-1 text-[11px] font-medium text-slate-500">{t(s.filterActivityLabel, locale)}</span>
+          <button
+            type="button"
+            onClick={() => setActivityFilter("all")}
+            className={`rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
+              activityFilter === "all"
+                ? "border-brand-indigo bg-brand-indigo text-white"
+                : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-100"
+            }`}
+          >
+            {t(s.filterAll, locale)}
+          </button>
+          {availableBands.map((band) => {
+            const style = ACTIVITY_STYLES[band];
+            const isActive = activityFilter === band;
+            return (
+              <button
+                key={band}
+                type="button"
+                onClick={() => setActivityFilter(isActive ? "all" : band)}
+                aria-pressed={isActive}
+                className={`rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${style.badge} ${
+                  isActive ? "border-brand-indigo" : "border-transparent opacity-70 hover:opacity-100"
+                }`}
+              >
+                {t(style.label, locale)}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 text-xs">
         {weekdays.map((wd) => (
           <div key={wd} className="bg-slate-50 px-1.5 py-1 text-center font-medium text-slate-500">
@@ -140,9 +183,12 @@ export function PlanningCalendar({
                         e.dataTransfer.effectAllowed = "move";
                       }}
                       className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge}`}
-                      title={`${t(occ.wsLabel, locale)} · ${occ.topic[locale]}`}
+                      title={`${t(style.label, locale)} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}`}
                     >
-                      <span className="whitespace-normal break-words">{occ.topic[locale]}</span>
+                      <span className="min-w-0 whitespace-normal break-words">
+                        <span className="font-semibold">{t(style.label, locale)}</span>
+                        <span className="block">{occ.topic[locale]}</span>
+                      </span>
                       <button
                         onClick={() => onUnschedule(ref)}
                         title={t(s.clearDateTitle, locale)}
