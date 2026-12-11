@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Filter, GripVertical, Link2, X, Plus, iconProps } from "@/components/ui/icons";
+import { ChevronRight, Filter, GripVertical, Link2, X, Plus, RefreshCw, iconProps } from "@/components/ui/icons";
 import { useState } from "react";
 import type { ComplexityTable, LineActivityType, Locale, ProjectPhase, StandardLineItem, StandardWorkstream } from "@/lib/types";
 import {
@@ -34,7 +34,9 @@ import { t, UI_STRINGS } from "@/lib/i18n";
 import {
   isSessionLikeParent,
   isTemplateLine,
+  missingTemplateLines,
   removeLine,
+  restoreTemplateLine,
   setLineComplexity,
   setLineEnabled,
   setLineOccurrences,
@@ -685,6 +687,8 @@ export function WorkstreamPanel({
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
   const [activityFilter, setActivityFilter] = useState<ActivityBand | "all">("all");
+  const [restoreId, setRestoreId] = useState("");
+  const missingLines = isCustom ? [] : missingTemplateLines(workstream);
 
   function updateItem(id: string, patch: Partial<StandardLineItem>) {
     onChange({
@@ -1024,6 +1028,37 @@ export function WorkstreamPanel({
           <span className="tabular-nums">{formatCurrency(totalPrice + pmPrice, locale)}</span>
         </div>
       </div>
+
+      {missingLines.length > 0 && (
+        <div className="flex flex-wrap items-end gap-2 border-t border-slate-100 bg-amber-50/60 p-3">
+          <select
+            value={restoreId}
+            onChange={(e) => setRestoreId(e.target.value)}
+            className="rounded border border-slate-300 bg-white px-2 py-1.5 text-sm"
+          >
+            <option value="">{t(s.restoreLinePlaceholder, locale)}</option>
+            {missingLines.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.topic[locale]} ({t(ACTIVITY_STYLES[classifyActivity(item.activity)].label, locale)})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => {
+              if (!restoreId) return;
+              onChange(restoreTemplateLine(workstream, restoreId));
+              setRestoreId("");
+            }}
+            disabled={!restoreId}
+            title={t(s.restoreLineTitle, locale)}
+            className="btn btn-secondary disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw {...iconProps} />
+            {t(s.restoreLineButton, locale)}
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-end gap-2 border-t border-slate-100 p-3">
         <select

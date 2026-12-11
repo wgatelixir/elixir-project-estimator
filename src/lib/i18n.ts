@@ -297,6 +297,12 @@ export const UI_STRINGS = {
       en: "Move this line - and whatever's linked to it - to a different workstream. Everything about it (hours, notes, rate, complexity) is kept.",
       nl: "Verplaats deze regel - en wat eraan gekoppeld is - naar een andere workstream. Alles erover (uren, notities, tarief, complexiteit) blijft behouden.",
     },
+    restoreLinePlaceholder: { en: "Restore a removed line...", nl: "Verwijderde regel herstellen..." },
+    restoreLineButton: { en: "Restore", nl: "Herstellen" },
+    restoreLineTitle: {
+      en: "Brings this line back with its original topic, hours and complexity, at its original position - and reconnects anything still here that was linked to it before it was removed.",
+      nl: "Herstelt deze regel met de originele topic, uren en complexiteit, op de originele positie - en koppelt alles wat hier nog staat en vroeger aan deze regel gekoppeld was weer opnieuw.",
+    },
     dragToReorder: { en: "Drag to reorder", nl: "Sleep om te verplaatsen" },
     workstreamName: { en: "Workstream name", nl: "Naam workstream" },
     workstreamType: { en: "Type", nl: "Type" },

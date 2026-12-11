@@ -5,7 +5,9 @@
 // the link is a convenience, never a lock.
 
 import { STANDARD_WORKSTREAM_TEMPLATES } from "./templates";
-import type { EstimationState, LineActivityType, StandardWorkstream } from "./types";
+import type { EstimationState, LineActivityType, StandardLineItem, StandardWorkstream } from "./types";
+
+const TEMPLATES_BY_KEY = new Map(STANDARD_WORKSTREAM_TEMPLATES.map((ws) => [ws.key, ws]));
 
 /** "Session" and "Interview" are mechanically the same thing - a bookable line other lines can link to. */
 export function isSessionLikeParent(activity: LineActivityType): boolean {
@@ -135,4 +137,57 @@ export function removeLine(ws: StandardWorkstream, id: string): StandardWorkstre
       .filter((item) => item.id !== id)
       .map((item) => (item.linkedTo === id ? { ...item, linkedTo: null } : item)),
   };
+}
+
+/**
+ * This workstream's own template lines that aren't currently in it - removed
+ * at some point (see removeLine above), in the template's own order. Empty
+ * for a custom workstream (no template to compare against) or one that
+ * matches its template exactly.
+ */
+export function missingTemplateLines(ws: StandardWorkstream): StandardLineItem[] {
+  const template = TEMPLATES_BY_KEY.get(ws.key);
+  if (!template) return [];
+  const presentIds = new Set(ws.items.map((item) => item.id));
+  return template.items.filter((item) => !presentIds.has(item.id));
+}
+
+/**
+ * Restores a removed template line with its original id, topic, comment,
+ * hours and complexity - back at the position it would sit in if it had
+ * never left (relative to whichever of its template neighbors are still
+ * present). Also re-links any present-but-unlinked line whose template
+ * link pointed at the restored line (the write-up/prep that was left
+ * behind, unlinked, when its session was removed - see removeLine) - so
+ * restoring the session reconnects it, not just adds it back standalone.
+ * A no-op if the line isn't actually missing, or this workstream has no
+ * matching template.
+ */
+export function restoreTemplateLine(ws: StandardWorkstream, lineId: string): StandardWorkstream {
+  const template = TEMPLATES_BY_KEY.get(ws.key);
+  if (!template) return ws;
+  const canonical = template.items.find((item) => item.id === lineId);
+  if (!canonical || ws.items.some((item) => item.id === lineId)) return ws;
+
+  const templateOrder = template.items.map((item) => item.id);
+  const restoredIndex = templateOrder.indexOf(lineId);
+  let insertAt = ws.items.length;
+  for (let i = 0; i < ws.items.length; i++) {
+    const itemTemplateIndex = templateOrder.indexOf(ws.items[i].id);
+    if (itemTemplateIndex >= 0 && itemTemplateIndex > restoredIndex) {
+      insertAt = i;
+      break;
+    }
+  }
+
+  const items = [...ws.items];
+  items.splice(insertAt, 0, { ...canonical });
+
+  const relinked = items.map((item) => {
+    if (item.id === lineId || item.linkedTo) return item;
+    const templateItem = template.items.find((t) => t.id === item.id);
+    return templateItem?.linkedTo === lineId ? { ...item, linkedTo: lineId } : item;
+  });
+
+  return { ...ws, items: relinked };
 }
