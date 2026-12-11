@@ -83,6 +83,40 @@ export function setOccurrenceTopic(ws: StandardWorkstream, lineId: string, index
   };
 }
 
+export interface TimeRange {
+  start: string;
+  end: string;
+}
+
+/** Only Setup/Interview Setup lines get a time-of-day range in the UI - see occurrenceTimeRanges on StandardLineItem. */
+export function isSetupActivity(activity: LineActivityType): boolean {
+  return activity === "Setup" || activity === "Interview Setup";
+}
+
+/** This occurrence's own time-of-day range, if one has been set - otherwise null. */
+export function occurrenceTimeRange(item: Pick<StandardLineItem, "occurrenceTimeRanges">, index: number): TimeRange | null {
+  return item.occurrenceTimeRanges?.[index] ?? null;
+}
+
+/**
+ * Sets one occurrence's time range, independent of its own date and of every
+ * other occurrence's range. Passing both `start` and `end` empty clears it
+ * back to null (no time range set).
+ */
+export function setOccurrenceTimeRange(ws: StandardWorkstream, lineId: string, index: number, start: string, end: string): StandardWorkstream {
+  const range: TimeRange | null = start || end ? { start, end } : null;
+  return {
+    ...ws,
+    items: ws.items.map((item) => {
+      if (item.id !== lineId) return item;
+      const ranges = [...(item.occurrenceTimeRanges ?? [])];
+      while (ranges.length <= index) ranges.push(null);
+      ranges[index] = range;
+      return { ...item, occurrenceTimeRanges: ranges };
+    }),
+  };
+}
+
 /**
  * Sets (or clears, with `date: null`) one occurrence's planned date on a
  * line within a workstream. Other occurrences' dates, and everything else
@@ -137,9 +171,13 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
   dates.splice(occurrenceIndex, 1);
   const topics = [...(item.occurrenceTopics ?? [])];
   topics.splice(occurrenceIndex, 1);
+  const timeRanges = [...(item.occurrenceTimeRanges ?? [])];
+  timeRanges.splice(occurrenceIndex, 1);
   const withSlotRemoved: StandardWorkstream = {
     ...ws,
-    items: ws.items.map((it) => (it.id === itemId ? { ...it, plannedDates: dates, occurrenceTopics: topics } : it)),
+    items: ws.items.map((it) =>
+      it.id === itemId ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceTimeRanges: timeRanges } : it
+    ),
   };
   return setLineOccurrences(withSlotRemoved, itemId, count - 1);
 }
@@ -155,6 +193,8 @@ export interface PlannedOccurrence {
   /** This line's total occurrence count (see lineItemOccurrences) - occurrenceIndex is always < this. */
   occurrenceCount: number;
   date: string | null;
+  /** Only ever set for Setup/Interview Setup activities - see isSetupActivity. */
+  timeRange: TimeRange | null;
 }
 
 /**
@@ -180,6 +220,7 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
           occurrenceIndex: i,
           occurrenceCount: count,
           date: occurrenceDate(item, i),
+          timeRange: occurrenceTimeRange(item, i),
         });
       }
     }
@@ -194,6 +235,8 @@ export interface LineGanttRow {
   activity: LineActivityType;
   start: string;
   end: string;
+  /** Each scheduled occurrence's own time range, dated - only ever non-empty for Setup/Interview Setup lines. */
+  timeRanges: (TimeRange & { date: string })[];
 }
 
 /**
@@ -207,10 +250,24 @@ export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
   const rows: LineGanttRow[] = [];
   for (const item of ws.items) {
     if (!item.enabled) continue;
-    const dates = (item.plannedDates ?? []).filter((d): d is string => Boolean(d));
-    if (dates.length === 0) continue;
-    const sorted = [...dates].sort();
-    rows.push({ itemId: item.id, topic: item.topic, activity: item.activity, start: sorted[0], end: sorted[sorted.length - 1] });
+    const scheduled: (TimeRange & { date: string })[] = [];
+    const count = lineItemOccurrences(item);
+    for (let i = 0; i < count; i++) {
+      const date = occurrenceDate(item, i);
+      if (!date) continue;
+      const range = occurrenceTimeRange(item, i);
+      scheduled.push({ date, start: range?.start ?? "", end: range?.end ?? "" });
+    }
+    if (scheduled.length === 0) continue;
+    const sorted = [...scheduled].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    rows.push({
+      itemId: item.id,
+      topic: item.topic,
+      activity: item.activity,
+      start: sorted[0].date,
+      end: sorted[sorted.length - 1].date,
+      timeRanges: sorted.filter((s) => s.start && s.end),
+    });
   }
   return rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 }

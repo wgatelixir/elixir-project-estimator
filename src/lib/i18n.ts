@@ -102,6 +102,10 @@ export const UI_STRINGS = {
     },
     columnDate: { en: "Date", nl: "Datum" },
     editTopicTitle: { en: "Edit this line's topic", nl: "Topic van deze regel aanpassen" },
+    timeRangeTitle: {
+      en: "This occurrence's time of day (from – to) - only for Setup/Interview Setup lines",
+      nl: "Tijdstip van deze occurrence (van – tot) - alleen voor Setup/Interview Setup-regels",
+    },
     prevMonthTitle: { en: "One month earlier", nl: "Een maand eerder" },
     nextMonthTitle: { en: "One month later", nl: "Een maand later" },
     occurrenceOf: { en: "{index} of {count}", nl: "{index} van {count}" },

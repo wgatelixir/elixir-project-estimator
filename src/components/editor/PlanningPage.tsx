@@ -8,8 +8,10 @@ import {
   addMonthsISO,
   addOccurrence,
   allOccurrences,
+  isSetupActivity,
   removeOccurrence,
   setOccurrenceDate,
+  setOccurrenceTimeRange,
   setOccurrenceTopic,
   todayISODate,
   workstreamGanttRows,
@@ -28,6 +30,7 @@ function OccurrenceRow({
   occ,
   onChangeDate,
   onChangeTopic,
+  onChangeTimeRange,
   onAddOccurrence,
   onRemoveOccurrence,
   locked,
@@ -36,6 +39,7 @@ function OccurrenceRow({
   occ: PlannedOccurrence;
   onChangeDate: (date: string | null) => void;
   onChangeTopic: (topic: string) => void;
+  onChangeTimeRange: (start: string, end: string) => void;
   onAddOccurrence: () => void;
   onRemoveOccurrence: () => void;
   locked: boolean;
@@ -43,6 +47,7 @@ function OccurrenceRow({
 }) {
   const s = UI_STRINGS.planningPage;
   const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
+  const showTimeRange = isSetupActivity(occ.activity);
   return (
     <div className={`grid ${ROW_GRID} items-center gap-3 px-3 py-2 text-sm`}>
       <span className="truncate text-slate-600" title={t(occ.wsLabel, locale)}>
@@ -64,7 +69,7 @@ function OccurrenceRow({
               .replace("{count}", String(occ.occurrenceCount))
           : "—"}
       </span>
-      <div className="flex items-center gap-0.5">
+      <div className="flex flex-wrap items-center gap-1">
         <button
           type="button"
           onClick={() => onChangeDate(addMonthsISO(occ.date ?? todayISODate(), -1))}
@@ -87,6 +92,25 @@ function OccurrenceRow({
         >
           <ChevronRight {...iconProps} size={14} />
         </button>
+        {showTimeRange && (
+          <>
+            <input
+              type="time"
+              value={occ.timeRange?.start ?? ""}
+              onChange={(e) => onChangeTimeRange(e.target.value, occ.timeRange?.end ?? "")}
+              title={t(s.timeRangeTitle, locale)}
+              className="rounded border border-slate-300 px-1.5 py-1 text-xs"
+            />
+            <span className="text-xs text-slate-400">–</span>
+            <input
+              type="time"
+              value={occ.timeRange?.end ?? ""}
+              onChange={(e) => onChangeTimeRange(occ.timeRange?.start ?? "", e.target.value)}
+              title={t(s.timeRangeTitle, locale)}
+              className="rounded border border-slate-300 px-1.5 py-1 text-xs"
+            />
+          </>
+        )}
       </div>
       <div className="flex items-center gap-0.5">
         <button
@@ -179,6 +203,12 @@ export function PlanningPage({
     onChangeWorkstream(ref.wsKey, setOccurrenceTopic(ws, ref.itemId, ref.occurrenceIndex, locale, topic));
   }
 
+  function setTimeRange(ref: OccurrenceRef, start: string, end: string) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(ref.wsKey, setOccurrenceTimeRange(ws, ref.itemId, ref.occurrenceIndex, start, end));
+  }
+
   function addOcc(ref: OccurrenceRef) {
     if (locked) return;
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
@@ -247,6 +277,7 @@ export function PlanningPage({
                 occ={occ}
                 onChangeDate={(date) => assign(occ, date)}
                 onChangeTopic={(topic) => renameTopic(occ, topic)}
+                onChangeTimeRange={(start, end) => setTimeRange(occ, start, end)}
                 onAddOccurrence={() => addOcc(occ)}
                 onRemoveOccurrence={() => removeOcc(occ)}
                 locked={locked}
@@ -269,6 +300,7 @@ export function PlanningPage({
                 occ={occ}
                 onChangeDate={(date) => assign(occ, date)}
                 onChangeTopic={(topic) => renameTopic(occ, topic)}
+                onChangeTimeRange={(start, end) => setTimeRange(occ, start, end)}
                 onAddOccurrence={() => addOcc(occ)}
                 onRemoveOccurrence={() => removeOcc(occ)}
                 locked={locked}

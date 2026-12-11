@@ -113,20 +113,25 @@ export function PlanningGantt({ rows, locale }: { rows: WorkstreamGanttRow[]; lo
                 row.lines.map((line) => {
                   const lineBar = barPosition(line.start, line.end, rangeStart, totalSpan);
                   const style = ACTIVITY_STYLES[classifyActivity(line.activity)];
+                  const timeLabel = line.timeRanges.length === 1 ? `${line.timeRanges[0].start}–${line.timeRanges[0].end}` : null;
+                  const timeTooltip = line.timeRanges.length
+                    ? " · " + line.timeRanges.map((r) => `${formatPlannedDate(r.date, locale)} ${r.start}–${r.end}`).join(", ")
+                    : "";
                   return (
                     <div key={line.itemId} className="flex items-center gap-1.5 py-0.5">
                       <span className="w-[14px] flex-shrink-0" />
                       <div
-                        className="w-[146px] flex-shrink-0 truncate pl-3 text-xs text-slate-500"
-                        title={`${t(style.label, locale)} · ${line.topic[locale]}`}
+                        className="w-[146px] flex-shrink-0 pl-3"
+                        title={`${t(style.label, locale)} · ${line.topic[locale]}${timeTooltip}`}
                       >
-                        {line.topic[locale]}
+                        <div className="truncate text-xs text-slate-500">{line.topic[locale]}</div>
+                        {timeLabel && <div className="truncate text-[10px] text-slate-400">{timeLabel}</div>}
                       </div>
                       <div className="relative h-3.5 flex-1 rounded bg-slate-50">
                         <div
                           className={`absolute top-0 h-3.5 rounded ${style.dot}`}
                           style={{ left: `${lineBar.left}%`, width: `${lineBar.width}%` }}
-                          title={`${t(style.label, locale)} · ${formatPlannedDate(line.start, locale)} – ${formatPlannedDate(line.end, locale)}`}
+                          title={`${t(style.label, locale)} · ${formatPlannedDate(line.start, locale)} – ${formatPlannedDate(line.end, locale)}${timeTooltip}`}
                         />
                         <div className="absolute top-0 h-3.5 w-px bg-brand-crimson" style={{ left: `${todayPct}%` }} />
                       </div>

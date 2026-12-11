@@ -202,10 +202,11 @@ export function PlanningCalendar({
                         e.dataTransfer.effectAllowed = "move";
                       }}
                       className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge}`}
-                      title={`${t(style.label, locale)} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}`}
+                      title={`${t(style.label, locale)}${occ.timeRange ? ` · ${occ.timeRange.start}–${occ.timeRange.end}` : ""} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}`}
                     >
                       <span className="min-w-0 whitespace-normal break-words">
                         <span className="font-semibold">{t(style.label, locale)}</span>
+                        {occ.timeRange && <span className="ml-1 font-normal">{occ.timeRange.start}–{occ.timeRange.end}</span>}
                         <span className="block">{occ.topic[locale]}</span>
                       </span>
                       <button

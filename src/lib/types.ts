@@ -85,6 +85,15 @@ export interface StandardLineItem {
    */
   occurrenceTopics?: (LocalizedString | null)[] | null;
   /**
+   * Per-occurrence time-of-day range ("HH:MM" 24h strings), same indexing as
+   * plannedDates. Only shown in the UI for Setup/Interview Setup lines - the
+   * write-up itself happens in its own slot, often not right after its
+   * session, so a plain calendar date isn't precise enough there. null at an
+   * index = that occurrence has no time range set; missing/undefined = none
+   * of them do.
+   */
+  occurrenceTimeRanges?: ({ start: string; end: string } | null)[] | null;
+  /**
    * This line's own hourly rate; missing/null = the workstream's rate. Lets a
    * client-specific workstream price consulting, development and support differently.
    */
