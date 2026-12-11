@@ -60,9 +60,24 @@ export function PlanningCalendar({
 }) {
   const s = UI_STRINGS.planningPage;
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
-  const [activityFilter, setActivityFilter] = useState<ActivityBand | "all">("all");
+  // Empty set = no filter applied (show everything) - each pill toggles its own
+  // band independently, so any combination of types can be shown together.
+  const [activityFilter, setActivityFilter] = useState<Set<ActivityBand>>(new Set());
   const cells = buildMonthGrid(year, month);
   const weekdays = t(s.weekdaysShort, locale).split(",");
+
+  function matchesFilter(activity: PlannedOccurrence["activity"]) {
+    return activityFilter.size === 0 || activityFilter.has(classifyActivity(activity));
+  }
+
+  function toggleBand(band: ActivityBand) {
+    setActivityFilter((prev) => {
+      const next = new Set(prev);
+      if (next.has(band)) next.delete(band);
+      else next.add(band);
+      return next;
+    });
+  }
 
   // Only offer bands that actually occur somewhere in this workstream's scheduled
   // sessions, in the legend's own order, so the filter bar never shows a type with
@@ -73,7 +88,7 @@ export function PlanningCalendar({
   const byDate = new Map<string, PlannedOccurrence[]>();
   for (const occ of occurrences) {
     if (!occ.date) continue;
-    if (activityFilter !== "all" && classifyActivity(occ.activity) !== activityFilter) continue;
+    if (!matchesFilter(occ.activity)) continue;
     const list = byDate.get(occ.date) ?? [];
     list.push(occ);
     byDate.set(occ.date, list);
@@ -85,9 +100,7 @@ export function PlanningCalendar({
     timeZone: "UTC",
   });
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const hasAnyThisMonth = occurrences.some(
-    (o) => o.date?.startsWith(monthPrefix) && (activityFilter === "all" || classifyActivity(o.activity) === activityFilter)
-  );
+  const hasAnyThisMonth = occurrences.some((o) => o.date?.startsWith(monthPrefix) && matchesFilter(o.activity));
 
   function handleDrop(e: DragEvent<HTMLDivElement>, date: string) {
     e.preventDefault();
@@ -114,9 +127,9 @@ export function PlanningCalendar({
           <span className="mr-1 text-[11px] font-medium text-slate-500">{t(s.filterActivityLabel, locale)}</span>
           <button
             type="button"
-            onClick={() => setActivityFilter("all")}
+            onClick={() => setActivityFilter(new Set())}
             className={`rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
-              activityFilter === "all"
+              activityFilter.size === 0
                 ? "border-brand-indigo bg-brand-indigo text-white"
                 : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-100"
             }`}
@@ -125,12 +138,12 @@ export function PlanningCalendar({
           </button>
           {availableBands.map((band) => {
             const style = ACTIVITY_STYLES[band];
-            const isActive = activityFilter === band;
+            const isActive = activityFilter.has(band);
             return (
               <button
                 key={band}
                 type="button"
-                onClick={() => setActivityFilter(isActive ? "all" : band)}
+                onClick={() => toggleBand(band)}
                 aria-pressed={isActive}
                 className={`rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${style.badge} ${
                   isActive ? "border-brand-indigo" : "border-transparent opacity-70 hover:opacity-100"
