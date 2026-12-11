@@ -173,7 +173,13 @@ export function PlanningCalendar({
               onDragLeave={() => setDragOverDate((d) => (d === cell.date ? null : d))}
               onDrop={(e) => handleDrop(e, cell.date)}
               className={`min-h-[76px] p-1 transition-colors ${
-                dragOverDate === cell.date ? "bg-brand-indigo/10" : cell.inMonth ? "bg-white" : "bg-slate-50/60"
+                dragOverDate === cell.date
+                  ? "bg-brand-indigo/10"
+                  : cell.isToday
+                    ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40"
+                    : cell.inMonth
+                      ? "bg-white"
+                      : "bg-slate-50/60"
               }`}
             >
               <div

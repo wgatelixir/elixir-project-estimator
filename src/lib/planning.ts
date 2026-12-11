@@ -5,6 +5,7 @@
 // timestamp, so it can't shift a day depending on the viewer's time zone.
 
 import { lineItemOccurrences } from "./calculations";
+import { setLineOccurrences } from "./lineLinks";
 import type { EstimationState, LineActivityType, LocalizedString, StandardLineItem, StandardWorkstream } from "./types";
 
 /** Parses a "YYYY-MM-DD" calendar date as UTC midnight, so date math never shifts a day with the viewer's local time zone. */
@@ -80,6 +81,39 @@ export function setOccurrenceDate(
 
 /** Identifies one occurrence slot, without the display fields - enough to look it up and change its date. */
 export type OccurrenceRef = Pick<PlannedOccurrence, "wsKey" | "itemId" | "occurrenceIndex">;
+
+/**
+ * Adds one more occurrence to a line, as an unscheduled slot (no date yet) -
+ * uses setLineOccurrences so a Session's own linked prep/setup/wrap-up
+ * follow the new count too, same as changing the number directly on the
+ * Workstream tab.
+ */
+export function addOccurrence(ws: StandardWorkstream, itemId: string): StandardWorkstream {
+  const item = ws.items.find((it) => it.id === itemId);
+  if (!item) return ws;
+  return setLineOccurrences(ws, itemId, lineItemOccurrences(item) + 1);
+}
+
+/**
+ * Removes one occurrence from a line - its own planned date, if it had one,
+ * goes with it, and later occurrences shift down to fill the gap. Never
+ * goes below 1 occurrence (removing the last one is a job for the line
+ * itself, not this). Also uses setLineOccurrences, for the same reason as
+ * addOccurrence.
+ */
+export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurrenceIndex: number): StandardWorkstream {
+  const item = ws.items.find((it) => it.id === itemId);
+  if (!item) return ws;
+  const count = lineItemOccurrences(item);
+  if (count <= 1) return ws;
+  const dates = [...(item.plannedDates ?? [])];
+  dates.splice(occurrenceIndex, 1);
+  const withDateRemoved: StandardWorkstream = {
+    ...ws,
+    items: ws.items.map((it) => (it.id === itemId ? { ...it, plannedDates: dates } : it)),
+  };
+  return setLineOccurrences(withDateRemoved, itemId, count - 1);
+}
 
 export interface PlannedOccurrence {
   wsKey: string;

@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { EstimationState, Locale, StandardWorkstream } from "@/lib/types";
+import type { EstimationState, Locale, OpportunityPhase, StandardWorkstream } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
 import {
   addMonthsISO,
+  addOccurrence,
   allOccurrences,
+  removeOccurrence,
   setOccurrenceDate,
   todayISODate,
   workstreamGanttRows,
@@ -16,24 +18,32 @@ import {
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
 import { PlanningGantt } from "./PlanningGantt";
-import { Calendar, ChevronLeft, ChevronRight, iconProps } from "@/components/ui/icons";
+import { Calendar, ChevronLeft, ChevronRight, Plus, Trash2, iconProps } from "@/components/ui/icons";
+
+const ROW_GRID = "grid-cols-[1fr_auto_1fr_auto_auto_auto]";
 
 /** One row in either the Unscheduled or Scheduled sessions table - same shape, just a different starting date value. */
 function OccurrenceRow({
   occ,
   onChangeDate,
   onChangeTopic,
+  onAddOccurrence,
+  onRemoveOccurrence,
+  locked,
   locale,
 }: {
   occ: PlannedOccurrence;
   onChangeDate: (date: string | null) => void;
   onChangeTopic: (topic: string) => void;
+  onAddOccurrence: () => void;
+  onRemoveOccurrence: () => void;
+  locked: boolean;
   locale: Locale;
 }) {
   const s = UI_STRINGS.planningPage;
   const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr_auto_auto] items-center gap-3 px-3 py-2 text-sm">
+    <div className={`grid ${ROW_GRID} items-center gap-3 px-3 py-2 text-sm`}>
       <span className="truncate text-slate-600" title={t(occ.wsLabel, locale)}>
         {t(occ.wsLabel, locale)}
       </span>
@@ -77,6 +87,26 @@ function OccurrenceRow({
           <ChevronRight {...iconProps} size={14} />
         </button>
       </div>
+      <div className="flex items-center gap-0.5">
+        <button
+          type="button"
+          onClick={onAddOccurrence}
+          disabled={locked}
+          title={locked ? t(s.lockedTitle, locale) : t(s.addOccurrenceTitle, locale)}
+          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-indigo disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+        >
+          <Plus {...iconProps} size={14} />
+        </button>
+        <button
+          type="button"
+          onClick={onRemoveOccurrence}
+          disabled={locked || occ.occurrenceCount <= 1}
+          title={locked ? t(s.lockedTitle, locale) : t(s.removeOccurrenceTitle, locale)}
+          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+        >
+          <Trash2 {...iconProps} size={14} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -84,12 +114,13 @@ function OccurrenceRow({
 function ColumnHeaderRow({ locale }: { locale: Locale }) {
   const s = UI_STRINGS.planningPage;
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr_auto_auto] gap-3 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+    <div className={`grid ${ROW_GRID} gap-3 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400`}>
       <span>{t(s.columnWorkstream, locale)}</span>
       <span>{t(s.columnActivity, locale)}</span>
       <span>{t(s.columnTopic, locale)}</span>
       <span>{t(s.columnOccurrence, locale)}</span>
       <span>{t(s.columnDate, locale)}</span>
+      <span>{t(s.columnActions, locale)}</span>
     </div>
   );
 }
@@ -105,17 +136,28 @@ export function PlanningPage({
   data,
   onChangeWorkstream,
   onChangePlanningEnabled,
+  opportunityPhase,
+  closedWon,
   locale,
 }: {
   data: EstimationState;
   onChangeWorkstream: (key: string, next: StandardWorkstream) => void;
   onChangePlanningEnabled: (enabled: boolean) => void;
+  /** Adding/removing occurrences is locked once the deal is past these points - see `locked` below. */
+  opportunityPhase: OpportunityPhase;
+  closedWon: boolean;
   locale: Locale;
 }) {
   const s = UI_STRINGS.planningPage;
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getUTCFullYear());
   const [viewMonth, setViewMonth] = useState(today.getUTCMonth());
+
+  // Once a deal has a signed contract in motion (or already won), the sessions
+  // on it are a commitment, not a draft - adding/removing one here needs a
+  // formal change, not a casual click. Dates can still move either way;
+  // only the occurrence count itself is locked.
+  const locked = opportunityPhase === "CONTRACT_SENT" || opportunityPhase === "CLOSED_WON" || closedWon;
 
   const occurrences = useMemo(() => allOccurrences(data), [data]);
   const unscheduled = occurrences.filter((occ) => !occ.date);
@@ -137,6 +179,20 @@ export function PlanningPage({
       ...ws,
       items: ws.items.map((item) => (item.id === ref.itemId ? { ...item, topic: { ...item.topic, [locale]: topic } } : item)),
     });
+  }
+
+  function addOcc(ref: OccurrenceRef) {
+    if (locked) return;
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(ref.wsKey, addOccurrence(ws, ref.itemId));
+  }
+
+  function removeOcc(ref: OccurrenceRef) {
+    if (locked) return;
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(ref.wsKey, removeOccurrence(ws, ref.itemId, ref.occurrenceIndex));
   }
 
   function prevMonth() {
@@ -193,6 +249,9 @@ export function PlanningPage({
                 occ={occ}
                 onChangeDate={(date) => assign(occ, date)}
                 onChangeTopic={(topic) => renameTopic(occ, topic)}
+                onAddOccurrence={() => addOcc(occ)}
+                onRemoveOccurrence={() => removeOcc(occ)}
+                locked={locked}
                 locale={locale}
               />
             ))}
@@ -212,6 +271,9 @@ export function PlanningPage({
                 occ={occ}
                 onChangeDate={(date) => assign(occ, date)}
                 onChangeTopic={(topic) => renameTopic(occ, topic)}
+                onAddOccurrence={() => addOcc(occ)}
+                onRemoveOccurrence={() => removeOcc(occ)}
+                locked={locked}
                 locale={locale}
               />
             ))}

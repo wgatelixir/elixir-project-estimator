@@ -93,6 +93,13 @@ export const UI_STRINGS = {
     columnActivity: { en: "Activity", nl: "Activiteit" },
     columnTopic: { en: "Topic", nl: "Topic" },
     columnOccurrence: { en: "Occurrence", nl: "Occurrence" },
+    columnActions: { en: "", nl: "" },
+    addOccurrenceTitle: { en: "Add another occurrence of this line", nl: "Nog een occurrence van deze regel toevoegen" },
+    removeOccurrenceTitle: { en: "Remove this occurrence", nl: "Deze occurrence verwijderen" },
+    lockedTitle: {
+      en: "Can't change sessions once the deal is Contract Sent or Closed Won",
+      nl: "Sessies kunnen niet meer aangepast worden zodra de deal Contract Sent of Closed Won is",
+    },
     columnDate: { en: "Date", nl: "Datum" },
     editTopicTitle: { en: "Edit this line's topic", nl: "Topic van deze regel aanpassen" },
     prevMonthTitle: { en: "One month earlier", nl: "Een maand eerder" },

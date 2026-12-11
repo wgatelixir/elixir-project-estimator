@@ -549,6 +549,8 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
                   data={data}
                   onChangeWorkstream={updateWorkstream}
                   onChangePlanningEnabled={setPlanningEnabled}
+                  opportunityPhase={meta.opportunityPhase}
+                  closedWon={meta.closedWon}
                   locale={locale}
                 />
               )}
