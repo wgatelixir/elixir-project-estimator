@@ -1,9 +1,10 @@
 "use client";
 
+import { useState, type DragEvent } from "react";
 import type { Locale } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
-import { toISODate, todayISODate, type PlannedOccurrence } from "@/lib/planning";
+import { toISODate, todayISODate, type OccurrenceRef, type PlannedOccurrence } from "@/lib/planning";
 import { ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
 
 interface DayCell {
@@ -30,13 +31,13 @@ function buildMonthGrid(year: number, month: number): DayCell[] {
   return cells;
 }
 
+const DRAG_MIME = "application/x-planning-occurrence";
+
 /**
  * A month-grid calendar showing every scheduled occurrence as a small chip
- * on its day, color-coded by activity type. Purely a display of what's
- * already scheduled - the actual date is set from the Unscheduled sessions
- * list (a plain date input is far more precise than clicking through
- * months for a date that might be far away); this view's only interactive
- * part is a chip's "x", which unschedules it back to that list.
+ * on its day, color-coded by activity type. Drag a chip onto another day to
+ * reschedule it there; a chip's "x" unschedules it back to the Unscheduled
+ * sessions list instead.
  */
 export function PlanningCalendar({
   year,
@@ -45,6 +46,7 @@ export function PlanningCalendar({
   onPrevMonth,
   onNextMonth,
   onUnschedule,
+  onReschedule,
   locale,
 }: {
   year: number;
@@ -52,10 +54,12 @@ export function PlanningCalendar({
   occurrences: PlannedOccurrence[];
   onPrevMonth: () => void;
   onNextMonth: () => void;
-  onUnschedule: (occurrence: PlannedOccurrence) => void;
+  onUnschedule: (occurrence: OccurrenceRef) => void;
+  onReschedule: (occurrence: OccurrenceRef, date: string) => void;
   locale: Locale;
 }) {
   const s = UI_STRINGS.planningPage;
+  const [dragOverDate, setDragOverDate] = useState<string | null>(null);
   const cells = buildMonthGrid(year, month);
   const weekdays = t(s.weekdaysShort, locale).split(",");
 
@@ -74,6 +78,15 @@ export function PlanningCalendar({
   });
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
   const hasAnyThisMonth = occurrences.some((o) => o.date?.startsWith(monthPrefix));
+
+  function handleDrop(e: DragEvent<HTMLDivElement>, date: string) {
+    e.preventDefault();
+    setDragOverDate(null);
+    const raw = e.dataTransfer.getData(DRAG_MIME);
+    if (!raw) return;
+    const ref = JSON.parse(raw) as OccurrenceRef;
+    onReschedule(ref, date);
+  }
 
   return (
     <div>
@@ -95,7 +108,18 @@ export function PlanningCalendar({
         {cells.map((cell) => {
           const dayOccs = byDate.get(cell.date) ?? [];
           return (
-            <div key={cell.date} className={`min-h-[76px] p-1 ${cell.inMonth ? "bg-white" : "bg-slate-50/60"}`}>
+            <div
+              key={cell.date}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOverDate(cell.date);
+              }}
+              onDragLeave={() => setDragOverDate((d) => (d === cell.date ? null : d))}
+              onDrop={(e) => handleDrop(e, cell.date)}
+              className={`min-h-[76px] p-1 transition-colors ${
+                dragOverDate === cell.date ? "bg-brand-indigo/10" : cell.inMonth ? "bg-white" : "bg-slate-50/60"
+              }`}
+            >
               <div
                 className={`text-right text-[11px] ${
                   cell.isToday ? "font-bold text-brand-crimson" : cell.inMonth ? "text-slate-500" : "text-slate-300"
@@ -106,15 +130,21 @@ export function PlanningCalendar({
               <div className="mt-0.5 space-y-0.5">
                 {dayOccs.map((occ) => {
                   const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
+                  const ref: OccurrenceRef = { wsKey: occ.wsKey, itemId: occ.itemId, occurrenceIndex: occ.occurrenceIndex };
                   return (
                     <div
                       key={`${occ.itemId}-${occ.occurrenceIndex}`}
-                      className={`group flex items-center justify-between gap-1 rounded px-1 py-0.5 text-[10px] ${style.badge}`}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(DRAG_MIME, JSON.stringify(ref));
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge}`}
                       title={`${t(occ.wsLabel, locale)} · ${occ.topic[locale]}`}
                     >
-                      <span className="truncate">{occ.topic[locale]}</span>
+                      <span className="whitespace-normal break-words">{occ.topic[locale]}</span>
                       <button
-                        onClick={() => onUnschedule(occ)}
+                        onClick={() => onUnschedule(ref)}
                         title={t(s.clearDateTitle, locale)}
                         className="flex-shrink-0 opacity-0 group-hover:opacity-100"
                       >

@@ -67,6 +67,9 @@ export function setOccurrenceDate(
   };
 }
 
+/** Identifies one occurrence slot, without the display fields - enough to look it up and change its date. */
+export type OccurrenceRef = Pick<PlannedOccurrence, "wsKey" | "itemId" | "occurrenceIndex">;
+
 export interface PlannedOccurrence {
   wsKey: string;
   wsLabel: LocalizedString;
@@ -110,11 +113,41 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
   return result;
 }
 
+/** One activity's own bar within a workstream's Gantt row - see WorkstreamGanttRow.lines. */
+export interface LineGanttRow {
+  itemId: string;
+  topic: LocalizedString;
+  activity: LineActivityType;
+  start: string;
+  end: string;
+}
+
+/**
+ * One row per enabled line in a workstream that has at least one scheduled
+ * occurrence, spanning that line's own earliest to latest planned date (its
+ * other occurrences, if any, can each be on their own day - this is the
+ * line as a whole). Feeds WorkstreamGanttRow.lines, so a workstream's bar
+ * can be expanded into the activities underneath it.
+ */
+export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
+  const rows: LineGanttRow[] = [];
+  for (const item of ws.items) {
+    if (!item.enabled) continue;
+    const dates = (item.plannedDates ?? []).filter((d): d is string => Boolean(d));
+    if (dates.length === 0) continue;
+    const sorted = [...dates].sort();
+    rows.push({ itemId: item.id, topic: item.topic, activity: item.activity, start: sorted[0], end: sorted[sorted.length - 1] });
+  }
+  return rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+}
+
 export interface WorkstreamGanttRow {
   key: string;
   label: LocalizedString;
   start: string;
   end: string;
+  /** This workstream's own activities, each with its own bar - see lineGanttRows. Expandable/collapsible in the UI. */
+  lines: LineGanttRow[];
 }
 
 /**
@@ -128,13 +161,11 @@ export function workstreamGanttRows(data: EstimationState): WorkstreamGanttRow[]
   const rows: WorkstreamGanttRow[] = [];
   for (const ws of data.standardWorkstreams) {
     if (!ws.enabled) continue;
-    const dates = ws.items
-      .filter((item) => item.enabled)
-      .flatMap((item) => item.plannedDates ?? [])
-      .filter((d): d is string => Boolean(d));
-    if (dates.length === 0) continue;
-    const sorted = [...dates].sort();
-    rows.push({ key: ws.key, label: ws.label, start: sorted[0], end: sorted[sorted.length - 1] });
+    const lines = lineGanttRows(ws);
+    if (lines.length === 0) continue;
+    const starts = lines.map((l) => l.start).sort();
+    const ends = lines.map((l) => l.end).sort();
+    rows.push({ key: ws.key, label: ws.label, start: starts[0], end: ends[ends.length - 1], lines });
   }
   return rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 }

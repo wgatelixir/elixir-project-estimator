@@ -83,6 +83,12 @@ export const UI_STRINGS = {
       nl: "Elke ingeschakelde sessie-occurrence die nog geen datum heeft. Kies er een om op de kalender hieronder te plaatsen.",
     },
     unscheduledEmpty: { en: "All enabled sessions are scheduled.", nl: "Alle ingeschakelde sessies zijn gepland." },
+    scheduledTitle: { en: "Scheduled sessions", nl: "Geplande sessies" },
+    scheduledIntro: {
+      en: "Every session occurrence that already has a date - change it directly here, or clear it to unschedule.",
+      nl: "Elke sessie-occurrence die al een datum heeft - pas 'm hier direct aan, of maak het veld leeg om de planning ongedaan te maken.",
+    },
+    scheduledEmpty: { en: "Nothing scheduled yet.", nl: "Nog niets gepland." },
     columnWorkstream: { en: "Workstream", nl: "Workstream" },
     columnActivity: { en: "Activity", nl: "Activiteit" },
     columnTopic: { en: "Topic", nl: "Topic" },
@@ -101,13 +107,15 @@ export const UI_STRINGS = {
     noSessionsThisMonth: { en: "No sessions scheduled this month.", nl: "Geen sessies gepland deze maand." },
     ganttTitle: { en: "Gantt chart", nl: "Gantt-chart" },
     ganttIntro: {
-      en: "One bar per workstream, spanning its earliest to latest scheduled session - only workstreams with at least one scheduled session show up here.",
-      nl: "Een balk per workstream, van de vroegst tot laatst geplande sessie - alleen workstreams met minstens één geplande sessie staan hier.",
+      en: "One bar per workstream, spanning its earliest to latest scheduled session - only workstreams with at least one scheduled session show up here. Click a row to expand it into the activities underneath.",
+      nl: "Een balk per workstream, van de vroegst tot laatst geplande sessie - alleen workstreams met minstens één geplande sessie staan hier. Klik op een rij om de activiteiten daaronder uit te klappen.",
     },
     ganttEmpty: {
       en: "Nothing scheduled yet - schedule a session below to see its workstream appear here.",
       nl: "Nog niets gepland - plan hieronder een sessie om de workstream hier te zien verschijnen.",
     },
+    expandRow: { en: "Expand - show this workstream's activities", nl: "Uitklappen - toon de activiteiten van deze workstream" },
+    collapseRow: { en: "Collapse", nl: "Inklappen" },
   },
   templateUpgrade: {
     bannerTitle: { en: "Created with the old estimation template (V2)", nl: "Gemaakt met het oude estimation-template (V2)" },

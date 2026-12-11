@@ -4,11 +4,64 @@ import { useMemo, useState } from "react";
 import type { EstimationState, Locale, StandardWorkstream } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
-import { allOccurrences, setOccurrenceDate, workstreamGanttRows, type PlannedOccurrence } from "@/lib/planning";
+import { allOccurrences, setOccurrenceDate, workstreamGanttRows, type OccurrenceRef, type PlannedOccurrence } from "@/lib/planning";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
 import { PlanningGantt } from "./PlanningGantt";
 import { Calendar, iconProps } from "@/components/ui/icons";
+
+/** One row in either the Unscheduled or Scheduled sessions table - same shape, just a different starting date value. */
+function OccurrenceRow({
+  occ,
+  onChangeDate,
+  locale,
+}: {
+  occ: PlannedOccurrence;
+  onChangeDate: (date: string | null) => void;
+  locale: Locale;
+}) {
+  const s = UI_STRINGS.planningPage;
+  const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
+  return (
+    <div className="grid grid-cols-[1fr_auto_1fr_auto_auto] items-center gap-3 px-3 py-2 text-sm">
+      <span className="truncate text-slate-600" title={t(occ.wsLabel, locale)}>
+        {t(occ.wsLabel, locale)}
+      </span>
+      <span className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
+        {t(style.label, locale)}
+      </span>
+      <span className="truncate text-brand-ink" title={occ.topic[locale]}>
+        {occ.topic[locale]}
+      </span>
+      <span className="whitespace-nowrap text-xs text-slate-400">
+        {occ.occurrenceCount > 1
+          ? t(s.occurrenceOf, locale)
+              .replace("{index}", String(occ.occurrenceIndex + 1))
+              .replace("{count}", String(occ.occurrenceCount))
+          : "—"}
+      </span>
+      <input
+        type="date"
+        value={occ.date ?? ""}
+        onChange={(e) => onChangeDate(e.target.value || null)}
+        className="rounded border border-slate-300 px-2 py-1 text-sm"
+      />
+    </div>
+  );
+}
+
+function ColumnHeaderRow({ locale }: { locale: Locale }) {
+  const s = UI_STRINGS.planningPage;
+  return (
+    <div className="grid grid-cols-[1fr_auto_1fr_auto_auto] gap-3 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+      <span>{t(s.columnWorkstream, locale)}</span>
+      <span>{t(s.columnActivity, locale)}</span>
+      <span>{t(s.columnTopic, locale)}</span>
+      <span>{t(s.columnOccurrence, locale)}</span>
+      <span>{t(s.columnDate, locale)}</span>
+    </div>
+  );
+}
 
 /**
  * The Planning tab: schedule session occurrences on a calendar date (see
@@ -35,12 +88,15 @@ export function PlanningPage({
 
   const occurrences = useMemo(() => allOccurrences(data), [data]);
   const unscheduled = occurrences.filter((occ) => !occ.date);
+  const scheduled = occurrences
+    .filter((occ) => occ.date)
+    .sort((a, b) => (a.date! < b.date! ? -1 : a.date! > b.date! ? 1 : 0));
   const ganttRows = useMemo(() => workstreamGanttRows(data), [data]);
 
-  function assign(occ: PlannedOccurrence, date: string | null) {
-    const ws = data.standardWorkstreams.find((w) => w.key === occ.wsKey);
+  function assign(ref: OccurrenceRef, date: string | null) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
-    onChangeWorkstream(occ.wsKey, setOccurrenceDate(ws, occ.itemId, occ.occurrenceIndex, date));
+    onChangeWorkstream(ref.wsKey, setOccurrenceDate(ws, ref.itemId, ref.occurrenceIndex, date));
   }
 
   function prevMonth() {
@@ -90,44 +146,33 @@ export function PlanningPage({
           <p className="p-3 text-sm text-slate-400">{t(s.unscheduledEmpty, locale)}</p>
         ) : (
           <div className="divide-y divide-slate-100">
-            <div className="grid grid-cols-[1fr_auto_1fr_auto_auto] gap-3 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              <span>{t(s.columnWorkstream, locale)}</span>
-              <span>{t(s.columnActivity, locale)}</span>
-              <span>{t(s.columnTopic, locale)}</span>
-              <span>{t(s.columnOccurrence, locale)}</span>
-              <span>{t(s.columnDate, locale)}</span>
-            </div>
-            {unscheduled.map((occ) => {
-              const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
-              return (
-                <div
-                  key={`${occ.itemId}-${occ.occurrenceIndex}`}
-                  className="grid grid-cols-[1fr_auto_1fr_auto_auto] items-center gap-3 px-3 py-2 text-sm"
-                >
-                  <span className="truncate text-slate-600" title={t(occ.wsLabel, locale)}>
-                    {t(occ.wsLabel, locale)}
-                  </span>
-                  <span className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
-                    {t(style.label, locale)}
-                  </span>
-                  <span className="truncate text-brand-ink" title={occ.topic[locale]}>
-                    {occ.topic[locale]}
-                  </span>
-                  <span className="whitespace-nowrap text-xs text-slate-400">
-                    {occ.occurrenceCount > 1
-                      ? t(s.occurrenceOf, locale)
-                          .replace("{index}", String(occ.occurrenceIndex + 1))
-                          .replace("{count}", String(occ.occurrenceCount))
-                      : "—"}
-                  </span>
-                  <input
-                    type="date"
-                    onChange={(e) => assign(occ, e.target.value || null)}
-                    className="rounded border border-slate-300 px-2 py-1 text-sm"
-                  />
-                </div>
-              );
-            })}
+            <ColumnHeaderRow locale={locale} />
+            {unscheduled.map((occ) => (
+              <OccurrenceRow
+                key={`${occ.itemId}-${occ.occurrenceIndex}`}
+                occ={occ}
+                onChangeDate={(date) => assign(occ, date)}
+                locale={locale}
+              />
+            ))}
+          </div>
+        )}
+      </GroupCard>
+
+      <GroupCard title={t(s.scheduledTitle, locale)} description={t(s.scheduledIntro, locale)}>
+        {scheduled.length === 0 ? (
+          <p className="p-3 text-sm text-slate-400">{t(s.scheduledEmpty, locale)}</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            <ColumnHeaderRow locale={locale} />
+            {scheduled.map((occ) => (
+              <OccurrenceRow
+                key={`${occ.itemId}-${occ.occurrenceIndex}`}
+                occ={occ}
+                onChangeDate={(date) => assign(occ, date)}
+                locale={locale}
+              />
+            ))}
           </div>
         )}
       </GroupCard>
@@ -140,7 +185,8 @@ export function PlanningPage({
             occurrences={occurrences}
             onPrevMonth={prevMonth}
             onNextMonth={nextMonth}
-            onUnschedule={(occ) => assign(occ, null)}
+            onUnschedule={(ref) => assign(ref, null)}
+            onReschedule={(ref, date) => assign(ref, date)}
             locale={locale}
           />
         </div>
