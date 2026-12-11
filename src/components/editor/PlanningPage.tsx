@@ -1,0 +1,156 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { EstimationState, Locale, StandardWorkstream } from "@/lib/types";
+import { t, UI_STRINGS } from "@/lib/i18n";
+import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
+import { allOccurrences, setOccurrenceDate, workstreamGanttRows, type PlannedOccurrence } from "@/lib/planning";
+import { GroupCard } from "./GroupCard";
+import { PlanningCalendar } from "./PlanningCalendar";
+import { PlanningGantt } from "./PlanningGantt";
+import { Calendar, iconProps } from "@/components/ui/icons";
+
+/**
+ * The Planning tab: schedule session occurrences on a calendar date (see
+ * src/lib/planning.ts) and see the workstreams laid out as a Gantt chart
+ * derived from those dates. Off by default (see EstimationState.planningEnabled,
+ * toggled on Cover) - this page itself also offers the same toggle, so
+ * turning it off doesn't require leaving the tab first.
+ */
+export function PlanningPage({
+  data,
+  onChangeWorkstream,
+  onChangePlanningEnabled,
+  locale,
+}: {
+  data: EstimationState;
+  onChangeWorkstream: (key: string, next: StandardWorkstream) => void;
+  onChangePlanningEnabled: (enabled: boolean) => void;
+  locale: Locale;
+}) {
+  const s = UI_STRINGS.planningPage;
+  const today = new Date();
+  const [viewYear, setViewYear] = useState(today.getUTCFullYear());
+  const [viewMonth, setViewMonth] = useState(today.getUTCMonth());
+
+  const occurrences = useMemo(() => allOccurrences(data), [data]);
+  const unscheduled = occurrences.filter((occ) => !occ.date);
+  const ganttRows = useMemo(() => workstreamGanttRows(data), [data]);
+
+  function assign(occ: PlannedOccurrence, date: string | null) {
+    const ws = data.standardWorkstreams.find((w) => w.key === occ.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(occ.wsKey, setOccurrenceDate(ws, occ.itemId, occ.occurrenceIndex, date));
+  }
+
+  function prevMonth() {
+    if (viewMonth === 0) {
+      setViewYear((y) => y - 1);
+      setViewMonth(11);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  }
+  function nextMonth() {
+    if (viewMonth === 11) {
+      setViewYear((y) => y + 1);
+      setViewMonth(0);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  }
+
+  if (!data.planningEnabled) {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <Calendar {...iconProps} size={32} className="mx-auto text-slate-300" />
+        <h2 className="mt-3 text-base font-bold text-brand-indigo">{t(s.disabledTitle, locale)}</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">{t(s.disabledBody, locale)}</p>
+        <button onClick={() => onChangePlanningEnabled(true)} className="btn btn-primary mt-4">
+          {t(s.enableButton, locale)}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <div>
+          <h2 className="text-base font-bold text-brand-indigo">{t(s.heading, locale)}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t(s.intro, locale)}</p>
+        </div>
+        <button onClick={() => onChangePlanningEnabled(false)} className="btn btn-secondary flex-shrink-0 text-xs">
+          {t(s.disableButton, locale)}
+        </button>
+      </div>
+
+      <GroupCard title={t(s.unscheduledTitle, locale)} description={t(s.unscheduledIntro, locale)}>
+        {unscheduled.length === 0 ? (
+          <p className="p-3 text-sm text-slate-400">{t(s.unscheduledEmpty, locale)}</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            <div className="grid grid-cols-[1fr_auto_1fr_auto_auto] gap-3 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <span>{t(s.columnWorkstream, locale)}</span>
+              <span>{t(s.columnActivity, locale)}</span>
+              <span>{t(s.columnTopic, locale)}</span>
+              <span>{t(s.columnOccurrence, locale)}</span>
+              <span>{t(s.columnDate, locale)}</span>
+            </div>
+            {unscheduled.map((occ) => {
+              const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
+              return (
+                <div
+                  key={`${occ.itemId}-${occ.occurrenceIndex}`}
+                  className="grid grid-cols-[1fr_auto_1fr_auto_auto] items-center gap-3 px-3 py-2 text-sm"
+                >
+                  <span className="truncate text-slate-600" title={t(occ.wsLabel, locale)}>
+                    {t(occ.wsLabel, locale)}
+                  </span>
+                  <span className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
+                    {t(style.label, locale)}
+                  </span>
+                  <span className="truncate text-brand-ink" title={occ.topic[locale]}>
+                    {occ.topic[locale]}
+                  </span>
+                  <span className="whitespace-nowrap text-xs text-slate-400">
+                    {occ.occurrenceCount > 1
+                      ? t(s.occurrenceOf, locale)
+                          .replace("{index}", String(occ.occurrenceIndex + 1))
+                          .replace("{count}", String(occ.occurrenceCount))
+                      : "—"}
+                  </span>
+                  <input
+                    type="date"
+                    onChange={(e) => assign(occ, e.target.value || null)}
+                    className="rounded border border-slate-300 px-2 py-1 text-sm"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </GroupCard>
+
+      <GroupCard title={t(s.calendarTitle, locale)}>
+        <div className="p-3">
+          <PlanningCalendar
+            year={viewYear}
+            month={viewMonth}
+            occurrences={occurrences}
+            onPrevMonth={prevMonth}
+            onNextMonth={nextMonth}
+            onUnschedule={(occ) => assign(occ, null)}
+            locale={locale}
+          />
+        </div>
+      </GroupCard>
+
+      <GroupCard title={t(s.ganttTitle, locale)} description={t(s.ganttIntro, locale)}>
+        <div className="p-3">
+          <PlanningGantt rows={ganttRows} locale={locale} />
+        </div>
+      </GroupCard>
+    </div>
+  );
+}

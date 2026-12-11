@@ -37,6 +37,7 @@ const standardLineItemSchema = z.object({
   standardEffort: z.number(),
   peopleCount: z.number().nullable().optional(),
   occurrences: z.number().nullable().optional(),
+  plannedDates: z.array(z.string().nullable()).nullable().optional(),
   pmPercent: z.number().min(0).max(1).nullable().optional(),
   complexityTable: z.enum(["session", "setup"]),
   complexity: z.string(),
@@ -144,6 +145,7 @@ export const estimationStateSchema = z.object({
   pmPercent: z.number().min(0).max(1),
   serviceRate: z.number().nonnegative(),
   hubspotLicense: hubspotLicenseSchema,
+  planningEnabled: z.boolean().optional(),
 });
 
 export const estimationMetaSchema = z.object({

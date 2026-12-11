@@ -37,12 +37,14 @@ import { WorkstreamPanel } from "./WorkstreamPanel";
 import { ThirdPartyPanel } from "./ThirdPartyPanel";
 import { ElixirSyncPanel } from "./ElixirSyncPanel";
 import { HubSpotLicensePanel } from "./HubSpotLicensePanel";
+import { PlanningPage } from "./PlanningPage";
 import { ProposalSummary } from "./ProposalSummary";
 import { FOUNDATION_KEYS, HUB_KEYS } from "@/lib/workstreamGroups";
 import { isCustomWorkstream } from "@/lib/customWorkstreams";
 import {
   Blocks,
   Calculator,
+  Calendar,
   ClipboardList,
   FileText,
   LayoutDashboard,
@@ -61,6 +63,7 @@ const PHASE_TAB_ID = "phase";
 const OVERVIEW_TAB_ID = "overview";
 const RATES_TAB_ID = "rates";
 const HUBSPOT_LICENSE_TAB_ID = "hubspot_license";
+const PLANNING_TAB_ID = "planning";
 const PROPOSAL_TAB_ID = "proposal_summary";
 
 // Migrates topic/label/comment fields saved before bilingual support
@@ -145,6 +148,9 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
           { id: RATES_TAB_ID, label: t(UI_STRINGS.editor.tabRates, locale), icon: Calculator },
           ...(FEATURES.hubspotLicense && data.hubspotLicense.enabled
             ? [{ id: HUBSPOT_LICENSE_TAB_ID, label: t(UI_STRINGS.editor.tabHubspotLicense, locale), icon: Receipt }]
+            : []),
+          ...(data.planningEnabled
+            ? [{ id: PLANNING_TAB_ID, label: t(UI_STRINGS.editor.tabPlanning, locale), icon: Calendar }]
             : []),
         ],
       },
@@ -334,6 +340,11 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
 
   function updateHubSpotLicense(next: HubSpotLicenseState) {
     setData((prev) => ({ ...prev, hubspotLicense: next }));
+    markDirty();
+  }
+
+  function setPlanningEnabled(enabled: boolean) {
+    setData((prev) => ({ ...prev, planningEnabled: enabled }));
     markDirty();
   }
 
@@ -529,6 +540,15 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
                   onChangeHubSpotLicense={updateHubSpotLicense}
                   onChangePm={updatePm}
                   onApplyServiceRate={applyServiceRate}
+                  onChangePlanningEnabled={setPlanningEnabled}
+                  locale={locale}
+                />
+              )}
+              {activeTab === PLANNING_TAB_ID && (
+                <PlanningPage
+                  data={data}
+                  onChangeWorkstream={updateWorkstream}
+                  onChangePlanningEnabled={setPlanningEnabled}
                   locale={locale}
                 />
               )}

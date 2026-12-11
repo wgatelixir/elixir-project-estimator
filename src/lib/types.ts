@@ -65,6 +65,16 @@ export interface StandardLineItem {
    */
   occurrences?: number | null;
   /**
+   * This line's planned calendar date(s), one slot per occurrence (so 3
+   * occurrences can land on 3 different days) - index i is occurrence i's
+   * date, as an ISO "YYYY-MM-DD" calendar date (never a timestamp, so it
+   * can't shift a day depending on the viewer's time zone). null at an
+   * index = that occurrence isn't scheduled yet; missing/undefined = none
+   * of them are. Purely a planning aid shown on the Planning tab's
+   * calendar/Gantt - never affects hours, price or any other total.
+   */
+  plannedDates?: (string | null)[] | null;
+  /**
    * This line's own hourly rate; missing/null = the workstream's rate. Lets a
    * client-specific workstream price consulting, development and support differently.
    */
@@ -270,6 +280,14 @@ export interface EstimationState {
    */
   serviceRate: number;
   hubspotLicense: HubSpotLicenseState;
+  /**
+   * Switches the Planning tab (a monthly calendar for scheduling sessions on
+   * a date, plus a per-workstream Gantt chart derived from those dates) on
+   * for this estimation. Missing/false = off, same as before this existed.
+   * Turning it off again never clears anyone's StandardLineItem.plannedDates
+   * - it only hides the tab, same philosophy as src/lib/features.ts.
+   */
+  planningEnabled?: boolean;
 }
 
 export type EstimationStatus = "DRAFT" | "FINAL";

@@ -1,0 +1,140 @@
+// Planning: scheduling individual session occurrences on calendar dates, and
+// deriving a per-workstream Gantt range from whatever's been scheduled.
+// Entirely a planning aid - nothing here touches hours, price or any total.
+// A planned date is always a plain "YYYY-MM-DD" calendar date, never a
+// timestamp, so it can't shift a day depending on the viewer's time zone.
+
+import { lineItemOccurrences } from "./calculations";
+import type { EstimationState, LineActivityType, LocalizedString, StandardLineItem, StandardWorkstream } from "./types";
+
+/** Parses a "YYYY-MM-DD" calendar date as UTC midnight, so date math never shifts a day with the viewer's local time zone. */
+export function parseISODate(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+/** The reverse of parseISODate - always "YYYY-MM-DD", regardless of the viewer's time zone. */
+export function toISODate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** Today's date as a plain "YYYY-MM-DD" calendar date (UTC, so it's the same value everywhere). */
+export function todayISODate(): string {
+  return toISODate(new Date());
+}
+
+export function addDaysISO(iso: string, days: number): string {
+  const date = parseISODate(iso);
+  date.setUTCDate(date.getUTCDate() + days);
+  return toISODate(date);
+}
+
+/** A locale-formatted date for display, always read as a calendar date (UTC) - see parseISODate. */
+export function formatPlannedDate(iso: string, locale: "en" | "nl"): string {
+  return parseISODate(iso).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** This line's planned date for one occurrence slot (0-indexed), or null if that occurrence isn't scheduled yet. */
+export function occurrenceDate(item: Pick<StandardLineItem, "plannedDates">, index: number): string | null {
+  return item.plannedDates?.[index] ?? null;
+}
+
+/**
+ * Sets (or clears, with `date: null`) one occurrence's planned date on a
+ * line within a workstream. Other occurrences' dates, and everything else
+ * about the line, are left untouched.
+ */
+export function setOccurrenceDate(
+  ws: StandardWorkstream,
+  lineId: string,
+  index: number,
+  date: string | null
+): StandardWorkstream {
+  return {
+    ...ws,
+    items: ws.items.map((item) => {
+      if (item.id !== lineId) return item;
+      const dates = [...(item.plannedDates ?? [])];
+      while (dates.length <= index) dates.push(null);
+      dates[index] = date;
+      return { ...item, plannedDates: dates };
+    }),
+  };
+}
+
+export interface PlannedOccurrence {
+  wsKey: string;
+  wsLabel: LocalizedString;
+  itemId: string;
+  topic: LocalizedString;
+  activity: LineActivityType;
+  /** 0-indexed. */
+  occurrenceIndex: number;
+  /** This line's total occurrence count (see lineItemOccurrences) - occurrenceIndex is always < this. */
+  occurrenceCount: number;
+  date: string | null;
+}
+
+/**
+ * Every occurrence slot of every enabled line in every enabled standard
+ * workstream - scheduled and unscheduled alike. A line with 3 occurrences
+ * contributes 3 entries here, one per calendar slot (see the module
+ * comment) - not one entry for the line as a whole.
+ */
+export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
+  const result: PlannedOccurrence[] = [];
+  for (const ws of data.standardWorkstreams) {
+    if (!ws.enabled) continue;
+    for (const item of ws.items) {
+      if (!item.enabled) continue;
+      const count = lineItemOccurrences(item);
+      for (let i = 0; i < count; i++) {
+        result.push({
+          wsKey: ws.key,
+          wsLabel: ws.label,
+          itemId: item.id,
+          topic: item.topic,
+          activity: item.activity,
+          occurrenceIndex: i,
+          occurrenceCount: count,
+          date: occurrenceDate(item, i),
+        });
+      }
+    }
+  }
+  return result;
+}
+
+export interface WorkstreamGanttRow {
+  key: string;
+  label: LocalizedString;
+  start: string;
+  end: string;
+}
+
+/**
+ * One row per enabled workstream that has at least one scheduled occurrence
+ * (an unscheduled workstream gets no row - there's nothing to draw a bar
+ * from). The bar spans that workstream's earliest to latest planned date;
+ * moving a session's date moves the bar with it on the next render, since
+ * this is recomputed from the same plannedDates, never stored on its own.
+ */
+export function workstreamGanttRows(data: EstimationState): WorkstreamGanttRow[] {
+  const rows: WorkstreamGanttRow[] = [];
+  for (const ws of data.standardWorkstreams) {
+    if (!ws.enabled) continue;
+    const dates = ws.items
+      .filter((item) => item.enabled)
+      .flatMap((item) => item.plannedDates ?? [])
+      .filter((d): d is string => Boolean(d));
+    if (dates.length === 0) continue;
+    const sorted = [...dates].sort();
+    rows.push({ key: ws.key, label: ws.label, start: sorted[0], end: sorted[sorted.length - 1] });
+  }
+  return rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+}

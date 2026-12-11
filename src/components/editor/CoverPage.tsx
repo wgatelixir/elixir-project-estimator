@@ -299,6 +299,7 @@ interface CoverPageProps {
   onRemoveWorkstream: (key: string) => void;
   onChangePm: (next: Partial<Pick<EstimationState, "pmRate" | "pmPercent">>) => void;
   onApplyServiceRate: (rate: number) => void;
+  onChangePlanningEnabled: (enabled: boolean) => void;
   locale: Locale;
 }
 
@@ -456,6 +457,7 @@ export function CoverPage({
   onChangeHubSpotLicense,
   onChangePm,
   onApplyServiceRate,
+  onChangePlanningEnabled,
   locale,
 }: CoverPageProps) {
   const s = UI_STRINGS.coverPage;
@@ -598,6 +600,16 @@ export function CoverPage({
           </div>
         </GroupCard>
       )}
+
+      <GroupCard title={t(s.planningTitle, locale)} description={t(s.planningDescription, locale)}>
+        <div className="p-1.5">
+          <SimpleToggleRow
+            label={t(UI_STRINGS.editor.tabPlanning, locale)}
+            enabled={Boolean(data.planningEnabled)}
+            onChange={onChangePlanningEnabled}
+          />
+        </div>
+      </GroupCard>
 
       <div className={`${ROW_GRID} rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm`}>
         <span className="text-slate-500">{t(s.pmRateLabel, locale)}</span>
