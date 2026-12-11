@@ -77,6 +77,14 @@ export interface StandardLineItem {
    */
   plannedDates?: (string | null)[] | null;
   /**
+   * Per-occurrence topic override, same indexing as plannedDates - lets 3
+   * occurrences of one line be renamed independently (e.g. 3 planned
+   * workshops that turn out to cover 3 different teams) instead of sharing
+   * this line's own `topic`. null at an index = that occurrence uses this
+   * line's own topic; missing/undefined = none of them override it.
+   */
+  occurrenceTopics?: (LocalizedString | null)[] | null;
+  /**
    * This line's own hourly rate; missing/null = the workstream's rate. Lets a
    * client-specific workstream price consulting, development and support differently.
    */

@@ -10,6 +10,7 @@ import {
   allOccurrences,
   removeOccurrence,
   setOccurrenceDate,
+  setOccurrenceTopic,
   todayISODate,
   workstreamGanttRows,
   type OccurrenceRef,
@@ -175,10 +176,7 @@ export function PlanningPage({
   function renameTopic(ref: OccurrenceRef, topic: string) {
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
-    onChangeWorkstream(ref.wsKey, {
-      ...ws,
-      items: ws.items.map((item) => (item.id === ref.itemId ? { ...item, topic: { ...item.topic, [locale]: topic } } : item)),
-    });
+    onChangeWorkstream(ref.wsKey, setOccurrenceTopic(ws, ref.itemId, ref.occurrenceIndex, locale, topic));
   }
 
   function addOcc(ref: OccurrenceRef) {

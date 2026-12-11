@@ -6,7 +6,7 @@
 
 import { lineItemOccurrences } from "./calculations";
 import { setLineOccurrences } from "./lineLinks";
-import type { EstimationState, LineActivityType, LocalizedString, StandardLineItem, StandardWorkstream } from "./types";
+import type { EstimationState, LineActivityType, Locale, LocalizedString, StandardLineItem, StandardWorkstream } from "./types";
 
 /** Parses a "YYYY-MM-DD" calendar date as UTC midnight, so date math never shifts a day with the viewer's local time zone. */
 export function parseISODate(iso: string): Date {
@@ -54,6 +54,33 @@ export function formatPlannedDate(iso: string, locale: "en" | "nl"): string {
 /** This line's planned date for one occurrence slot (0-indexed), or null if that occurrence isn't scheduled yet. */
 export function occurrenceDate(item: Pick<StandardLineItem, "plannedDates">, index: number): string | null {
   return item.plannedDates?.[index] ?? null;
+}
+
+/** This occurrence's own topic, if it's been renamed independently of the line - otherwise the line's own topic. */
+export function occurrenceTopic(item: Pick<StandardLineItem, "topic" | "occurrenceTopics">, index: number): LocalizedString {
+  return item.occurrenceTopics?.[index] ?? item.topic;
+}
+
+/**
+ * Renames one occurrence without touching the line's own topic or any other
+ * occurrence's - so 3 occurrences of one line can read as 3 different
+ * things (e.g. 3 workshops that turned out to cover 3 different teams)
+ * instead of sharing one name. The first edit to an occurrence copies the
+ * line's current topic as its starting point, so the untouched locale
+ * isn't lost.
+ */
+export function setOccurrenceTopic(ws: StandardWorkstream, lineId: string, index: number, locale: Locale, text: string): StandardWorkstream {
+  return {
+    ...ws,
+    items: ws.items.map((item) => {
+      if (item.id !== lineId) return item;
+      const overrides = [...(item.occurrenceTopics ?? [])];
+      while (overrides.length <= index) overrides.push(null);
+      const base = overrides[index] ?? item.topic;
+      overrides[index] = { ...base, [locale]: text };
+      return { ...item, occurrenceTopics: overrides };
+    }),
+  };
 }
 
 /**
@@ -108,11 +135,13 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
   if (count <= 1) return ws;
   const dates = [...(item.plannedDates ?? [])];
   dates.splice(occurrenceIndex, 1);
-  const withDateRemoved: StandardWorkstream = {
+  const topics = [...(item.occurrenceTopics ?? [])];
+  topics.splice(occurrenceIndex, 1);
+  const withSlotRemoved: StandardWorkstream = {
     ...ws,
-    items: ws.items.map((it) => (it.id === itemId ? { ...it, plannedDates: dates } : it)),
+    items: ws.items.map((it) => (it.id === itemId ? { ...it, plannedDates: dates, occurrenceTopics: topics } : it)),
   };
-  return setLineOccurrences(withDateRemoved, itemId, count - 1);
+  return setLineOccurrences(withSlotRemoved, itemId, count - 1);
 }
 
 export interface PlannedOccurrence {
@@ -146,7 +175,7 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
           wsKey: ws.key,
           wsLabel: ws.label,
           itemId: item.id,
-          topic: item.topic,
+          topic: occurrenceTopic(item, i),
           activity: item.activity,
           occurrenceIndex: i,
           occurrenceCount: count,
