@@ -417,6 +417,20 @@ export interface LineGroupGanttRow {
 /** One child row under a workstream's Gantt bar - either a line's own occurrence row, or (when it recurs) a group of them. */
 export type WorkstreamChildRow = LineGanttRow | LineGroupGanttRow;
 
+/**
+ * Where a block belongs within its row, regardless of its actual dates -
+ * Session Prep/Interview Setup always read first (the prep work), Recap/
+ * Interview Recap always read last (the wrap-up), and everything else
+ * (the session/interview itself, a Setup line used as a write-up, Risk
+ * Buffer, Consulting, etc.) sits in between, in whichever order its own
+ * dates put it - those have no fixed position relative to each other.
+ */
+function blockOrderPriority(activity: LineActivityType): -1 | 0 | 1 {
+  if (activity === "Session Prep" || activity === "Interview Setup") return -1;
+  if (activity === "Recap" || activity === "Interview Recap") return 1;
+  return 0;
+}
+
 function itemSpan(item: StandardLineItem): { start: string; end: string } | null {
   const spans: { start: string; end: string }[] = [];
   const count = lineItemOccurrences(item);
@@ -498,7 +512,11 @@ export function lineGanttRows(ws: StandardWorkstream): WorkstreamChildRow[] {
       }
 
       if (blocks.length === 0) continue;
-      blocks.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+      blocks.sort((a, b) => {
+        const priorityDiff = blockOrderPriority(a.activity) - blockOrderPriority(b.activity);
+        if (priorityDiff !== 0) return priorityDiff;
+        return a.start < b.start ? -1 : a.start > b.start ? 1 : 0;
+      });
       const starts = blocks.map((b) => b.start).sort();
       const ends = blocks.map((b) => b.end).sort();
       occRows.push({ kind: "line", itemId: slotKey(root.id, ri), topic: occurrenceTopic(root, ri), start: starts[0], end: ends[ends.length - 1], blocks });
