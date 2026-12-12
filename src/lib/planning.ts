@@ -386,12 +386,36 @@ export interface GanttBlock {
  * 3 differently-renamed occurrences still read as 3 different rows.
  */
 export interface LineGanttRow {
+  kind: "line";
   itemId: string;
   topic: LocalizedString;
   start: string;
   end: string;
   blocks: GanttBlock[];
 }
+
+/**
+ * A root line repeated more than once (e.g. 3 Sales Interviews) - groups its
+ * own occurrence rows (see LineGanttRow) under one collapsible header, so
+ * 3 interviews (each with its own prep/wrap-up) read as 3 rows under one
+ * "Sales Interview" group instead of mixed in flat among every other
+ * line's occurrences. `topic` is the line's own (template) topic, not any
+ * one occurrence's - the group as a whole doesn't belong to a single
+ * occurrence's renamed topic. Only created when there's more than one
+ * occurrence row to group; a line that happens just once is a plain
+ * LineGanttRow instead, with nothing to expand into.
+ */
+export interface LineGroupGanttRow {
+  kind: "group";
+  itemId: string;
+  topic: LocalizedString;
+  start: string;
+  end: string;
+  occurrences: LineGanttRow[];
+}
+
+/** One child row under a workstream's Gantt bar - either a line's own occurrence row, or (when it recurs) a group of them. */
+export type WorkstreamChildRow = LineGanttRow | LineGroupGanttRow;
 
 function itemSpan(item: StandardLineItem): { start: string; end: string } | null {
   const spans: { start: string; end: string }[] = [];
@@ -408,15 +432,17 @@ function itemSpan(item: StandardLineItem): { start: string; end: string } | null
 }
 
 /**
- * One row per scheduled occurrence of every enabled "root" line (a line
- * nothing else is linked to it through) in a workstream, each carrying its
- * own block plus the block of every occurrence of its linked lines that's
- * paired to it (see occurrenceParentLink) - a root line with no linked
- * lines is just one occurrence's own block on its own row. Feeds
- * WorkstreamGanttRow.lines, so a workstream's bar can be expanded into the
- * activities underneath it.
+ * One child row per enabled "root" line (a line nothing else is linked to
+ * it through) in a workstream that has at least one scheduled occurrence -
+ * a root with a single occurrence is a plain LineGanttRow (its own block
+ * plus the block of whichever occurrence of its linked lines is paired to
+ * it - see occurrenceParentLink); a root repeated more than once instead
+ * becomes a LineGroupGanttRow collapsing all of its occurrence rows under
+ * one header. Feeds WorkstreamGanttRow.lines, so a workstream's bar can be
+ * expanded into the activities (and, where they recur, activity groups)
+ * underneath it.
  */
-export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
+export function lineGanttRows(ws: StandardWorkstream): WorkstreamChildRow[] {
   const childrenByParent = new Map<string, StandardLineItem[]>();
   for (const item of ws.items) {
     if (!item.linkedTo) continue;
@@ -425,18 +451,32 @@ export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
     childrenByParent.set(item.linkedTo, list);
   }
 
-  const rows: LineGanttRow[] = [];
+  const result: WorkstreamChildRow[] = [];
   // Tracks every (itemId, occurrenceIndex) slot already placed on a row, so
-  // pass 2 only picks up what pass 1 genuinely couldn't place - a linked
-  // occurrence whose parent occurrence has no date of its own still gets
-  // its chance in pass 1 (it's just the only block on that occurrence's row).
+  // the orphan pass only picks up what the root pass genuinely couldn't
+  // place - a linked occurrence whose parent occurrence has no date of its
+  // own still gets its chance there (it's just the only block on that
+  // occurrence's row).
   const consumed = new Set<string>();
   const slotKey = (itemId: string, index: number) => `${itemId}:${index}`;
+
+  /** Pushes one root's occurrence rows as a plain row (1 occurrence) or a group (more than 1) - skipped entirely if it has no scheduled occurrence at all. */
+  function pushRootRows(rootId: string, rootTopic: LocalizedString, occRows: LineGanttRow[]) {
+    if (occRows.length === 0) return;
+    if (occRows.length === 1) {
+      result.push(occRows[0]);
+      return;
+    }
+    const starts = occRows.map((r) => r.start).sort();
+    const ends = occRows.map((r) => r.end).sort();
+    result.push({ kind: "group", itemId: rootId, topic: rootTopic, start: starts[0], end: ends[ends.length - 1], occurrences: occRows });
+  }
 
   for (const root of ws.items) {
     if (!root.enabled || root.linkedTo) continue;
     const children = (childrenByParent.get(root.id) ?? []).filter((c) => c.enabled);
     const rootCount = lineItemOccurrences(root);
+    const occRows: LineGanttRow[] = [];
 
     for (let ri = 0; ri < rootCount; ri++) {
       const blocks: GanttBlock[] = [];
@@ -461,22 +501,27 @@ export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
       blocks.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
       const starts = blocks.map((b) => b.start).sort();
       const ends = blocks.map((b) => b.end).sort();
-      rows.push({ itemId: `${root.id}:${ri}`, topic: occurrenceTopic(root, ri), start: starts[0], end: ends[ends.length - 1], blocks });
+      occRows.push({ kind: "line", itemId: slotKey(root.id, ri), topic: occurrenceTopic(root, ri), start: starts[0], end: ends[ends.length - 1], blocks });
     }
+
+    pushRootRows(root.id, root.topic, occRows);
   }
 
   // Any occurrence never placed above - an orphaned child (its parent line is
   // missing/disabled, or its link points past the parent's own occurrence
-  // count) - shown on its own rather than silently dropped.
+  // count) - grouped under its own line the same way a root is, rather than
+  // silently dropped.
   for (const item of ws.items) {
     if (!item.enabled) continue;
     const count = lineItemOccurrences(item);
+    const occRows: LineGanttRow[] = [];
     for (let i = 0; i < count; i++) {
       if (consumed.has(slotKey(item.id, i))) continue;
       const date = occurrenceDate(item, i);
       if (!date) continue;
       const span = occurrenceSpan(date, occurrenceEndDate(item, i));
-      rows.push({
+      occRows.push({
+        kind: "line",
         itemId: slotKey(item.id, i),
         topic: occurrenceTopic(item, i),
         start: span.start,
@@ -484,9 +529,10 @@ export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
         blocks: [{ itemId: item.id, occurrenceIndex: i, activity: item.activity, ...span }],
       });
     }
+    pushRootRows(item.id, item.topic, occRows);
   }
 
-  return rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  return result.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 }
 
 export interface WorkstreamGanttRow {
@@ -494,8 +540,8 @@ export interface WorkstreamGanttRow {
   label: LocalizedString;
   start: string;
   end: string;
-  /** This workstream's own activities, each with its own bar - see lineGanttRows. Expandable/collapsible in the UI. */
-  lines: LineGanttRow[];
+  /** This workstream's own activities (and, where one recurs, activity groups) - see lineGanttRows. Expandable/collapsible in the UI. */
+  lines: WorkstreamChildRow[];
 }
 
 /**

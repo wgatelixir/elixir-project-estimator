@@ -50,10 +50,17 @@ function barPosition(start: string, end: string, rangeStart: number, pxPerDay: n
   return { left, width: Math.max(3, right - left) };
 }
 
-/** One row of the flattened render list - either a workstream's own summary row, or (once expanded) one of its line-families underneath. Rendered in lockstep across the fixed label column and the scrolling timeline column, so the same list drives both. */
+/**
+ * One row of the flattened render list - a workstream's own summary row
+ * (depth 0), one of its activities or activity-groups once expanded (depth
+ * 1), or - once an activity-group is itself expanded - one of its own
+ * occurrences (depth 2). Rendered in lockstep across the fixed label column
+ * and the scrolling timeline column, so the same list drives both.
+ */
 interface RenderRow {
   key: string;
-  depth: 0 | 1;
+  kind: "workstream" | "group" | "line";
+  depth: 0 | 1 | 2;
   label: string;
   title: string;
   isOpen?: boolean;
@@ -69,11 +76,14 @@ interface RenderRow {
  * earliest to latest scheduled session, against a shared timeline (month,
  * week and - zoomed in - day ticks, plus a dashed line per delivery phase
  * boundary). Expanding a row (the chevron) breaks its bar down into one row
- * per line-family underneath it (see WorkstreamGanttRow.lines) - a
+ * per activity underneath it (see WorkstreamGanttRow.lines) - a
  * session-like line together with its own linked Session Prep/Setup/Recap
  * shows as several blocks on that one row, each colored by its own activity
- * type, rather than each getting a separate row. The day/week/month zoom
- * buttons change how many pixels represent one day; the timeline scrolls
+ * type, rather than each getting a separate row. When that line itself
+ * recurs (e.g. 3 Sales Interviews), its occurrence rows are further
+ * collapsed under one expandable group header instead of sitting flat
+ * among every other activity's own rows. The day/week/month zoom buttons
+ * change how many pixels represent one day; the timeline scrolls
  * horizontally once it's wider than the card, while the label column stays
  * put.
  */
@@ -150,6 +160,7 @@ export function PlanningGantt({
     const isOpen = expanded.has(row.key);
     flatRows.push({
       key: row.key,
+      kind: "workstream",
       depth: 0,
       label: t(row.label, locale),
       title: `${formatPlannedDate(row.start, locale)} – ${formatPlannedDate(row.end, locale)}`,
@@ -159,17 +170,46 @@ export function PlanningGantt({
       start: row.start,
       end: row.end,
     });
-    if (isOpen) {
-      for (const line of row.lines) {
+    if (!isOpen) return;
+    for (const child of row.lines) {
+      if (child.kind === "line") {
         flatRows.push({
-          key: line.itemId,
+          key: child.itemId,
+          kind: "line",
           depth: 1,
-          label: line.topic[locale],
-          title: line.topic[locale],
-          start: line.start,
-          end: line.end,
-          blocks: line.blocks,
+          label: child.topic[locale],
+          title: child.topic[locale],
+          start: child.start,
+          end: child.end,
+          blocks: child.blocks,
         });
+        continue;
+      }
+      const groupOpen = expanded.has(child.itemId);
+      flatRows.push({
+        key: child.itemId,
+        kind: "group",
+        depth: 1,
+        label: child.topic[locale],
+        title: `${child.topic[locale]} · ${formatPlannedDate(child.start, locale)} – ${formatPlannedDate(child.end, locale)}`,
+        isOpen: groupOpen,
+        onToggle: () => toggle(child.itemId),
+        start: child.start,
+        end: child.end,
+      });
+      if (groupOpen) {
+        for (const occ of child.occurrences) {
+          flatRows.push({
+            key: occ.itemId,
+            kind: "line",
+            depth: 2,
+            label: occ.topic[locale],
+            title: occ.topic[locale],
+            start: occ.start,
+            end: occ.end,
+            blocks: occ.blocks,
+          });
+        }
       }
     }
   });
@@ -203,29 +243,49 @@ export function PlanningGantt({
           <div className="h-4 border-b border-slate-100" />
           {zoom === "day" && <div className="h-4 border-b border-slate-100" />}
           <div className="space-y-1 pt-1">
-            {flatRows.map((r) =>
-              r.depth === 0 ? (
-                <button
-                  key={r.key}
-                  onClick={r.onToggle}
-                  className="flex h-5 w-full items-center gap-1.5 rounded text-left hover:bg-slate-50"
-                  title={r.isOpen ? t(s.collapseRow, locale) : t(s.expandRow, locale)}
-                >
-                  <span className="flex-shrink-0 text-slate-400">
-                    {r.isOpen ? <ChevronDown {...iconProps} size={14} /> : <ChevronRight {...iconProps} size={14} />}
-                  </span>
-                  <span className="truncate text-sm font-medium text-slate-700" title={r.label}>
-                    {r.label}
-                  </span>
-                </button>
-              ) : (
-                <div key={r.key} className="flex h-3.5 items-center gap-1.5 pl-[20px]">
+            {flatRows.map((r) => {
+              if (r.kind === "workstream") {
+                return (
+                  <button
+                    key={r.key}
+                    onClick={r.onToggle}
+                    className="flex h-5 w-full items-center gap-1.5 rounded text-left hover:bg-slate-50"
+                    title={r.isOpen ? t(s.collapseRow, locale) : t(s.expandRow, locale)}
+                  >
+                    <span className="flex-shrink-0 text-slate-400">
+                      {r.isOpen ? <ChevronDown {...iconProps} size={14} /> : <ChevronRight {...iconProps} size={14} />}
+                    </span>
+                    <span className="truncate text-sm font-medium text-slate-700" title={r.label}>
+                      {r.label}
+                    </span>
+                  </button>
+                );
+              }
+              if (r.kind === "group") {
+                return (
+                  <button
+                    key={r.key}
+                    onClick={r.onToggle}
+                    className="flex h-3.5 w-full items-center gap-1 pl-[14px] text-left hover:bg-slate-50"
+                    title={r.isOpen ? t(s.collapseRow, locale) : t(s.expandRow, locale)}
+                  >
+                    <span className="flex-shrink-0 text-slate-400">
+                      {r.isOpen ? <ChevronDown size={11} strokeWidth={1.75} /> : <ChevronRight size={11} strokeWidth={1.75} />}
+                    </span>
+                    <span className="truncate text-xs font-semibold text-slate-600" title={r.label}>
+                      {r.label}
+                    </span>
+                  </button>
+                );
+              }
+              return (
+                <div key={r.key} className="flex h-3.5 items-center gap-1.5" style={{ paddingLeft: r.depth === 2 ? 34 : 20 }}>
                   <span className="truncate text-xs text-slate-500" title={r.title}>
                     {r.label}
                   </span>
                 </div>
-              )
-            )}
+              );
+            })}
           </div>
         </div>
 
@@ -286,7 +346,7 @@ export function PlanningGantt({
 
             <div className="space-y-1 pt-1">
               {flatRows.map((r) => {
-                if (r.depth === 0) {
+                if (r.kind === "workstream") {
                   const bar = barPosition(r.start, r.end, rangeStart, pxPerDay);
                   return (
                     <div key={r.key} className="relative h-5 rounded bg-slate-100">
@@ -295,6 +355,15 @@ export function PlanningGantt({
                         style={{ left: bar.left, width: bar.width }}
                         title={r.title}
                       />
+                    </div>
+                  );
+                }
+                if (r.kind === "group") {
+                  // Collapsed state's own summary bar - a neutral color, since it spans several occurrences (and activity types) rather than one specific activity.
+                  const bar = barPosition(r.start, r.end, rangeStart, pxPerDay);
+                  return (
+                    <div key={r.key} className="relative h-3.5 rounded bg-slate-50">
+                      <div className="absolute top-0 h-3.5 rounded bg-slate-300" style={{ left: bar.left, width: bar.width }} title={r.title} />
                     </div>
                   );
                 }
