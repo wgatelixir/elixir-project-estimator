@@ -77,6 +77,13 @@ export const UI_STRINGS = {
     },
     enableButton: { en: "Enable planning", nl: "Planning inschakelen" },
     disableButton: { en: "Disable planning", nl: "Planning uitschakelen" },
+    removedTitle: { en: "Recently removed", nl: "Recent verwijderd" },
+    removedIntro: {
+      en: "Occurrences you removed this session - restore one to put it back where it was. Lost on page reload.",
+      nl: "Occurrences die je deze sessie verwijderd hebt - herstel er een om 'm terug te zetten. Gaat verloren bij het herladen van de pagina.",
+    },
+    restoreRemovedTitle: { en: "Restore this occurrence", nl: "Deze occurrence herstellen" },
+    dismissRemovedTitle: { en: "Remove from this list - can't be restored anymore", nl: "Van deze lijst verwijderen - kan niet meer hersteld worden" },
     unscheduledTitle: { en: "Unscheduled sessions", nl: "Nog te plannen sessies" },
     unscheduledIntro: {
       en: "Every enabled session occurrence that doesn't have a date yet. Pick one to place it on the calendar below.",
@@ -102,11 +109,11 @@ export const UI_STRINGS = {
     },
     columnDate: { en: "Date", nl: "Datum" },
     editTopicTitle: { en: "Edit this line's topic", nl: "Topic van deze regel aanpassen" },
-    timeRangeTitle: {
-      en: "This occurrence's time of day (from – to) - only for Setup/Interview Setup lines",
-      nl: "Tijdstip van deze occurrence (van – tot) - alleen voor Setup/Interview Setup-regels",
+    endDateTitle: {
+      en: "End date - makes this a date range instead of a single day (only for Setup/Interview Setup lines)",
+      nl: "Einddatum - maakt hier een datumrange van in plaats van één dag (alleen voor Setup/Interview Setup-regels)",
     },
-    clearTimeRangeTitle: { en: "Clear this time range", nl: "Tijdrange wissen" },
+    clearEndDateTitle: { en: "Clear end date - back to a single day", nl: "Einddatum wissen - terug naar één dag" },
     prevMonthTitle: { en: "One month earlier", nl: "Een maand eerder" },
     nextMonthTitle: { en: "One month later", nl: "Een maand later" },
     occurrenceOf: { en: "{index} of {count}", nl: "{index} van {count}" },

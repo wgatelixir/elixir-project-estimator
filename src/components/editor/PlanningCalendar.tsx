@@ -4,7 +4,7 @@ import { useState, type DragEvent } from "react";
 import type { Locale } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_LEGEND, ACTIVITY_STYLES, classifyActivity, type ActivityBand } from "@/lib/style";
-import { toISODate, todayISODate, type OccurrenceRef, type PlannedOccurrence } from "@/lib/planning";
+import { addDaysISO, formatPlannedDate, occurrenceSpan, toISODate, todayISODate, type OccurrenceRef, type PlannedOccurrence } from "@/lib/planning";
 import { ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
 
 interface DayCell {
@@ -32,6 +32,13 @@ function buildMonthGrid(year: number, month: number): DayCell[] {
 }
 
 const DRAG_MIME = "application/x-planning-occurrence";
+
+/** One occurrence's chip on one day of the month grid - carries its own normalized range so a multi-day Setup block renders consistently across every day it covers. */
+interface CalendarChip extends PlannedOccurrence {
+  isRangeStart: boolean;
+  rangeStart: string;
+  rangeEnd: string;
+}
 
 /**
  * A month-grid calendar showing every scheduled occurrence as a small chip
@@ -85,13 +92,25 @@ export function PlanningCalendar({
   const presentBands = new Set(occurrences.filter((o) => o.date).map((o) => classifyActivity(o.activity)));
   const availableBands = ACTIVITY_LEGEND.filter((band) => presentBands.has(band));
 
-  const byDate = new Map<string, PlannedOccurrence[]>();
+  // A Setup/Interview Setup occurrence with an end date set (see
+  // occurrenceSpan) shows up on every day of its range, not just its start
+  // date - a "Monday through Friday" setup block reads as a block spanning
+  // those days, not a single chip on the Monday. A safety cap keeps a
+  // mis-entered end date (e.g. a year in the future) from rendering
+  // thousands of chips.
+  const MAX_SPAN_DAYS = 90;
+  const byDate = new Map<string, CalendarChip[]>();
   for (const occ of occurrences) {
     if (!occ.date) continue;
     if (!matchesFilter(occ.activity)) continue;
-    const list = byDate.get(occ.date) ?? [];
-    list.push(occ);
-    byDate.set(occ.date, list);
+    const span = occurrenceSpan(occ.date, occ.endDate);
+    let d = span.start;
+    for (let i = 0; i < MAX_SPAN_DAYS && d <= span.end; i++) {
+      const list = byDate.get(d) ?? [];
+      list.push({ ...occ, isRangeStart: d === span.start, rangeStart: span.start, rangeEnd: span.end });
+      byDate.set(d, list);
+      d = addDaysISO(d, 1);
+    }
   }
 
   const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", {
@@ -100,7 +119,7 @@ export function PlanningCalendar({
     timeZone: "UTC",
   });
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const hasAnyThisMonth = occurrences.some((o) => o.date?.startsWith(monthPrefix) && matchesFilter(o.activity));
+  const hasAnyThisMonth = [...byDate.keys()].some((date) => date.startsWith(monthPrefix));
 
   function handleDrop(e: DragEvent<HTMLDivElement>, date: string) {
     e.preventDefault();
@@ -193,22 +212,30 @@ export function PlanningCalendar({
                 {dayOccs.map((occ) => {
                   const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
                   const ref: OccurrenceRef = { wsKey: occ.wsKey, itemId: occ.itemId, occurrenceIndex: occ.occurrenceIndex };
+                  const isRange = occ.rangeStart !== occ.rangeEnd;
+                  const rangeTitle = isRange ? ` · ${formatPlannedDate(occ.rangeStart, locale)} – ${formatPlannedDate(occ.rangeEnd, locale)}` : "";
+                  const title = `${t(style.label, locale)}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}`;
                   return (
                     <div
-                      key={`${occ.itemId}-${occ.occurrenceIndex}`}
+                      key={`${occ.itemId}-${occ.occurrenceIndex}-${occ.rangeStart}`}
                       draggable
                       onDragStart={(e) => {
                         e.dataTransfer.setData(DRAG_MIME, JSON.stringify(ref));
                         e.dataTransfer.effectAllowed = "move";
                       }}
-                      className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge}`}
-                      title={`${t(style.label, locale)}${occ.timeRange ? ` · ${occ.timeRange.start}–${occ.timeRange.end}` : ""} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}`}
+                      className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge} ${
+                        !occ.isRangeStart ? "opacity-70" : ""
+                      }`}
+                      title={title}
                     >
-                      <span className="min-w-0 whitespace-normal break-words">
-                        <span className="font-semibold">{t(style.label, locale)}</span>
-                        {occ.timeRange && <span className="ml-1 font-normal">{occ.timeRange.start}–{occ.timeRange.end}</span>}
-                        <span className="block">{occ.topic[locale]}</span>
-                      </span>
+                      {occ.isRangeStart ? (
+                        <span className="min-w-0 whitespace-normal break-words">
+                          <span className="font-semibold">{t(style.label, locale)}</span>
+                          <span className="block">{occ.topic[locale]}</span>
+                        </span>
+                      ) : (
+                        <span className="min-w-0 truncate italic">{occ.topic[locale]}</span>
+                      )}
                       <button
                         onClick={() => onUnschedule(ref)}
                         title={t(s.clearDateTitle, locale)}

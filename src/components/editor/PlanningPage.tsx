@@ -1,36 +1,63 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { EstimationState, Locale, OpportunityPhase, StandardWorkstream } from "@/lib/types";
+import type { EstimationState, LineActivityType, Locale, LocalizedString, OpportunityPhase, StandardWorkstream } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
 import {
   addMonthsISO,
   addOccurrence,
   allOccurrences,
+  formatPlannedDate,
   isSetupActivity,
+  occurrenceDate,
+  occurrenceEndDate,
+  occurrenceSpan,
+  occurrenceTopic,
   removeOccurrence,
+  rescheduleOccurrence,
+  restoreOccurrence,
   setOccurrenceDate,
-  setOccurrenceTimeRange,
+  setOccurrenceEndDate,
   setOccurrenceTopic,
   todayISODate,
   workstreamGanttRows,
   type OccurrenceRef,
   type PlannedOccurrence,
+  type RemovedOccurrenceData,
 } from "@/lib/planning";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
 import { PlanningGantt } from "./PlanningGantt";
-import { Calendar, ChevronLeft, ChevronRight, Plus, Trash2, X, iconProps } from "@/components/ui/icons";
+import { Calendar, ChevronLeft, ChevronRight, Plus, RefreshCw, Trash2, X, iconProps } from "@/components/ui/icons";
 
 const ROW_GRID = "grid-cols-[1fr_auto_1fr_auto_auto_auto]";
+
+/**
+ * One entry in the "Recently removed" list - everything restoreOccurrence
+ * needs to put a removed occurrence back, plus display fields. Kept only in
+ * this component's own state (not on the estimation itself), so it's a
+ * best-effort undo: it doesn't survive a page reload, and if several
+ * occurrences of the very same line are removed and re-added out of order,
+ * a later restore can land at a slightly different position than the exact
+ * original - see restoreOccurrence.
+ */
+interface RemovedEntry extends RemovedOccurrenceData {
+  ref: OccurrenceRef;
+  wsLabel: LocalizedString;
+  activity: LineActivityType;
+  /** Resolved, for display only - restoring uses topicOverride instead. */
+  topic: LocalizedString;
+}
+
+const MAX_REMOVED_HISTORY = 10;
 
 /** One row in either the Unscheduled or Scheduled sessions table - same shape, just a different starting date value. */
 function OccurrenceRow({
   occ,
   onChangeDate,
   onChangeTopic,
-  onChangeTimeRange,
+  onChangeEndDate,
   onAddOccurrence,
   onRemoveOccurrence,
   locked,
@@ -39,7 +66,7 @@ function OccurrenceRow({
   occ: PlannedOccurrence;
   onChangeDate: (date: string | null) => void;
   onChangeTopic: (topic: string) => void;
-  onChangeTimeRange: (start: string, end: string) => void;
+  onChangeEndDate: (date: string | null) => void;
   onAddOccurrence: () => void;
   onRemoveOccurrence: () => void;
   locked: boolean;
@@ -47,7 +74,7 @@ function OccurrenceRow({
 }) {
   const s = UI_STRINGS.planningPage;
   const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
-  const showTimeRange = isSetupActivity(occ.activity);
+  const showDateRange = isSetupActivity(occ.activity);
   return (
     <div className={`grid ${ROW_GRID} items-center gap-3 px-3 py-2 text-sm`}>
       <span className="truncate text-slate-600" title={t(occ.wsLabel, locale)}>
@@ -92,28 +119,21 @@ function OccurrenceRow({
         >
           <ChevronRight {...iconProps} size={14} />
         </button>
-        {showTimeRange && (
+        {showDateRange && (
           <>
-            <input
-              type="time"
-              value={occ.timeRange?.start ?? ""}
-              onChange={(e) => onChangeTimeRange(e.target.value, occ.timeRange?.end ?? "")}
-              title={t(s.timeRangeTitle, locale)}
-              className="rounded border border-slate-300 px-1.5 py-1 text-xs"
-            />
             <span className="text-xs text-slate-400">–</span>
             <input
-              type="time"
-              value={occ.timeRange?.end ?? ""}
-              onChange={(e) => onChangeTimeRange(occ.timeRange?.start ?? "", e.target.value)}
-              title={t(s.timeRangeTitle, locale)}
-              className="rounded border border-slate-300 px-1.5 py-1 text-xs"
+              type="date"
+              value={occ.endDate ?? ""}
+              onChange={(e) => onChangeEndDate(e.target.value || null)}
+              title={t(s.endDateTitle, locale)}
+              className="rounded border border-slate-300 px-2 py-1 text-sm"
             />
-            {occ.timeRange && (
+            {occ.endDate && (
               <button
                 type="button"
-                onClick={() => onChangeTimeRange("", "")}
-                title={t(s.clearTimeRangeTitle, locale)}
+                onClick={() => onChangeEndDate(null)}
+                title={t(s.clearEndDateTitle, locale)}
                 className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson"
               >
                 <X {...iconProps} size={12} />
@@ -187,6 +207,7 @@ export function PlanningPage({
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getUTCFullYear());
   const [viewMonth, setViewMonth] = useState(today.getUTCMonth());
+  const [removedHistory, setRemovedHistory] = useState<RemovedEntry[]>([]);
 
   // Once a deal has a signed contract in motion (or already won), the sessions
   // on it are a commitment, not a draft - adding/removing one here needs a
@@ -213,10 +234,17 @@ export function PlanningPage({
     onChangeWorkstream(ref.wsKey, setOccurrenceTopic(ws, ref.itemId, ref.occurrenceIndex, locale, topic));
   }
 
-  function setTimeRange(ref: OccurrenceRef, start: string, end: string) {
+  function setEndDate(ref: OccurrenceRef, date: string | null) {
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
-    onChangeWorkstream(ref.wsKey, setOccurrenceTimeRange(ws, ref.itemId, ref.occurrenceIndex, start, end));
+    onChangeWorkstream(ref.wsKey, setOccurrenceEndDate(ws, ref.itemId, ref.occurrenceIndex, date));
+  }
+
+  /** Dragging a scheduled occurrence to a new day on the calendar - keeps its range's length, unlike editing its date directly in the sessions list. */
+  function reschedule(ref: OccurrenceRef, date: string) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(ref.wsKey, rescheduleOccurrence(ws, ref.itemId, ref.occurrenceIndex, date));
   }
 
   function addOcc(ref: OccurrenceRef) {
@@ -230,7 +258,30 @@ export function PlanningPage({
     if (locked) return;
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
+    const item = ws.items.find((it) => it.id === ref.itemId);
+    if (!item) return;
+    const removed: RemovedEntry = {
+      ref,
+      wsLabel: ws.label,
+      activity: item.activity,
+      topic: occurrenceTopic(item, ref.occurrenceIndex),
+      topicOverride: item.occurrenceTopics?.[ref.occurrenceIndex] ?? null,
+      date: occurrenceDate(item, ref.occurrenceIndex),
+      endDate: occurrenceEndDate(item, ref.occurrenceIndex),
+    };
+    setRemovedHistory((prev) => [removed, ...prev].slice(0, MAX_REMOVED_HISTORY));
     onChangeWorkstream(ref.wsKey, removeOccurrence(ws, ref.itemId, ref.occurrenceIndex));
+  }
+
+  function restoreRemoved(removed: RemovedEntry) {
+    const ws = data.standardWorkstreams.find((w) => w.key === removed.ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(removed.ref.wsKey, restoreOccurrence(ws, removed.ref.itemId, removed.ref.occurrenceIndex, removed));
+    setRemovedHistory((prev) => prev.filter((r) => r !== removed));
+  }
+
+  function dismissRemoved(removed: RemovedEntry) {
+    setRemovedHistory((prev) => prev.filter((r) => r !== removed));
   }
 
   function prevMonth() {
@@ -275,6 +326,53 @@ export function PlanningPage({
         </button>
       </div>
 
+      {removedHistory.length > 0 && (
+        <GroupCard title={t(s.removedTitle, locale)} description={t(s.removedIntro, locale)}>
+          <div className="divide-y divide-slate-100">
+            {removedHistory.map((removed, i) => {
+              const style = ACTIVITY_STYLES[classifyActivity(removed.activity)];
+              const span = removed.date ? occurrenceSpan(removed.date, removed.endDate) : null;
+              const dateLabel = !span
+                ? "—"
+                : span.start === span.end
+                  ? formatPlannedDate(span.start, locale)
+                  : `${formatPlannedDate(span.start, locale)} – ${formatPlannedDate(span.end, locale)}`;
+              return (
+                <div key={`${removed.ref.itemId}-${removed.ref.occurrenceIndex}-${i}`} className="flex items-center gap-3 px-3 py-2 text-sm">
+                  <span className="min-w-0 flex-shrink-0 truncate text-slate-600" title={t(removed.wsLabel, locale)}>
+                    {t(removed.wsLabel, locale)}
+                  </span>
+                  <span className={`flex-shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
+                    {t(style.label, locale)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-brand-ink">{removed.topic[locale]}</span>
+                  <span className="flex-shrink-0 whitespace-nowrap text-xs text-slate-400">{dateLabel}</span>
+                  <div className="flex flex-shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => restoreRemoved(removed)}
+                      disabled={locked}
+                      title={locked ? t(s.lockedTitle, locale) : t(s.restoreRemovedTitle, locale)}
+                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-indigo disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                    >
+                      <RefreshCw {...iconProps} size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => dismissRemoved(removed)}
+                      title={t(s.dismissRemovedTitle, locale)}
+                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                    >
+                      <X {...iconProps} size={14} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </GroupCard>
+      )}
+
       <GroupCard title={t(s.unscheduledTitle, locale)} description={t(s.unscheduledIntro, locale)} collapsible>
         {unscheduled.length === 0 ? (
           <p className="p-3 text-sm text-slate-400">{t(s.unscheduledEmpty, locale)}</p>
@@ -287,7 +385,7 @@ export function PlanningPage({
                 occ={occ}
                 onChangeDate={(date) => assign(occ, date)}
                 onChangeTopic={(topic) => renameTopic(occ, topic)}
-                onChangeTimeRange={(start, end) => setTimeRange(occ, start, end)}
+                onChangeEndDate={(date) => setEndDate(occ, date)}
                 onAddOccurrence={() => addOcc(occ)}
                 onRemoveOccurrence={() => removeOcc(occ)}
                 locked={locked}
@@ -310,7 +408,7 @@ export function PlanningPage({
                 occ={occ}
                 onChangeDate={(date) => assign(occ, date)}
                 onChangeTopic={(topic) => renameTopic(occ, topic)}
-                onChangeTimeRange={(start, end) => setTimeRange(occ, start, end)}
+                onChangeEndDate={(date) => setEndDate(occ, date)}
                 onAddOccurrence={() => addOcc(occ)}
                 onRemoveOccurrence={() => removeOcc(occ)}
                 locked={locked}
@@ -330,7 +428,7 @@ export function PlanningPage({
             onPrevMonth={prevMonth}
             onNextMonth={nextMonth}
             onUnschedule={(ref) => assign(ref, null)}
-            onReschedule={(ref, date) => assign(ref, date)}
+            onReschedule={(ref, date) => reschedule(ref, date)}
             locale={locale}
           />
         </div>

@@ -83,44 +83,52 @@ export function setOccurrenceTopic(ws: StandardWorkstream, lineId: string, index
   };
 }
 
-export interface TimeRange {
-  start: string;
-  end: string;
-}
-
-/** Only Setup/Interview Setup lines get a time-of-day range in the UI - see occurrenceTimeRanges on StandardLineItem. */
+/** Only Setup/Interview Setup lines get an end date (a date range) in the UI - see occurrenceEndDates on StandardLineItem. */
 export function isSetupActivity(activity: LineActivityType): boolean {
   return activity === "Setup" || activity === "Interview Setup";
 }
 
-/** This occurrence's own time-of-day range, if one has been set - otherwise null. */
-export function occurrenceTimeRange(item: Pick<StandardLineItem, "occurrenceTimeRanges">, index: number): TimeRange | null {
-  return item.occurrenceTimeRanges?.[index] ?? null;
+/** This occurrence's own end date, if one has been set - otherwise null (a single-day occurrence). */
+export function occurrenceEndDate(item: Pick<StandardLineItem, "occurrenceEndDates">, index: number): string | null {
+  return item.occurrenceEndDates?.[index] ?? null;
 }
 
 /**
- * Sets one occurrence's time range, independent of its own date and of every
- * other occurrence's range. Passing both `start` and `end` empty clears it
- * back to null (no time range set).
+ * The occurrence's actual span, normalized so `start` is never after `end` -
+ * a plain date (no end date set, or an end date equal to the start) comes
+ * back as a single-day span. Whichever of `date`/`endDate` is earlier is
+ * `start`, so a reversed end-date pick never breaks a calendar or Gantt
+ * render into counting backwards.
  */
-export function setOccurrenceTimeRange(ws: StandardWorkstream, lineId: string, index: number, start: string, end: string): StandardWorkstream {
-  const range: TimeRange | null = start || end ? { start, end } : null;
+export function occurrenceSpan(date: string, endDate: string | null): { start: string; end: string } {
+  if (!endDate || endDate === date) return { start: date, end: date };
+  return endDate > date ? { start: date, end: endDate } : { start: endDate, end: date };
+}
+
+/**
+ * Sets one occurrence's end date, independent of its own start date and of
+ * every other occurrence's end date. `date: null` clears it back to a
+ * single-day occurrence.
+ */
+export function setOccurrenceEndDate(ws: StandardWorkstream, lineId: string, index: number, date: string | null): StandardWorkstream {
   return {
     ...ws,
     items: ws.items.map((item) => {
       if (item.id !== lineId) return item;
-      const ranges = [...(item.occurrenceTimeRanges ?? [])];
-      while (ranges.length <= index) ranges.push(null);
-      ranges[index] = range;
-      return { ...item, occurrenceTimeRanges: ranges };
+      const dates = [...(item.occurrenceEndDates ?? [])];
+      while (dates.length <= index) dates.push(null);
+      dates[index] = date;
+      return { ...item, occurrenceEndDates: dates };
     }),
   };
 }
 
 /**
- * Sets (or clears, with `date: null`) one occurrence's planned date on a
- * line within a workstream. Other occurrences' dates, and everything else
- * about the line, are left untouched.
+ * Sets (or clears, with `date: null`) one occurrence's planned (start) date
+ * on a line within a workstream. Other occurrences' dates, and everything
+ * else about the line, are left untouched. Clearing the date also clears
+ * its end date, if it had one - an end date with no start date left over
+ * doesn't mean anything.
  */
 export function setOccurrenceDate(
   ws: StandardWorkstream,
@@ -135,9 +143,32 @@ export function setOccurrenceDate(
       const dates = [...(item.plannedDates ?? [])];
       while (dates.length <= index) dates.push(null);
       dates[index] = date;
-      return { ...item, plannedDates: dates };
+      if (date !== null) return { ...item, plannedDates: dates };
+      const endDates = [...(item.occurrenceEndDates ?? [])];
+      if (endDates.length > index) endDates[index] = null;
+      return { ...item, plannedDates: dates, occurrenceEndDates: endDates.length ? endDates : item.occurrenceEndDates };
     }),
   };
+}
+
+/**
+ * Moves one occurrence's start date to `newStart`, shifting its end date (if
+ * it had one) by the same number of days so the range's length is
+ * preserved - used for dragging a scheduled occurrence to a new day on the
+ * calendar, as opposed to directly editing its date in the sessions list,
+ * where only the start date itself should change.
+ */
+export function rescheduleOccurrence(ws: StandardWorkstream, lineId: string, index: number, newStart: string): StandardWorkstream {
+  const item = ws.items.find((it) => it.id === lineId);
+  if (!item) return ws;
+  const oldStart = occurrenceDate(item, index);
+  const oldEnd = occurrenceEndDate(item, index);
+  let next = setOccurrenceDate(ws, lineId, index, newStart);
+  if (oldStart && oldEnd && oldEnd !== oldStart) {
+    const days = Math.round((parseISODate(oldEnd).getTime() - parseISODate(oldStart).getTime()) / (24 * 60 * 60 * 1000));
+    if (days !== 0) next = setOccurrenceEndDate(next, lineId, index, addDaysISO(newStart, days));
+  }
+  return next;
 }
 
 /** Identifies one occurrence slot, without the display fields - enough to look it up and change its date. */
@@ -171,15 +202,60 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
   dates.splice(occurrenceIndex, 1);
   const topics = [...(item.occurrenceTopics ?? [])];
   topics.splice(occurrenceIndex, 1);
-  const timeRanges = [...(item.occurrenceTimeRanges ?? [])];
-  timeRanges.splice(occurrenceIndex, 1);
+  const endDates = [...(item.occurrenceEndDates ?? [])];
+  endDates.splice(occurrenceIndex, 1);
   const withSlotRemoved: StandardWorkstream = {
     ...ws,
     items: ws.items.map((it) =>
-      it.id === itemId ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceTimeRanges: timeRanges } : it
+      it.id === itemId ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceEndDates: endDates } : it
     ),
   };
   return setLineOccurrences(withSlotRemoved, itemId, count - 1);
+}
+
+/** Everything removeOccurrence takes out of a slot, kept around client-side so the "Recently removed" list in the UI can put it back - see restoreOccurrence. Never persisted on its own; losing it (e.g. a page reload) just means that slot can no longer be restored. */
+export interface RemovedOccurrenceData {
+  date: string | null;
+  endDate: string | null;
+  /** The occurrence's own topic override, if it had one (not the resolved topic - see occurrenceTopic) - null restores it back to following the line's own topic, same as before it was removed. */
+  topicOverride: LocalizedString | null;
+}
+
+/**
+ * The inverse of removeOccurrence: re-inserts a previously removed
+ * occurrence at `atIndex` among this line's current occurrences, with its
+ * own date/end date/topic override back the way they were, and bumps the
+ * occurrence count back up (so a linked Session's prep/setup/wrap-up follow,
+ * same as addOccurrence). `atIndex` is the slot it used to sit at - if other
+ * occurrences of the same line were added or removed in the meantime, it
+ * lands at that same position among whatever's there now, not necessarily
+ * its exact former neighbor.
+ */
+export function restoreOccurrence(ws: StandardWorkstream, itemId: string, atIndex: number, removed: RemovedOccurrenceData): StandardWorkstream {
+  const item = ws.items.find((it) => it.id === itemId);
+  if (!item) return ws;
+  const count = lineItemOccurrences(item);
+  const insertAt = Math.min(atIndex, count);
+
+  const dates = [...(item.plannedDates ?? [])];
+  while (dates.length < count) dates.push(null);
+  dates.splice(insertAt, 0, removed.date);
+
+  const endDates = [...(item.occurrenceEndDates ?? [])];
+  while (endDates.length < count) endDates.push(null);
+  endDates.splice(insertAt, 0, removed.endDate);
+
+  const topics = [...(item.occurrenceTopics ?? [])];
+  while (topics.length < count) topics.push(null);
+  topics.splice(insertAt, 0, removed.topicOverride);
+
+  const withSlotRestored: StandardWorkstream = {
+    ...ws,
+    items: ws.items.map((it) =>
+      it.id === itemId ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceEndDates: endDates } : it
+    ),
+  };
+  return setLineOccurrences(withSlotRestored, itemId, count + 1);
 }
 
 export interface PlannedOccurrence {
@@ -193,8 +269,8 @@ export interface PlannedOccurrence {
   /** This line's total occurrence count (see lineItemOccurrences) - occurrenceIndex is always < this. */
   occurrenceCount: number;
   date: string | null;
-  /** Only ever set for Setup/Interview Setup activities - see isSetupActivity. */
-  timeRange: TimeRange | null;
+  /** Only ever set for Setup/Interview Setup activities - see isSetupActivity. Use occurrenceSpan to turn this + `date` into a normalized start/end. */
+  endDate: string | null;
 }
 
 /**
@@ -220,7 +296,7 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
           occurrenceIndex: i,
           occurrenceCount: count,
           date: occurrenceDate(item, i),
-          timeRange: occurrenceTimeRange(item, i),
+          endDate: occurrenceEndDate(item, i),
         });
       }
     }
@@ -235,39 +311,32 @@ export interface LineGanttRow {
   activity: LineActivityType;
   start: string;
   end: string;
-  /** Each scheduled occurrence's own time range, dated - only ever non-empty for Setup/Interview Setup lines. */
-  timeRanges: (TimeRange & { date: string })[];
 }
 
 /**
  * One row per enabled line in a workstream that has at least one scheduled
  * occurrence, spanning that line's own earliest to latest planned date (its
- * other occurrences, if any, can each be on their own day - this is the
- * line as a whole). Feeds WorkstreamGanttRow.lines, so a workstream's bar
- * can be expanded into the activities underneath it.
+ * other occurrences, if any, can each be on their own day, and a Setup/
+ * Interview Setup occurrence can itself span several days - see
+ * occurrenceSpan - this is the line as a whole). Feeds
+ * WorkstreamGanttRow.lines, so a workstream's bar can be expanded into the
+ * activities underneath it.
  */
 export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
   const rows: LineGanttRow[] = [];
   for (const item of ws.items) {
     if (!item.enabled) continue;
-    const scheduled: (TimeRange & { date: string })[] = [];
+    const spans: { start: string; end: string }[] = [];
     const count = lineItemOccurrences(item);
     for (let i = 0; i < count; i++) {
       const date = occurrenceDate(item, i);
       if (!date) continue;
-      const range = occurrenceTimeRange(item, i);
-      scheduled.push({ date, start: range?.start ?? "", end: range?.end ?? "" });
+      spans.push(occurrenceSpan(date, occurrenceEndDate(item, i)));
     }
-    if (scheduled.length === 0) continue;
-    const sorted = [...scheduled].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    rows.push({
-      itemId: item.id,
-      topic: item.topic,
-      activity: item.activity,
-      start: sorted[0].date,
-      end: sorted[sorted.length - 1].date,
-      timeRanges: sorted.filter((s) => s.start && s.end),
-    });
+    if (spans.length === 0) continue;
+    const starts = spans.map((s) => s.start).sort();
+    const ends = spans.map((s) => s.end).sort();
+    rows.push({ itemId: item.id, topic: item.topic, activity: item.activity, start: starts[0], end: ends[ends.length - 1] });
   }
   return rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 }
