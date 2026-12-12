@@ -32,7 +32,12 @@ import { PlanningCalendar } from "./PlanningCalendar";
 import { PlanningGantt } from "./PlanningGantt";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
 
-const ROW_GRID = "grid-cols-[auto_1fr_auto_auto_auto]";
+// Fixed pixel widths (not `auto`) for every column but Topic - each row (and
+// the header) renders as its own independent CSS grid, so leaving a column's
+// width to size itself from that row's own content alone would let it drift
+// a few pixels from row to row; a shared fixed width keeps every row's
+// columns lined up exactly, like a real table.
+const ROW_GRID = "grid-cols-[128px_1fr_64px_340px_56px]";
 
 /** One choice in the "linked session" dropdown - see parentOccurrenceOptions. */
 interface ParentOccurrenceOption {
@@ -88,7 +93,7 @@ function OccurrenceRow({
   const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
   return (
     <div className={`grid ${ROW_GRID} items-center gap-3 px-3 py-2 text-sm hover:bg-slate-50/80`}>
-      <span className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
+      <span className={`inline-flex max-w-full items-center truncate whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
         {t(style.label, locale)}
       </span>
       <div className="min-w-0">
