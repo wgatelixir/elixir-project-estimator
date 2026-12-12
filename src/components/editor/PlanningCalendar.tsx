@@ -33,9 +33,8 @@ function buildMonthGrid(year: number, month: number): DayCell[] {
 
 const DRAG_MIME = "application/x-planning-occurrence";
 
-/** One occurrence's chip on one day of the month grid - carries its own normalized range so a multi-day Setup block renders consistently across every day it covers. */
+/** One occurrence's chip on one day of the month grid - carries its own normalized range so a multi-day Setup block renders identically on every day it covers. */
 interface CalendarChip extends PlannedOccurrence {
-  isRangeStart: boolean;
   rangeStart: string;
   rangeEnd: string;
 }
@@ -107,7 +106,7 @@ export function PlanningCalendar({
     let d = span.start;
     for (let i = 0; i < MAX_SPAN_DAYS && d <= span.end; i++) {
       const list = byDate.get(d) ?? [];
-      list.push({ ...occ, isRangeStart: d === span.start, rangeStart: span.start, rangeEnd: span.end });
+      list.push({ ...occ, rangeStart: span.start, rangeEnd: span.end });
       byDate.set(d, list);
       d = addDaysISO(d, 1);
     }
@@ -223,19 +222,13 @@ export function PlanningCalendar({
                         e.dataTransfer.setData(DRAG_MIME, JSON.stringify(ref));
                         e.dataTransfer.effectAllowed = "move";
                       }}
-                      className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge} ${
-                        !occ.isRangeStart ? "opacity-70" : ""
-                      }`}
+                      className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge}`}
                       title={title}
                     >
-                      {occ.isRangeStart ? (
-                        <span className="min-w-0 whitespace-normal break-words">
-                          <span className="font-semibold">{t(style.label, locale)}</span>
-                          <span className="block">{occ.topic[locale]}</span>
-                        </span>
-                      ) : (
-                        <span className="min-w-0 truncate italic">{occ.topic[locale]}</span>
-                      )}
+                      <span className="min-w-0 whitespace-normal break-words">
+                        <span className="font-semibold">{t(style.label, locale)}</span>
+                        <span className="block">{occ.topic[locale]}</span>
+                      </span>
                       <button
                         onClick={() => onUnschedule(ref)}
                         title={t(s.clearDateTitle, locale)}
