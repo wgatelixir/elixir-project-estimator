@@ -21,7 +21,7 @@ import {
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
 import { PlanningGantt } from "./PlanningGantt";
-import { Calendar, ChevronLeft, ChevronRight, Plus, Trash2, iconProps } from "@/components/ui/icons";
+import { Calendar, ChevronLeft, ChevronRight, Plus, Trash2, X, iconProps } from "@/components/ui/icons";
 
 const ROW_GRID = "grid-cols-[1fr_auto_1fr_auto_auto_auto]";
 
@@ -109,6 +109,16 @@ function OccurrenceRow({
               title={t(s.timeRangeTitle, locale)}
               className="rounded border border-slate-300 px-1.5 py-1 text-xs"
             />
+            {occ.timeRange && (
+              <button
+                type="button"
+                onClick={() => onChangeTimeRange("", "")}
+                title={t(s.clearTimeRangeTitle, locale)}
+                className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson"
+              >
+                <X {...iconProps} size={12} />
+              </button>
+            )}
           </>
         )}
       </div>

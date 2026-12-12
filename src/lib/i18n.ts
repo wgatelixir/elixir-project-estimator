@@ -106,6 +106,7 @@ export const UI_STRINGS = {
       en: "This occurrence's time of day (from – to) - only for Setup/Interview Setup lines",
       nl: "Tijdstip van deze occurrence (van – tot) - alleen voor Setup/Interview Setup-regels",
     },
+    clearTimeRangeTitle: { en: "Clear this time range", nl: "Tijdrange wissen" },
     prevMonthTitle: { en: "One month earlier", nl: "Een maand eerder" },
     nextMonthTitle: { en: "One month later", nl: "Een maand later" },
     occurrenceOf: { en: "{index} of {count}", nl: "{index} van {count}" },
