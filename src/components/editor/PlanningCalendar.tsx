@@ -4,7 +4,16 @@ import { useState, type DragEvent } from "react";
 import type { Locale } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_LEGEND, ACTIVITY_STYLES, classifyActivity, type ActivityBand } from "@/lib/style";
-import { addDaysISO, formatPlannedDate, occurrenceSpan, toISODate, todayISODate, type OccurrenceRef, type PlannedOccurrence } from "@/lib/planning";
+import {
+  addDaysISO,
+  formatPlannedDate,
+  occurrenceSpan,
+  parseISODate,
+  toISODate,
+  todayISODate,
+  type OccurrenceRef,
+  type PlannedOccurrence,
+} from "@/lib/planning";
 import { ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
 
 interface DayCell {
@@ -33,10 +42,18 @@ function buildMonthGrid(year: number, month: number): DayCell[] {
 
 const DRAG_MIME = "application/x-planning-occurrence";
 
-/** One occurrence's chip on one day of the month grid - carries its own normalized range so a multi-day Setup block renders identically on every day it covers. */
+/** One occurrence's chip on one day of the month grid - carries its own normalized range (so a multi-day Setup block renders identically on every day it covers) and which specific day this instance sits on, for dragging. */
 interface CalendarChip extends PlannedOccurrence {
   rangeStart: string;
   rangeEnd: string;
+  /** The day this chip instance is rendered on - the anchor for a drag, since it can differ from the occurrence's own start date (`date`) for a multi-day range. */
+  cellDate: string;
+}
+
+/** A drag-and-drop payload: which occurrence, and which day of it was actually grabbed (not necessarily the occurrence's own start - see CalendarChip.cellDate) - so the drop handler can shift the whole range by the same offset instead of always treating the drop target as the new start. */
+interface DragPayload {
+  ref: OccurrenceRef;
+  fromDate: string;
 }
 
 /**
@@ -61,7 +78,7 @@ export function PlanningCalendar({
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onUnschedule: (occurrence: OccurrenceRef) => void;
-  onReschedule: (occurrence: OccurrenceRef, date: string) => void;
+  onReschedule: (occurrence: OccurrenceRef, deltaDays: number) => void;
   locale: Locale;
 }) {
   const s = UI_STRINGS.planningPage;
@@ -106,7 +123,7 @@ export function PlanningCalendar({
     let d = span.start;
     for (let i = 0; i < MAX_SPAN_DAYS && d <= span.end; i++) {
       const list = byDate.get(d) ?? [];
-      list.push({ ...occ, rangeStart: span.start, rangeEnd: span.end });
+      list.push({ ...occ, rangeStart: span.start, rangeEnd: span.end, cellDate: d });
       byDate.set(d, list);
       d = addDaysISO(d, 1);
     }
@@ -125,8 +142,9 @@ export function PlanningCalendar({
     setDragOverDate(null);
     const raw = e.dataTransfer.getData(DRAG_MIME);
     if (!raw) return;
-    const ref = JSON.parse(raw) as OccurrenceRef;
-    onReschedule(ref, date);
+    const { ref, fromDate } = JSON.parse(raw) as DragPayload;
+    const deltaDays = Math.round((parseISODate(date).getTime() - parseISODate(fromDate).getTime()) / (24 * 60 * 60 * 1000));
+    onReschedule(ref, deltaDays);
   }
 
   return (
@@ -219,7 +237,8 @@ export function PlanningCalendar({
                       key={`${occ.itemId}-${occ.occurrenceIndex}-${occ.rangeStart}`}
                       draggable
                       onDragStart={(e) => {
-                        e.dataTransfer.setData(DRAG_MIME, JSON.stringify(ref));
+                        const payload: DragPayload = { ref, fromDate: occ.cellDate };
+                        e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload));
                         e.dataTransfer.effectAllowed = "move";
                       }}
                       className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge}`}

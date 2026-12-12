@@ -191,22 +191,25 @@ export function setOccurrenceDate(
 }
 
 /**
- * Moves one occurrence's start date to `newStart`, shifting its end date (if
- * it had one) by the same number of days so the range's length is
- * preserved - used for dragging a scheduled occurrence to a new day on the
- * calendar, as opposed to directly editing its date in the sessions list,
- * where only the start date itself should change.
+ * Shifts one occurrence's start date (and its end date, if it has one) by
+ * `deltaDays`, keeping the range's length. Used for dragging a scheduled
+ * occurrence to a new day on the calendar - the delta is computed from
+ * whichever day of the range was actually dragged (see the calendar's own
+ * drag handling), not just the range's start, so dropping the 3rd day of a
+ * 5-day block onto a new date moves the whole block so that day lands
+ * exactly there, rather than always treating the drop target as the new
+ * start. Editing the date directly in the sessions list is unaffected -
+ * there, only the start itself changes (see setOccurrenceDate).
  */
-export function rescheduleOccurrence(ws: StandardWorkstream, lineId: string, index: number, newStart: string): StandardWorkstream {
+export function shiftOccurrence(ws: StandardWorkstream, lineId: string, index: number, deltaDays: number): StandardWorkstream {
+  if (deltaDays === 0) return ws;
   const item = ws.items.find((it) => it.id === lineId);
   if (!item) return ws;
   const oldStart = occurrenceDate(item, index);
+  if (!oldStart) return ws;
+  let next = setOccurrenceDate(ws, lineId, index, addDaysISO(oldStart, deltaDays));
   const oldEnd = occurrenceEndDate(item, index);
-  let next = setOccurrenceDate(ws, lineId, index, newStart);
-  if (oldStart && oldEnd && oldEnd !== oldStart) {
-    const days = Math.round((parseISODate(oldEnd).getTime() - parseISODate(oldStart).getTime()) / (24 * 60 * 60 * 1000));
-    if (days !== 0) next = setOccurrenceEndDate(next, lineId, index, addDaysISO(newStart, days));
-  }
+  if (oldEnd) next = setOccurrenceEndDate(next, lineId, index, addDaysISO(oldEnd, deltaDays));
   return next;
 }
 

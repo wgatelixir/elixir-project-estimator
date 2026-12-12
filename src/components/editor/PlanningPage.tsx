@@ -15,12 +15,12 @@ import {
   occurrenceTopic,
   phaseGanttRanges,
   removeOccurrence,
-  rescheduleOccurrence,
   restoreOccurrence,
   setOccurrenceDate,
   setOccurrenceEndDate,
   setOccurrenceParentLink,
   setOccurrenceTopic,
+  shiftOccurrence,
   todayISODate,
   workstreamGanttRows,
   type OccurrenceRef,
@@ -403,11 +403,11 @@ export function PlanningPage({
     onChangeWorkstream(ref.wsKey, setOccurrenceParentLink(ws, ref.itemId, ref.occurrenceIndex, parentIndex));
   }
 
-  /** Dragging a scheduled occurrence to a new day on the calendar - keeps its range's length, unlike editing its date directly in the sessions list. */
-  function reschedule(ref: OccurrenceRef, date: string) {
+  /** Dragging a scheduled occurrence to a new day on the calendar - shifts its whole range by the same offset, unlike editing its date directly in the sessions list, where only the start itself changes. */
+  function reschedule(ref: OccurrenceRef, deltaDays: number) {
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
-    onChangeWorkstream(ref.wsKey, rescheduleOccurrence(ws, ref.itemId, ref.occurrenceIndex, date));
+    onChangeWorkstream(ref.wsKey, shiftOccurrence(ws, ref.itemId, ref.occurrenceIndex, deltaDays));
   }
 
   function addOcc(ref: OccurrenceRef) {
