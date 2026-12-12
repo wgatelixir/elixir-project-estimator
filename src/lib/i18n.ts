@@ -96,10 +96,8 @@ export const UI_STRINGS = {
       nl: "Elke sessie-occurrence die al een datum heeft - pas 'm hier direct aan, of maak het veld leeg om de planning ongedaan te maken.",
     },
     scheduledEmpty: { en: "Nothing scheduled yet.", nl: "Nog niets gepland." },
-    columnWorkstream: { en: "Workstream", nl: "Workstream" },
     columnActivity: { en: "Activity", nl: "Activiteit" },
     columnTopic: { en: "Topic", nl: "Topic" },
-    columnLinkedSession: { en: "Linked session", nl: "Gekoppelde sessie" },
     linkedSessionTitle: {
       en: "Which session occurrence this belongs to - only shown when the session itself happens more than once",
       nl: "Bij welke sessie-occurrence dit hoort - alleen zichtbaar als de sessie zelf meer dan één keer plaatsvindt",
