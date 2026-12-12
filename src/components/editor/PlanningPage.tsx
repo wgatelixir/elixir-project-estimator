@@ -9,7 +9,6 @@ import {
   addOccurrence,
   allOccurrences,
   formatPlannedDate,
-  isSetupActivity,
   occurrenceDate,
   occurrenceEndDate,
   occurrenceSpan,
@@ -87,7 +86,6 @@ function OccurrenceRow({
 }) {
   const s = UI_STRINGS.planningPage;
   const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
-  const showDateRange = isSetupActivity(occ.activity);
   return (
     <div className={`grid ${ROW_GRID} items-center gap-3 px-3 py-2 text-sm`}>
       <span className="truncate text-slate-600" title={t(occ.wsLabel, locale)}>
@@ -148,27 +146,23 @@ function OccurrenceRow({
         >
           <ChevronRight {...iconProps} size={14} />
         </button>
-        {showDateRange && (
-          <>
-            <span className="text-xs text-slate-400">–</span>
-            <input
-              type="date"
-              value={occ.endDate ?? ""}
-              onChange={(e) => onChangeEndDate(e.target.value || null)}
-              title={t(s.endDateTitle, locale)}
-              className="rounded border border-slate-300 px-2 py-1 text-sm"
-            />
-            {occ.endDate && (
-              <button
-                type="button"
-                onClick={() => onChangeEndDate(null)}
-                title={t(s.clearEndDateTitle, locale)}
-                className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson"
-              >
-                <X {...iconProps} size={12} />
-              </button>
-            )}
-          </>
+        <span className="text-xs text-slate-400">–</span>
+        <input
+          type="date"
+          value={occ.endDate ?? ""}
+          onChange={(e) => onChangeEndDate(e.target.value || null)}
+          title={t(s.endDateTitle, locale)}
+          className="rounded border border-slate-300 px-2 py-1 text-sm"
+        />
+        {occ.endDate && (
+          <button
+            type="button"
+            onClick={() => onChangeEndDate(null)}
+            title={t(s.clearEndDateTitle, locale)}
+            className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson"
+          >
+            <X {...iconProps} size={12} />
+          </button>
         )}
       </div>
       <div className="flex items-center gap-0.5">

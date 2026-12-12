@@ -115,8 +115,8 @@ export const UI_STRINGS = {
     columnDate: { en: "Date", nl: "Datum" },
     editTopicTitle: { en: "Edit this line's topic", nl: "Topic van deze regel aanpassen" },
     endDateTitle: {
-      en: "End date - makes this a date range instead of a single day (only for Setup/Interview Setup lines)",
-      nl: "Einddatum - maakt hier een datumrange van in plaats van één dag (alleen voor Setup/Interview Setup-regels)",
+      en: "End date - makes this a date range instead of a single day",
+      nl: "Einddatum - maakt hier een datumrange van in plaats van één dag",
     },
     clearEndDateTitle: { en: "Clear end date - back to a single day", nl: "Einddatum wissen - terug naar één dag" },
     prevMonthTitle: { en: "One month earlier", nl: "Een maand eerder" },
@@ -149,6 +149,10 @@ export const UI_STRINGS = {
     },
     expandRow: { en: "Expand - show this workstream's activities", nl: "Uitklappen - toon de activiteiten van deze workstream" },
     collapseRow: { en: "Collapse", nl: "Inklappen" },
+    zoomLabel: { en: "Zoom:", nl: "Zoom:" },
+    zoomDay: { en: "Day", nl: "Dag" },
+    zoomWeek: { en: "Week", nl: "Week" },
+    zoomMonth: { en: "Month", nl: "Maand" },
   },
   templateUpgrade: {
     bannerTitle: { en: "Created with the old estimation template (V2)", nl: "Gemaakt met het oude estimation-template (V2)" },

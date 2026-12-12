@@ -20,22 +20,6 @@ const TEMPLATE_LINKS = new Map(
   )
 );
 
-const TEMPLATE_LINE_IDS = new Set(STANDARD_WORKSTREAM_TEMPLATES.flatMap((ws) => ws.items.map((item) => item.id)));
-
-/**
- * True for a line that came from a standard workstream's own template
- * (matched by id - user-added lines get a random suffix, see slugId in
- * WorkstreamPanel, so a collision is vanishingly unlikely). Used to lock a
- * template line's own activity type (its Session/Setup/Session Prep role is
- * part of the template's documented structure) while still letting a line
- * the user added themselves be reclassified - e.g. from "Session Prep" to
- * "Recap" now that it exists, for a line added as a prep-type workaround
- * before it did.
- */
-export function isTemplateLine(id: string): boolean {
-  return TEMPLATE_LINE_IDS.has(id);
-}
-
 /**
  * Estimations saved before links existed have no `linkedTo` at all. Give their
  * template lines the template's link, as long as the linked session is still in

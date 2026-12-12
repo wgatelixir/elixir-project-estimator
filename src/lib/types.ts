@@ -87,12 +87,11 @@ export interface StandardLineItem {
   /**
    * Per-occurrence end date ("YYYY-MM-DD"), same indexing as plannedDates -
    * turns that occurrence's own plannedDates entry into the start of a date
-   * range instead of a single day. Only shown in the UI for Setup/Interview
-   * Setup lines, which can run over several days (e.g. Monday through
-   * Friday) rather than one session's single date. null at an index = that
-   * occurrence is a single day; missing/undefined = none of them have a
-   * range. See occurrenceSpan in planning.ts for turning this + the
-   * matching plannedDates entry into a normalized start/end.
+   * range instead of a single day, for any activity (a Session that runs
+   * over two days, a Consulting block spanning a week, etc). null at an
+   * index = that occurrence is a single day; missing/undefined = none of
+   * them have a range. See occurrenceSpan in planning.ts for turning this +
+   * the matching plannedDates entry into a normalized start/end.
    */
   occurrenceEndDates?: (string | null)[] | null;
   /**

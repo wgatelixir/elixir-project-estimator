@@ -10,6 +10,7 @@ import {
   parseISODate,
   toISODate,
   todayISODate,
+  type GanttBlock,
   type PhaseGanttRange,
   type WorkstreamGanttRow,
 } from "@/lib/planning";
@@ -34,27 +35,47 @@ const BAR_COLORS = [
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The exact pixel width of a row's chevron + label prefix (14px chevron +
-// 6px gap + 146px label + 6px gap, all from the row's own flex/gap classes
-// below) - the header/gridlines need to start at this same offset so a
-// gridline actually lines up with the bars, not just approximately.
-const LABEL_PREFIX_PX = 172;
+// 6px gap + 146px label, all from the row's own flex/gap classes below) -
+// the left (non-scrolling) label column uses this same width, so its rows
+// line up with the scrolling timeline's rows pixel-for-pixel.
+const LABEL_PREFIX_PX = 166;
 
-function barPosition(start: string, end: string, rangeStart: number, totalSpan: number) {
-  const startPct = ((parseISODate(start).getTime() - rangeStart) / totalSpan) * 100;
-  const endPct = ((parseISODate(end).getTime() + DAY_MS - rangeStart) / totalSpan) * 100;
-  return { left: startPct, width: Math.max(1.5, endPct - startPct) };
+type ZoomLevel = "day" | "week" | "month";
+const ZOOM_PX_PER_DAY: Record<ZoomLevel, number> = { day: 36, week: 10, month: 3 };
+const ZOOM_LEVELS: ZoomLevel[] = ["day", "week", "month"];
+
+function barPosition(start: string, end: string, rangeStart: number, pxPerDay: number) {
+  const left = ((parseISODate(start).getTime() - rangeStart) / DAY_MS) * pxPerDay;
+  const right = ((parseISODate(end).getTime() + DAY_MS - rangeStart) / DAY_MS) * pxPerDay;
+  return { left, width: Math.max(3, right - left) };
+}
+
+/** One row of the flattened render list - either a workstream's own summary row, or (once expanded) one of its line-families underneath. Rendered in lockstep across the fixed label column and the scrolling timeline column, so the same list drives both. */
+interface RenderRow {
+  key: string;
+  depth: 0 | 1;
+  label: string;
+  title: string;
+  isOpen?: boolean;
+  onToggle?: () => void;
+  color?: string;
+  start: string;
+  end: string;
+  blocks?: GanttBlock[];
 }
 
 /**
  * One horizontal bar per workstream (see workstreamGanttRows), spanning its
- * earliest to latest scheduled session, against a shared timeline (month
- * and week-number ticks, plus a dashed line per delivery phase boundary)
- * wide enough to cover every row. Expanding a row (the chevron) breaks its
- * bar down into one row per line-family underneath it (see
- * WorkstreamGanttRow.lines) - a session-like line together with its own
- * linked Session Prep/Setup/Recap shows as several blocks on that one row,
- * each colored by its own activity type, rather than each getting a
- * separate row.
+ * earliest to latest scheduled session, against a shared timeline (month,
+ * week and - zoomed in - day ticks, plus a dashed line per delivery phase
+ * boundary). Expanding a row (the chevron) breaks its bar down into one row
+ * per line-family underneath it (see WorkstreamGanttRow.lines) - a
+ * session-like line together with its own linked Session Prep/Setup/Recap
+ * shows as several blocks on that one row, each colored by its own activity
+ * type, rather than each getting a separate row. The day/week/month zoom
+ * buttons change how many pixels represent one day; the timeline scrolls
+ * horizontally once it's wider than the card, while the label column stays
+ * put.
  */
 export function PlanningGantt({
   rows,
@@ -67,6 +88,7 @@ export function PlanningGantt({
 }) {
   const s = UI_STRINGS.planningPage;
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [zoom, setZoom] = useState<ZoomLevel>("month");
 
   if (rows.length === 0) {
     return <p className="text-sm text-slate-400">{t(s.ganttEmpty, locale)}</p>;
@@ -81,142 +103,221 @@ export function PlanningGantt({
     });
   }
 
+  const zoomLabels = { day: s.zoomDay, week: s.zoomWeek, month: s.zoomMonth } as const;
+  const pxPerDay = ZOOM_PX_PER_DAY[zoom];
   const todayTime = parseISODate(todayISODate()).getTime();
   // The range always includes today, even when every session falls before or
   // after it, so the "today" marker is never drawn outside the visible chart.
   const rangeStart = Math.min(todayTime, ...rows.map((r) => parseISODate(r.start).getTime()));
   const rangeEnd = Math.max(todayTime, ...rows.map((r) => parseISODate(r.end).getTime())) + DAY_MS;
-  const totalSpan = Math.max(DAY_MS, rangeEnd - rangeStart);
-  const todayPct = ((todayTime - rangeStart) / totalSpan) * 100;
-  const pctFor = (iso: string) => Math.max(0, Math.min(100, ((parseISODate(iso).getTime() - rangeStart) / totalSpan) * 100));
+  const totalDays = Math.max(1, Math.round((rangeEnd - rangeStart) / DAY_MS));
+  const timelineWidth = totalDays * pxPerDay;
+  const todayPx = ((todayTime - rangeStart) / DAY_MS) * pxPerDay;
+  const pxFor = (iso: string) => ((parseISODate(iso).getTime() - rangeStart) / DAY_MS) * pxPerDay;
 
-  const monthTicks: { label: string; pct: number }[] = [];
+  const monthTicks: { label: string; px: number }[] = [];
   const monthCursor = new Date(rangeStart);
   monthCursor.setUTCDate(1);
   while (monthCursor.getTime() <= rangeEnd) {
     monthTicks.push({
       label: monthCursor.toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", { month: "short", year: "2-digit", timeZone: "UTC" }),
-      pct: Math.max(0, Math.min(100, ((monthCursor.getTime() - rangeStart) / totalSpan) * 100)),
+      px: ((monthCursor.getTime() - rangeStart) / DAY_MS) * pxPerDay,
     });
     monthCursor.setUTCMonth(monthCursor.getUTCMonth() + 1);
   }
 
-  const weekTicks: { label: string; pct: number }[] = [];
+  const weekTicks: { label: string; px: number }[] = [];
   const weekCursor = new Date(rangeStart);
   weekCursor.setUTCDate(weekCursor.getUTCDate() - ((weekCursor.getUTCDay() + 6) % 7)); // snap back to Monday
   while (weekCursor.getTime() <= rangeEnd) {
-    weekTicks.push({
-      label: `W${isoWeekNumber(toISODate(weekCursor))}`,
-      pct: Math.max(0, Math.min(100, ((weekCursor.getTime() - rangeStart) / totalSpan) * 100)),
-    });
+    weekTicks.push({ label: `W${isoWeekNumber(toISODate(weekCursor))}`, px: ((weekCursor.getTime() - rangeStart) / DAY_MS) * pxPerDay });
     weekCursor.setUTCDate(weekCursor.getUTCDate() + 7);
   }
 
+  // Only legible once zoomed all the way in - at week/month zoom, a day
+  // number has nowhere near enough room per day to be readable.
+  const dayTicks: { label: string; px: number }[] = [];
+  if (zoom === "day") {
+    const dayCursor = new Date(rangeStart);
+    while (dayCursor.getTime() <= rangeEnd) {
+      dayTicks.push({ label: String(dayCursor.getUTCDate()), px: ((dayCursor.getTime() - rangeStart) / DAY_MS) * pxPerDay });
+      dayCursor.setUTCDate(dayCursor.getUTCDate() + 1);
+    }
+  }
+
+  const flatRows: RenderRow[] = [];
+  rows.forEach((row, i) => {
+    const isOpen = expanded.has(row.key);
+    flatRows.push({
+      key: row.key,
+      depth: 0,
+      label: t(row.label, locale),
+      title: `${formatPlannedDate(row.start, locale)} – ${formatPlannedDate(row.end, locale)}`,
+      isOpen,
+      onToggle: () => toggle(row.key),
+      color: BAR_COLORS[i % BAR_COLORS.length],
+      start: row.start,
+      end: row.end,
+    });
+    if (isOpen) {
+      for (const line of row.lines) {
+        flatRows.push({
+          key: line.itemId,
+          depth: 1,
+          label: line.topic[locale],
+          title: line.topic[locale],
+          start: line.start,
+          end: line.end,
+          blocks: line.blocks,
+        });
+      }
+    }
+  });
+
   return (
-    <div className="relative space-y-1">
-      {/* Gridlines spanning the full chart height (header through every row) - a solid line per month, a dashed one per phase boundary. */}
-      <div className="pointer-events-none absolute inset-y-0 right-0" style={{ left: LABEL_PREFIX_PX }}>
-        {monthTicks.map((tick, i) => (
-          <div key={`m-${i}`} className="absolute inset-y-0 w-px bg-slate-200" style={{ left: `${tick.pct}%` }} />
-        ))}
-        {phaseRanges.map((p) => (
-          <div
-            key={`p-${p.phase}`}
-            className="absolute inset-y-0 border-l border-dashed border-slate-400"
-            style={{ left: `${pctFor(p.start)}%` }}
-          />
+    <div>
+      <div className="mb-2 flex items-center justify-end gap-1">
+        <span className="mr-1 text-[11px] font-medium text-slate-500">{t(s.zoomLabel, locale)}</span>
+        {ZOOM_LEVELS.map((level) => (
+          <button
+            key={level}
+            type="button"
+            onClick={() => setZoom(level)}
+            aria-pressed={zoom === level}
+            className={`rounded border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+              zoom === level
+                ? "border-brand-indigo bg-brand-indigo text-white"
+                : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-100"
+            }`}
+          >
+            {t(zoomLabels[level], locale)}
+          </button>
         ))}
       </div>
-
-      <div className="relative" style={{ marginLeft: LABEL_PREFIX_PX }}>
-        {phaseRanges.length > 0 && (
-          <div className="relative h-4 overflow-hidden text-[10px] font-medium text-slate-500">
-            {phaseRanges.map((p) => {
-              const pct = pctFor(p.start);
-              // Close to the chart's right edge, anchor the label to the left of the line instead of the right, so it doesn't spill out of the card.
-              const nearRightEdge = pct > 80;
-              return (
-                <span
-                  key={p.phase}
-                  className={`absolute whitespace-nowrap ${nearRightEdge ? "-translate-x-full pr-1 text-right" : "pl-1"}`}
-                  style={{ left: `${pct}%` }}
-                  title={`${formatPlannedDate(p.start, locale)} – ${formatPlannedDate(p.end, locale)}`}
+      <div className="flex">
+        {/* Fixed label column - never scrolls, so a row's name stays put while its bar scrolls underneath. */}
+        <div className="flex-shrink-0" style={{ width: LABEL_PREFIX_PX }}>
+          <div className="h-5" />
+          {phaseRanges.length > 0 && <div className="h-4" />}
+          <div className="h-5 border-b border-slate-200" />
+          <div className="h-4 border-b border-slate-100" />
+          {zoom === "day" && <div className="h-4 border-b border-slate-100" />}
+          <div className="space-y-1 pt-1">
+            {flatRows.map((r) =>
+              r.depth === 0 ? (
+                <button
+                  key={r.key}
+                  onClick={r.onToggle}
+                  className="flex h-5 w-full items-center gap-1.5 rounded text-left hover:bg-slate-50"
+                  title={r.isOpen ? t(s.collapseRow, locale) : t(s.expandRow, locale)}
                 >
-                  {t(UI_STRINGS.proposalSummary.phase, locale)} {p.phase}
-                </span>
-              );
-            })}
+                  <span className="flex-shrink-0 text-slate-400">
+                    {r.isOpen ? <ChevronDown {...iconProps} size={14} /> : <ChevronRight {...iconProps} size={14} />}
+                  </span>
+                  <span className="truncate text-sm font-medium text-slate-700" title={r.label}>
+                    {r.label}
+                  </span>
+                </button>
+              ) : (
+                <div key={r.key} className="flex h-3.5 items-center gap-1.5 pl-[20px]">
+                  <span className="truncate text-xs text-slate-500" title={r.title}>
+                    {r.label}
+                  </span>
+                </div>
+              )
+            )}
           </div>
-        )}
-        <div className="h-5 border-b border-slate-200 text-[11px] font-medium text-slate-600">
-          {monthTicks.map((tick, i) => (
-            <span key={i} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${tick.pct}%` }}>
-              {tick.label}
-            </span>
-          ))}
         </div>
-        <div className="relative h-4 border-b border-slate-100 text-[9px] text-slate-400">
-          {weekTicks.map((tick, i) => (
-            <span key={i} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${tick.pct}%` }}>
-              {tick.label}
-            </span>
-          ))}
-        </div>
-      </div>
 
-      <div className="space-y-1 pt-1">
-        {rows.map((row, i) => {
-          const isOpen = expanded.has(row.key);
-          const bar = barPosition(row.start, row.end, rangeStart, totalSpan);
-          return (
-            <div key={row.key}>
-              <button
-                onClick={() => toggle(row.key)}
-                className="flex w-full items-center gap-1.5 rounded py-0.5 text-left hover:bg-slate-50"
-                title={isOpen ? t(s.collapseRow, locale) : t(s.expandRow, locale)}
-              >
-                <span className="flex-shrink-0 text-slate-400">
-                  {isOpen ? <ChevronDown {...iconProps} size={14} /> : <ChevronRight {...iconProps} size={14} />}
-                </span>
-                <div className="w-[146px] flex-shrink-0 truncate text-sm font-medium text-slate-700" title={t(row.label, locale)}>
-                  {t(row.label, locale)}
-                </div>
-                <div className="relative h-5 flex-1 rounded bg-slate-100">
-                  <div
-                    className={`absolute top-0 h-5 rounded ${BAR_COLORS[i % BAR_COLORS.length]}`}
-                    style={{ left: `${bar.left}%`, width: `${bar.width}%` }}
-                    title={`${formatPlannedDate(row.start, locale)} – ${formatPlannedDate(row.end, locale)}`}
-                  />
-                  <div className="absolute top-0 h-5 w-px bg-brand-crimson" style={{ left: `${todayPct}%` }} title={t(s.today, locale)} />
-                </div>
-              </button>
-              {isOpen &&
-                row.lines.map((line) => (
-                  <div key={line.itemId} className="flex items-center gap-1.5 py-0.5">
-                    <span className="w-[14px] flex-shrink-0" />
-                    <div className="w-[146px] flex-shrink-0 truncate pl-3 text-xs text-slate-500" title={line.topic[locale]}>
-                      {line.topic[locale]}
-                    </div>
-                    <div className="relative h-3.5 flex-1 rounded bg-slate-50">
-                      {line.blocks.map((block) => {
-                        const blockBar = barPosition(block.start, block.end, rangeStart, totalSpan);
-                        const style = ACTIVITY_STYLES[classifyActivity(block.activity)];
-                        return (
-                          <div
-                            key={`${block.itemId}-${block.occurrenceIndex}`}
-                            className={`absolute top-0 h-3.5 rounded ${style.dot}`}
-                            style={{ left: `${blockBar.left}%`, width: `${blockBar.width}%` }}
-                            title={`${t(style.label, locale)} · ${formatPlannedDate(block.start, locale)} – ${formatPlannedDate(block.end, locale)}`}
-                          />
-                        );
-                      })}
-                      <div className="absolute top-0 h-3.5 w-px bg-brand-crimson" style={{ left: `${todayPct}%` }} />
-                    </div>
-                  </div>
-                ))}
+        {/* Scrolling timeline - ticks, gridlines and every row's own bar(s), all driven by the same pxPerDay scale. */}
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <div className="relative" style={{ width: Math.max(timelineWidth, 1), minWidth: "100%" }}>
+            <div className="pointer-events-none absolute inset-y-0 left-0 right-0">
+              {monthTicks.map((tick, i) => (
+                <div key={`m-${i}`} className="absolute inset-y-0 w-px bg-slate-200" style={{ left: tick.px }} />
+              ))}
+              {phaseRanges.map((p) => (
+                <div
+                  key={`p-${p.phase}`}
+                  className="absolute inset-y-0 border-l border-dashed border-slate-400"
+                  style={{ left: pxFor(p.start) }}
+                />
+              ))}
+              <div className="absolute inset-y-0 w-px bg-brand-crimson" style={{ left: todayPx }} title={t(s.today, locale)} />
             </div>
-          );
-        })}
+
+            {phaseRanges.length > 0 && (
+              <div className="relative h-4 text-[10px] font-medium text-slate-500">
+                {phaseRanges.map((p) => (
+                  <span
+                    key={p.phase}
+                    className="absolute whitespace-nowrap pl-1"
+                    style={{ left: pxFor(p.start) }}
+                    title={`${formatPlannedDate(p.start, locale)} – ${formatPlannedDate(p.end, locale)}`}
+                  >
+                    {t(UI_STRINGS.proposalSummary.phase, locale)} {p.phase}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="relative h-5 border-b border-slate-200 text-[11px] font-medium text-slate-600">
+              {monthTicks.map((tick, i) => (
+                <span key={i} className="absolute whitespace-nowrap pl-1" style={{ left: tick.px }}>
+                  {tick.label}
+                </span>
+              ))}
+            </div>
+            <div className="relative h-4 border-b border-slate-100 text-[9px] text-slate-400">
+              {weekTicks.map((tick, i) => (
+                <span key={i} className="absolute whitespace-nowrap pl-0.5" style={{ left: tick.px }}>
+                  {tick.label}
+                </span>
+              ))}
+            </div>
+            {zoom === "day" && (
+              <div className="relative h-4 border-b border-slate-100 text-[9px] text-slate-400">
+                {dayTicks.map((tick, i) => (
+                  <span key={i} className="absolute whitespace-nowrap" style={{ left: tick.px, width: pxPerDay, textAlign: "center" }}>
+                    {tick.label}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="space-y-1 pt-1">
+              {flatRows.map((r) => {
+                if (r.depth === 0) {
+                  const bar = barPosition(r.start, r.end, rangeStart, pxPerDay);
+                  return (
+                    <div key={r.key} className="relative h-5 rounded bg-slate-100">
+                      <div
+                        className={`absolute top-0 h-5 rounded ${r.color}`}
+                        style={{ left: bar.left, width: bar.width }}
+                        title={r.title}
+                      />
+                    </div>
+                  );
+                }
+                return (
+                  <div key={r.key} className="relative h-3.5 rounded bg-slate-50">
+                    {r.blocks!.map((block) => {
+                      const blockBar = barPosition(block.start, block.end, rangeStart, pxPerDay);
+                      const style = ACTIVITY_STYLES[classifyActivity(block.activity)];
+                      return (
+                        <div
+                          key={`${block.itemId}-${block.occurrenceIndex}`}
+                          className={`absolute top-0 h-3.5 rounded ${style.dot}`}
+                          style={{ left: blockBar.left, width: blockBar.width }}
+                          title={`${t(style.label, locale)} · ${formatPlannedDate(block.start, locale)} – ${formatPlannedDate(block.end, locale)}`}
+                        />
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -102,11 +102,6 @@ export function setOccurrenceTopic(ws: StandardWorkstream, lineId: string, index
   };
 }
 
-/** Only Setup/Interview Setup lines get an end date (a date range) in the UI - see occurrenceEndDates on StandardLineItem. */
-export function isSetupActivity(activity: LineActivityType): boolean {
-  return activity === "Setup" || activity === "Interview Setup";
-}
-
 /** This occurrence's own end date, if one has been set - otherwise null (a single-day occurrence). */
 export function occurrenceEndDate(item: Pick<StandardLineItem, "occurrenceEndDates">, index: number): string | null {
   return item.occurrenceEndDates?.[index] ?? null;
@@ -325,7 +320,7 @@ export interface PlannedOccurrence {
   /** This line's total occurrence count (see lineItemOccurrences) - occurrenceIndex is always < this. */
   occurrenceCount: number;
   date: string | null;
-  /** Only ever set for Setup/Interview Setup activities - see isSetupActivity. Use occurrenceSpan to turn this + `date` into a normalized start/end. */
+  /** This occurrence's own end date, if set - use occurrenceSpan to turn this + `date` into a normalized start/end. */
   endDate: string | null;
   /** This line's own linkedTo (the parent Session/Interview's id), or null if this line isn't linked to one. */
   linkedTo: string | null;
