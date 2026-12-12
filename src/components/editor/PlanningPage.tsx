@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { EstimationState, LineActivityType, Locale, LocalizedString, OpportunityPhase, StandardWorkstream } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
-import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
+import { ACTIVITY_LEGEND, ACTIVITY_STYLES, classifyActivity, type ActivityBand } from "@/lib/style";
 import {
   addMonthsISO,
   addOccurrence,
@@ -30,7 +30,7 @@ import {
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
 import { PlanningGantt } from "./PlanningGantt";
-import { Calendar, ChevronLeft, ChevronRight, Plus, RefreshCw, Trash2, X, iconProps } from "@/components/ui/icons";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
 
 const ROW_GRID = "grid-cols-[1fr_auto_1fr_auto_auto_auto]";
 
@@ -167,15 +167,53 @@ function OccurrenceRow({
   );
 }
 
-function ColumnHeaderRow({ locale }: { locale: Locale }) {
+type SortField = "workstream" | "activity" | "topic" | "date";
+
+function SortableHeader({
+  field,
+  label,
+  sortField,
+  sortDir,
+  onSort,
+}: {
+  field: SortField;
+  label: string;
+  sortField: SortField;
+  sortDir: "asc" | "desc";
+  onSort: (field: SortField) => void;
+}) {
+  const active = sortField === field;
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(field)}
+      className={`flex items-center gap-0.5 text-left hover:text-slate-600 ${active ? "text-brand-indigo" : ""}`}
+    >
+      {label}
+      {active && (sortDir === "asc" ? <ChevronUp size={11} strokeWidth={2} /> : <ChevronDown size={11} strokeWidth={2} />)}
+    </button>
+  );
+}
+
+function ColumnHeaderRow({
+  locale,
+  sortField,
+  sortDir,
+  onSort,
+}: {
+  locale: Locale;
+  sortField: SortField;
+  sortDir: "asc" | "desc";
+  onSort: (field: SortField) => void;
+}) {
   const s = UI_STRINGS.planningPage;
   return (
     <div className={`grid ${ROW_GRID} gap-3 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400`}>
-      <span>{t(s.columnWorkstream, locale)}</span>
-      <span>{t(s.columnActivity, locale)}</span>
-      <span>{t(s.columnTopic, locale)}</span>
+      <SortableHeader field="workstream" label={t(s.columnWorkstream, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+      <SortableHeader field="activity" label={t(s.columnActivity, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+      <SortableHeader field="topic" label={t(s.columnTopic, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
       <span>{t(s.columnOccurrence, locale)}</span>
-      <span>{t(s.columnDate, locale)}</span>
+      <SortableHeader field="date" label={t(s.columnDate, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
       <span>{t(s.columnActions, locale)}</span>
     </div>
   );
@@ -209,6 +247,12 @@ export function PlanningPage({
   const [viewYear, setViewYear] = useState(today.getUTCFullYear());
   const [viewMonth, setViewMonth] = useState(today.getUTCMonth());
   const [removedHistory, setRemovedHistory] = useState<RemovedEntry[]>([]);
+  const [search, setSearch] = useState("");
+  // Empty set = no filter applied (show everything), same convention as the calendar's own activity filter.
+  const [wsFilter, setWsFilter] = useState<Set<string>>(new Set());
+  const [activityFilter, setActivityFilter] = useState<Set<ActivityBand>>(new Set());
+  const [sortField, setSortField] = useState<SortField>("workstream");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   // Once a deal has a signed contract in motion (or already won), the sessions
   // on it are a commitment, not a draft - adding/removing one here needs a
@@ -217,10 +261,77 @@ export function PlanningPage({
   const locked = opportunityPhase === "CONTRACT_SENT" || opportunityPhase === "CLOSED_WON" || closedWon;
 
   const occurrences = useMemo(() => allOccurrences(data), [data]);
-  const unscheduled = occurrences.filter((occ) => !occ.date);
-  const scheduled = occurrences
-    .filter((occ) => occ.date)
-    .sort((a, b) => (a.date! < b.date! ? -1 : a.date! > b.date! ? 1 : 0));
+
+  // Distinct workstreams/activity types actually present among all occurrences
+  // (not just the filtered ones), in a stable order, so the filter pills
+  // never move around or disappear as other filters narrow the lists.
+  const availableWorkstreams = [...new Map(occurrences.map((o) => [o.wsKey, o.wsLabel])).entries()];
+  const presentBands = new Set(occurrences.map((o) => classifyActivity(o.activity)));
+  const availableBands = ACTIVITY_LEGEND.filter((band) => presentBands.has(band));
+
+  function matchesFilters(occ: PlannedOccurrence): boolean {
+    if (wsFilter.size > 0 && !wsFilter.has(occ.wsKey)) return false;
+    if (activityFilter.size > 0 && !activityFilter.has(classifyActivity(occ.activity))) return false;
+    if (search.trim()) {
+      const needle = search.trim().toLowerCase();
+      const haystack = `${t(occ.wsLabel, locale)} ${t(occ.topic, locale)}`.toLowerCase();
+      if (!haystack.includes(needle)) return false;
+    }
+    return true;
+  }
+
+  function compareOccurrences(a: PlannedOccurrence, b: PlannedOccurrence): number {
+    let cmp = 0;
+    switch (sortField) {
+      case "workstream":
+        cmp = t(a.wsLabel, locale).localeCompare(t(b.wsLabel, locale));
+        break;
+      case "activity":
+        cmp = t(ACTIVITY_STYLES[classifyActivity(a.activity)].label, locale).localeCompare(
+          t(ACTIVITY_STYLES[classifyActivity(b.activity)].label, locale)
+        );
+        break;
+      case "topic":
+        cmp = t(a.topic, locale).localeCompare(t(b.topic, locale));
+        break;
+      case "date":
+        cmp = (a.date ?? "9999-99-99").localeCompare(b.date ?? "9999-99-99");
+        break;
+    }
+    return sortDir === "asc" ? cmp : -cmp;
+  }
+
+  function toggleSort(field: SortField) {
+    if (field === sortField) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDir("asc");
+    }
+  }
+
+  function toggleWsFilter(wsKey: string) {
+    setWsFilter((prev) => {
+      const next = new Set(prev);
+      if (next.has(wsKey)) next.delete(wsKey);
+      else next.add(wsKey);
+      return next;
+    });
+  }
+
+  function toggleActivityFilter(band: ActivityBand) {
+    setActivityFilter((prev) => {
+      const next = new Set(prev);
+      if (next.has(band)) next.delete(band);
+      else next.add(band);
+      return next;
+    });
+  }
+
+  const filtered = occurrences.filter(matchesFilters);
+  const unscheduled = filtered.filter((occ) => !occ.date).sort(compareOccurrences);
+  const scheduled = filtered.filter((occ) => occ.date).sort(compareOccurrences);
+  const hasActiveFilters = search.trim() !== "" || wsFilter.size > 0 || activityFilter.size > 0;
   const ganttRows = useMemo(() => workstreamGanttRows(data), [data]);
   const phaseRanges = useMemo(() => phaseGanttRanges(data), [data]);
 
@@ -375,12 +486,89 @@ export function PlanningPage({
         </GroupCard>
       )}
 
+      {occurrences.length > 0 && (
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search size={14} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t(s.searchPlaceholder, locale)}
+                className="w-full rounded border border-slate-300 py-1.5 pl-7 pr-2 text-sm focus:border-brand-indigo focus:outline-none"
+              />
+            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setWsFilter(new Set());
+                  setActivityFilter(new Set());
+                }}
+                className="flex-shrink-0 whitespace-nowrap text-xs font-medium text-brand-indigo hover:underline"
+              >
+                {t(s.clearFiltersButton, locale)}
+              </button>
+            )}
+          </div>
+          {availableWorkstreams.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-medium text-slate-500">{t(s.filterWorkstreamLabel, locale)}</span>
+              {availableWorkstreams.map(([wsKey, wsLabel]) => {
+                const isActive = wsFilter.has(wsKey);
+                return (
+                  <button
+                    key={wsKey}
+                    type="button"
+                    onClick={() => toggleWsFilter(wsKey)}
+                    aria-pressed={isActive}
+                    className={`rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
+                      isActive
+                        ? "border-brand-indigo bg-brand-indigo text-white"
+                        : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-100"
+                    }`}
+                  >
+                    {t(wsLabel, locale)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {availableBands.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-medium text-slate-500">{t(s.filterActivityLabel, locale)}</span>
+              {availableBands.map((band) => {
+                const style = ACTIVITY_STYLES[band];
+                const isActive = activityFilter.has(band);
+                return (
+                  <button
+                    key={band}
+                    type="button"
+                    onClick={() => toggleActivityFilter(band)}
+                    aria-pressed={isActive}
+                    className={`rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${style.badge} ${
+                      isActive ? "border-brand-indigo" : "border-transparent opacity-70 hover:opacity-100"
+                    }`}
+                  >
+                    {t(style.label, locale)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       <GroupCard title={t(s.unscheduledTitle, locale)} description={t(s.unscheduledIntro, locale)} collapsible>
         {unscheduled.length === 0 ? (
-          <p className="p-3 text-sm text-slate-400">{t(s.unscheduledEmpty, locale)}</p>
+          <p className="p-3 text-sm text-slate-400">
+            {hasActiveFilters && occurrences.some((occ) => !occ.date) ? t(s.noFilterMatches, locale) : t(s.unscheduledEmpty, locale)}
+          </p>
         ) : (
           <div className="divide-y divide-slate-100">
-            <ColumnHeaderRow locale={locale} />
+            <ColumnHeaderRow locale={locale} sortField={sortField} sortDir={sortDir} onSort={toggleSort} />
             {unscheduled.map((occ) => (
               <OccurrenceRow
                 key={`${occ.itemId}-${occ.occurrenceIndex}`}
@@ -400,10 +588,12 @@ export function PlanningPage({
 
       <GroupCard title={t(s.scheduledTitle, locale)} description={t(s.scheduledIntro, locale)} collapsible>
         {scheduled.length === 0 ? (
-          <p className="p-3 text-sm text-slate-400">{t(s.scheduledEmpty, locale)}</p>
+          <p className="p-3 text-sm text-slate-400">
+            {hasActiveFilters && occurrences.some((occ) => occ.date) ? t(s.noFilterMatches, locale) : t(s.scheduledEmpty, locale)}
+          </p>
         ) : (
           <div className="divide-y divide-slate-100">
-            <ColumnHeaderRow locale={locale} />
+            <ColumnHeaderRow locale={locale} sortField={sortField} sortDir={sortDir} onSort={toggleSort} />
             {scheduled.map((occ) => (
               <OccurrenceRow
                 key={`${occ.itemId}-${occ.occurrenceIndex}`}

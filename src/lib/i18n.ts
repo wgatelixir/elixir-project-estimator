@@ -129,6 +129,10 @@ export const UI_STRINGS = {
     noSessionsThisMonth: { en: "No sessions scheduled this month.", nl: "Geen sessies gepland deze maand." },
     filterActivityLabel: { en: "Filter by activity:", nl: "Filteren op activiteit:" },
     filterAll: { en: "All", nl: "Alles" },
+    searchPlaceholder: { en: "Search by topic or workstream…", nl: "Zoeken op topic of workstream…" },
+    clearFiltersButton: { en: "Clear filters", nl: "Filters wissen" },
+    filterWorkstreamLabel: { en: "Filter by workstream:", nl: "Filteren op workstream:" },
+    noFilterMatches: { en: "Nothing matches the current search/filter.", nl: "Niets komt overeen met de huidige zoekopdracht/filter." },
     ganttTitle: { en: "Gantt chart", nl: "Gantt-chart" },
     ganttIntro: {
       en: "One bar per workstream, spanning its earliest to latest scheduled session - only workstreams with at least one scheduled session show up here. Click a row to expand it into the activities underneath.",
