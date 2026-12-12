@@ -14,6 +14,7 @@ import {
   occurrenceEndDate,
   occurrenceSpan,
   occurrenceTopic,
+  phaseGanttRanges,
   removeOccurrence,
   rescheduleOccurrence,
   restoreOccurrence,
@@ -221,6 +222,7 @@ export function PlanningPage({
     .filter((occ) => occ.date)
     .sort((a, b) => (a.date! < b.date! ? -1 : a.date! > b.date! ? 1 : 0));
   const ganttRows = useMemo(() => workstreamGanttRows(data), [data]);
+  const phaseRanges = useMemo(() => phaseGanttRanges(data), [data]);
 
   function assign(ref: OccurrenceRef, date: string | null) {
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
@@ -436,7 +438,7 @@ export function PlanningPage({
 
       <GroupCard title={t(s.ganttTitle, locale)} description={t(s.ganttIntro, locale)} collapsible>
         <div className="p-3">
-          <PlanningGantt rows={ganttRows} locale={locale} />
+          <PlanningGantt rows={ganttRows} phaseRanges={phaseRanges} locale={locale} />
         </div>
       </GroupCard>
     </div>

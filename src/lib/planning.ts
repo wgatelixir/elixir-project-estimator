@@ -4,9 +4,9 @@
 // A planned date is always a plain "YYYY-MM-DD" calendar date, never a
 // timestamp, so it can't shift a day depending on the viewer's time zone.
 
-import { lineItemOccurrences } from "./calculations";
+import { lineItemOccurrences, resolveLinePhase, resolvePhase } from "./calculations";
 import { setLineOccurrences } from "./lineLinks";
-import type { EstimationState, LineActivityType, Locale, LocalizedString, StandardLineItem, StandardWorkstream } from "./types";
+import type { EstimationState, LineActivityType, Locale, LocalizedString, ProjectPhase, StandardLineItem, StandardWorkstream } from "./types";
 
 /** Parses a "YYYY-MM-DD" calendar date as UTC midnight, so date math never shifts a day with the viewer's local time zone. */
 export function parseISODate(iso: string): Date {
@@ -49,6 +49,25 @@ export function formatPlannedDate(iso: string, locale: "en" | "nl"): string {
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+/** The ISO-8601 week number (1-53, Monday-start weeks, week 1 = the week containing the year's first Thursday) for the Gantt chart's week-number ticks. */
+export function isoWeekNumber(iso: string): number {
+  const date = parseISODate(iso);
+  const dayNum = (date.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+  date.setUTCDate(date.getUTCDate() - dayNum + 3); // nearest Thursday
+  const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+  const firstThursdayDayNum = (firstThursday.getUTCDay() + 6) % 7;
+  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstThursdayDayNum + 3);
+  return 1 + Math.round((date.getTime() - firstThursday.getTime()) / (7 * 24 * 60 * 60 * 1000));
+}
+
+/** The Monday on or before this date, as a plain "YYYY-MM-DD". */
+export function mondayOnOrBeforeISO(iso: string): string {
+  const date = parseISODate(iso);
+  const dayNum = (date.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+  date.setUTCDate(date.getUTCDate() - dayNum);
+  return toISODate(date);
 }
 
 /** This line's planned date for one occurrence slot (0-indexed), or null if that occurrence isn't scheduled yet. */
@@ -304,40 +323,94 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
   return result;
 }
 
-/** One activity's own bar within a workstream's Gantt row - see WorkstreamGanttRow.lines. */
-export interface LineGanttRow {
+/** One line's own scheduled block within a Gantt row - see LineGanttRow.blocks. */
+export interface GanttBlock {
   itemId: string;
-  topic: LocalizedString;
   activity: LineActivityType;
   start: string;
   end: string;
 }
 
 /**
- * One row per enabled line in a workstream that has at least one scheduled
- * occurrence, spanning that line's own earliest to latest planned date (its
- * other occurrences, if any, can each be on their own day, and a Setup/
- * Interview Setup occurrence can itself span several days - see
- * occurrenceSpan - this is the line as a whole). Feeds
- * WorkstreamGanttRow.lines, so a workstream's bar can be expanded into the
- * activities underneath it.
+ * One row in a workstream's expanded Gantt view - either a single activity
+ * on its own, or a session-like line together with everything linked to it
+ * (its Session Prep, Setup or Recap/Wrap-up - see `linkedTo` on
+ * StandardLineItem), shown as separate blocks one after another on the same
+ * row instead of each getting its own row. `topic` is the family's own
+ * line's topic (the prep/wrap-up lines share it, normally).
+ */
+export interface LineGanttRow {
+  itemId: string;
+  topic: LocalizedString;
+  start: string;
+  end: string;
+  blocks: GanttBlock[];
+}
+
+function itemSpan(item: StandardLineItem): { start: string; end: string } | null {
+  const spans: { start: string; end: string }[] = [];
+  const count = lineItemOccurrences(item);
+  for (let i = 0; i < count; i++) {
+    const date = occurrenceDate(item, i);
+    if (!date) continue;
+    spans.push(occurrenceSpan(date, occurrenceEndDate(item, i)));
+  }
+  if (spans.length === 0) return null;
+  const starts = spans.map((s) => s.start).sort();
+  const ends = spans.map((s) => s.end).sort();
+  return { start: starts[0], end: ends[ends.length - 1] };
+}
+
+/**
+ * One row per enabled line-family in a workstream that has at least one
+ * scheduled occurrence among its members - a "family" is a line together
+ * with every other enabled line `linkedTo` it (its own Session Prep/Setup/
+ * Recap), each contributing its own block to the row at its own dates (see
+ * GanttBlock). A line with no family of its own is just a family of one.
+ * Feeds WorkstreamGanttRow.lines, so a workstream's bar can be expanded
+ * into the activities underneath it.
  */
 export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
-  const rows: LineGanttRow[] = [];
+  const childrenByParent = new Map<string, StandardLineItem[]>();
   for (const item of ws.items) {
-    if (!item.enabled) continue;
-    const spans: { start: string; end: string }[] = [];
-    const count = lineItemOccurrences(item);
-    for (let i = 0; i < count; i++) {
-      const date = occurrenceDate(item, i);
-      if (!date) continue;
-      spans.push(occurrenceSpan(date, occurrenceEndDate(item, i)));
-    }
-    if (spans.length === 0) continue;
-    const starts = spans.map((s) => s.start).sort();
-    const ends = spans.map((s) => s.end).sort();
-    rows.push({ itemId: item.id, topic: item.topic, activity: item.activity, start: starts[0], end: ends[ends.length - 1] });
+    if (!item.linkedTo) continue;
+    const list = childrenByParent.get(item.linkedTo) ?? [];
+    list.push(item);
+    childrenByParent.set(item.linkedTo, list);
   }
+
+  const rows: LineGanttRow[] = [];
+  const consumed = new Set<string>();
+
+  // Pass 1: every family rooted at a line nothing else is linked to it
+  // through, i.e. the line other lines point at - this is the common case
+  // (a Session/Interview with its Prep/Setup/Recap).
+  for (const item of ws.items) {
+    if (!item.enabled || item.linkedTo || consumed.has(item.id)) continue;
+    const family = [item, ...(childrenByParent.get(item.id) ?? []).filter((c) => c.enabled)];
+    const blocks: GanttBlock[] = [];
+    for (const member of family) {
+      consumed.add(member.id);
+      const span = itemSpan(member);
+      if (span) blocks.push({ itemId: member.id, activity: member.activity, ...span });
+    }
+    if (blocks.length === 0) continue;
+    blocks.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+    const starts = blocks.map((b) => b.start).sort();
+    const ends = blocks.map((b) => b.end).sort();
+    rows.push({ itemId: item.id, topic: item.topic, start: starts[0], end: ends[ends.length - 1], blocks });
+  }
+
+  // Pass 2: a linked line whose own parent is missing, disabled, or was
+  // itself skipped above (e.g. unscheduled) - shown on its own rather than
+  // silently dropped.
+  for (const item of ws.items) {
+    if (!item.enabled || consumed.has(item.id)) continue;
+    const span = itemSpan(item);
+    if (!span) continue;
+    rows.push({ itemId: item.id, topic: item.topic, start: span.start, end: span.end, blocks: [{ itemId: item.id, activity: item.activity, ...span }] });
+  }
+
   return rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 }
 
@@ -368,4 +441,40 @@ export function workstreamGanttRows(data: EstimationState): WorkstreamGanttRow[]
     rows.push({ key: ws.key, label: ws.label, start: starts[0], end: ends[ends.length - 1], lines });
   }
   return rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+}
+
+export interface PhaseGanttRange {
+  phase: ProjectPhase;
+  start: string;
+  end: string;
+}
+
+/**
+ * Each delivery phase's earliest-to-latest scheduled date, across every
+ * enabled line assigned to it (the line's own phase override, or else its
+ * workstream's - same resolution the Overview-by-phase page uses), for
+ * drawing phase boundaries on the Gantt chart. A phase with nothing
+ * scheduled yet is left out; lines with no phase ("n.v.t.") don't count
+ * toward any phase.
+ */
+export function phaseGanttRanges(data: EstimationState): PhaseGanttRange[] {
+  const byPhase = new Map<ProjectPhase, { start: string; end: string }>();
+  for (const ws of data.standardWorkstreams) {
+    if (!ws.enabled) continue;
+    const wsPhase = resolvePhase(ws.phase);
+    for (const item of ws.items) {
+      if (!item.enabled) continue;
+      const phase = resolveLinePhase(item.phase, wsPhase);
+      if (phase == null) continue;
+      const span = itemSpan(item);
+      if (!span) continue;
+      const existing = byPhase.get(phase);
+      if (!existing) byPhase.set(phase, { ...span });
+      else {
+        if (span.start < existing.start) existing.start = span.start;
+        if (span.end > existing.end) existing.end = span.end;
+      }
+    }
+  }
+  return [...byPhase.entries()].map(([phase, range]) => ({ phase, ...range })).sort((a, b) => a.phase - b.phase);
 }
