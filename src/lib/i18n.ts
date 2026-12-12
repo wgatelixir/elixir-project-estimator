@@ -102,8 +102,6 @@ export const UI_STRINGS = {
       en: "Which session occurrence this belongs to - only shown when the session itself happens more than once",
       nl: "Bij welke sessie-occurrence dit hoort - alleen zichtbaar als de sessie zelf meer dan één keer plaatsvindt",
     },
-    columnOccurrence: { en: "Occurrence", nl: "Occurrence" },
-    columnActions: { en: "", nl: "" },
     addOccurrenceTitle: { en: "Add another occurrence of this line", nl: "Nog een occurrence van deze regel toevoegen" },
     removeOccurrenceTitle: { en: "Remove this occurrence", nl: "Deze occurrence verwijderen" },
     lockedTitle: {
@@ -117,8 +115,6 @@ export const UI_STRINGS = {
       nl: "Einddatum - maakt hier een datumrange van in plaats van één dag",
     },
     clearEndDateTitle: { en: "Clear end date - back to a single day", nl: "Einddatum wissen - terug naar één dag" },
-    prevMonthTitle: { en: "One month earlier", nl: "Een maand eerder" },
-    nextMonthTitle: { en: "One month later", nl: "Een maand later" },
     occurrenceOf: { en: "{index} of {count}", nl: "{index} van {count}" },
     clearDateTitle: { en: "Unschedule - clears this occurrence's date", nl: "Plannen ongedaan maken - wist de datum van deze occurrence" },
     calendarTitle: { en: "Calendar", nl: "Kalender" },
@@ -135,6 +131,7 @@ export const UI_STRINGS = {
     searchPlaceholder: { en: "Search by topic or workstream…", nl: "Zoeken op topic of workstream…" },
     clearFiltersButton: { en: "Clear filters", nl: "Filters wissen" },
     filterWorkstreamLabel: { en: "Filter by workstream:", nl: "Filteren op workstream:" },
+    sortByLabel: { en: "Sort by:", nl: "Sorteren op:" },
     noFilterMatches: { en: "Nothing matches the current search/filter.", nl: "Niets komt overeen met de huidige zoekopdracht/filter." },
     ganttTitle: { en: "Gantt chart", nl: "Gantt-chart" },
     ganttIntro: {

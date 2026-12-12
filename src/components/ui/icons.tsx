@@ -10,6 +10,7 @@ export {
   Blocks,
   Calculator,
   Calendar,
+  CalendarOff,
   Check,
   ChevronDown,
   ChevronLeft,

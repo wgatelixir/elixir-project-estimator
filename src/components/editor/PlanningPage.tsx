@@ -5,9 +5,9 @@ import type { EstimationState, LineActivityType, Locale, LocalizedString, Opport
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_LEGEND, ACTIVITY_STYLES, classifyActivity, type ActivityBand } from "@/lib/style";
 import {
-  addMonthsISO,
   addOccurrence,
   allOccurrences,
+  formatMonthLabel,
   formatPlannedDate,
   occurrenceDate,
   occurrenceEndDate,
@@ -30,14 +30,14 @@ import {
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
 import { PlanningGantt } from "./PlanningGantt";
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
+import { Calendar, CalendarOff, ChevronDown, ChevronUp, Link2, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
 
-// Fixed pixel widths (not `auto`) for every column but Topic - each row (and
-// the header) renders as its own independent CSS grid, so leaving a column's
-// width to size itself from that row's own content alone would let it drift
-// a few pixels from row to row; a shared fixed width keeps every row's
-// columns lined up exactly, like a real table.
-const ROW_GRID = "grid-cols-[128px_1fr_64px_340px_56px]";
+/** True when `occ`'s scheduled span (a single day, or a date range) covers `todayIso`. Unscheduled occurrences never do. */
+function includesToday(occ: PlannedOccurrence, todayIso: string): boolean {
+  if (!occ.date) return false;
+  const span = occurrenceSpan(occ.date, occ.endDate);
+  return span.start <= todayIso && todayIso <= span.end;
+}
 
 /** One choice in the "linked session" dropdown - see parentOccurrenceOptions. */
 interface ParentOccurrenceOption {
@@ -64,25 +64,44 @@ interface RemovedEntry extends RemovedOccurrenceData {
 
 const MAX_REMOVED_HISTORY = 10;
 
-/** One row in either the Unscheduled or Scheduled sessions table - same shape, just a different starting date value. */
-function OccurrenceRow({
+/**
+ * One activity occurrence, shown as a self-contained card instead of a
+ * spreadsheet row: badge + topic + date are the primary line everyone scans,
+ * everything else (workstream, occurrence count, linked session) is
+ * secondary detail underneath. The same card renders in both lists -
+ * `variant` only changes which actions make sense (an unscheduled
+ * occurrence has nothing to unschedule) and whether the workstream shows up
+ * as its own tag (redundant once a list is already grouped by workstream).
+ */
+function OccurrenceCard({
   occ,
+  variant,
+  isToday,
+  showWorkstreamTag,
   onChangeDate,
   onChangeTopic,
   onChangeEndDate,
   onAddOccurrence,
   onRemoveOccurrence,
+  onUnschedule,
   parentOptions,
   onChangeParentLink,
   locked,
   locale,
 }: {
   occ: PlannedOccurrence;
+  variant: "unscheduled" | "scheduled";
+  /** Highlights the card when today falls within its scheduled span - always false for an unscheduled occurrence. */
+  isToday: boolean;
+  /** Only meaningful for "scheduled" - the Unscheduled list is already grouped by workstream, so its own header already says this. */
+  showWorkstreamTag: boolean;
   onChangeDate: (date: string | null) => void;
   onChangeTopic: (topic: string) => void;
   onChangeEndDate: (date: string | null) => void;
   onAddOccurrence: () => void;
   onRemoveOccurrence: () => void;
+  /** Clears this occurrence's date, moving it back to Unscheduled - only offered on "scheduled" cards. */
+  onUnschedule: () => void;
   /** Only non-null when this occurrence is linked to a parent with more than one occurrence - see parentOccurrenceOptions. */
   parentOptions: ParentOccurrenceOption[] | null;
   onChangeParentLink: (parentIndex: number) => void;
@@ -91,156 +110,118 @@ function OccurrenceRow({
 }) {
   const s = UI_STRINGS.planningPage;
   const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
+  const hasMeta = occ.occurrenceCount > 1 || parentOptions !== null || (variant === "scheduled" && showWorkstreamTag) || isToday;
   return (
-    <div className={`grid ${ROW_GRID} items-center gap-3 px-3 py-2 text-sm hover:bg-slate-50/80`}>
-      <span className={`inline-flex max-w-full items-center truncate whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
-        {t(style.label, locale)}
-      </span>
-      <div className="min-w-0">
+    <div
+      className={`rounded-lg border bg-white px-3 py-2.5 shadow-sm transition-colors hover:border-slate-300 ${
+        isToday ? "border-brand-indigo/40 ring-1 ring-brand-indigo/15" : "border-slate-200"
+      }`}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`flex-shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-medium ${style.badge}`}>
+          {t(style.label, locale)}
+        </span>
         <input
           value={occ.topic[locale]}
           onChange={(e) => onChangeTopic(e.target.value)}
           title={t(s.editTopicTitle, locale)}
-          className="w-full rounded border border-transparent border-b-slate-200 bg-transparent px-1 py-0.5 text-sm text-brand-ink hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
+          className="min-w-[10ch] flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-sm font-medium text-brand-ink hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
         />
-        {parentOptions && (
-          <select
-            value={occ.parentOccurrenceIndex ?? 0}
-            onChange={(e) => onChangeParentLink(Number(e.target.value))}
-            title={t(s.linkedSessionTitle, locale)}
-            className="mt-0.5 w-full max-w-full truncate rounded border-0 bg-transparent px-1 text-[11px] text-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-indigo"
-          >
-            {parentOptions.map((opt) => (
-              <option key={opt.index} value={opt.index}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-      <span className="whitespace-nowrap rounded-full bg-slate-100 px-1.5 py-0.5 text-center text-[11px] text-slate-500">
-        {occ.occurrenceCount > 1
-          ? t(s.occurrenceOf, locale)
-              .replace("{index}", String(occ.occurrenceIndex + 1))
-              .replace("{count}", String(occ.occurrenceCount))
-          : "—"}
-      </span>
-      <div className="flex flex-wrap items-center gap-1 rounded-md border border-slate-200 bg-slate-50/60 px-1.5 py-1">
-        <button
-          type="button"
-          onClick={() => onChangeDate(addMonthsISO(occ.date ?? todayISODate(), -1))}
-          title={t(s.prevMonthTitle, locale)}
-          className="rounded p-0.5 text-slate-400 hover:bg-white hover:text-slate-600"
-        >
-          <ChevronLeft {...iconProps} size={14} />
-        </button>
-        <input
-          type="date"
-          value={occ.date ?? ""}
-          onChange={(e) => onChangeDate(e.target.value || null)}
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-sm"
-        />
-        <button
-          type="button"
-          onClick={() => onChangeDate(addMonthsISO(occ.date ?? todayISODate(), 1))}
-          title={t(s.nextMonthTitle, locale)}
-          className="rounded p-0.5 text-slate-400 hover:bg-white hover:text-slate-600"
-        >
-          <ChevronRight {...iconProps} size={14} />
-        </button>
-        <span className="text-xs text-slate-400">–</span>
-        <input
-          type="date"
-          value={occ.endDate ?? ""}
-          onChange={(e) => onChangeEndDate(e.target.value || null)}
-          title={t(s.endDateTitle, locale)}
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-sm"
-        />
-        {occ.endDate && (
+        <div className="flex flex-shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50/60 px-1.5 py-1">
+          <input
+            type="date"
+            value={occ.date ?? ""}
+            onChange={(e) => onChangeDate(e.target.value || null)}
+            className="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs"
+          />
+          <span className="text-xs text-slate-300">–</span>
+          <input
+            type="date"
+            value={occ.endDate ?? ""}
+            onChange={(e) => onChangeEndDate(e.target.value || null)}
+            title={t(s.endDateTitle, locale)}
+            className="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs"
+          />
+          {occ.endDate && (
+            <button
+              type="button"
+              onClick={() => onChangeEndDate(null)}
+              title={t(s.clearEndDateTitle, locale)}
+              className="rounded p-0.5 text-slate-400 hover:bg-white hover:text-brand-crimson"
+            >
+              <X {...iconProps} size={12} />
+            </button>
+          )}
+        </div>
+        <div className="flex flex-shrink-0 items-center gap-0.5 border-l border-slate-100 pl-2">
+          {variant === "scheduled" && (
+            <button
+              type="button"
+              onClick={onUnschedule}
+              disabled={locked}
+              title={locked ? t(s.lockedTitle, locale) : t(s.clearDateTitle, locale)}
+              className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+            >
+              <CalendarOff {...iconProps} size={14} />
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => onChangeEndDate(null)}
-            title={t(s.clearEndDateTitle, locale)}
-            className="rounded p-0.5 text-slate-400 hover:bg-white hover:text-brand-crimson"
+            onClick={onAddOccurrence}
+            disabled={locked}
+            title={locked ? t(s.lockedTitle, locale) : t(s.addOccurrenceTitle, locale)}
+            className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-indigo disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
           >
-            <X {...iconProps} size={12} />
+            <Plus {...iconProps} size={14} />
           </button>
-        )}
+          <button
+            type="button"
+            onClick={onRemoveOccurrence}
+            disabled={locked || occ.occurrenceCount <= 1}
+            title={locked ? t(s.lockedTitle, locale) : t(s.removeOccurrenceTitle, locale)}
+            className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+          >
+            <Trash2 {...iconProps} size={14} />
+          </button>
+        </div>
       </div>
-      <div className="flex items-center gap-0.5 border-l border-slate-100 pl-2">
-        <button
-          type="button"
-          onClick={onAddOccurrence}
-          disabled={locked}
-          title={locked ? t(s.lockedTitle, locale) : t(s.addOccurrenceTitle, locale)}
-          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-indigo disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
-        >
-          <Plus {...iconProps} size={14} />
-        </button>
-        <button
-          type="button"
-          onClick={onRemoveOccurrence}
-          disabled={locked || occ.occurrenceCount <= 1}
-          title={locked ? t(s.lockedTitle, locale) : t(s.removeOccurrenceTitle, locale)}
-          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
-        >
-          <Trash2 {...iconProps} size={14} />
-        </button>
-      </div>
+      {hasMeta && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+          {isToday && (
+            <span className="rounded-full bg-brand-indigo/10 px-1.5 py-0.5 font-semibold text-brand-indigo">{t(s.today, locale)}</span>
+          )}
+          {variant === "scheduled" && showWorkstreamTag && <span className="font-medium">{t(occ.wsLabel, locale)}</span>}
+          {occ.occurrenceCount > 1 && (
+            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-slate-500">
+              {t(s.occurrenceOf, locale)
+                .replace("{index}", String(occ.occurrenceIndex + 1))
+                .replace("{count}", String(occ.occurrenceCount))}
+            </span>
+          )}
+          {parentOptions && (
+            <span className="flex items-center gap-1">
+              <Link2 size={11} className="flex-shrink-0 text-slate-400" />
+              <select
+                value={occ.parentOccurrenceIndex ?? 0}
+                onChange={(e) => onChangeParentLink(Number(e.target.value))}
+                title={t(s.linkedSessionTitle, locale)}
+                className="max-w-[220px] truncate rounded border-0 bg-transparent py-0 text-[11px] text-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-indigo"
+              >
+                {parentOptions.map((opt) => (
+                  <option key={opt.index} value={opt.index}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 type SortField = "activity" | "topic" | "date";
-
-function SortableHeader({
-  field,
-  label,
-  sortField,
-  sortDir,
-  onSort,
-}: {
-  field: SortField;
-  label: string;
-  sortField: SortField;
-  sortDir: "asc" | "desc";
-  onSort: (field: SortField) => void;
-}) {
-  const active = sortField === field;
-  return (
-    <button
-      type="button"
-      onClick={() => onSort(field)}
-      className={`flex items-center gap-0.5 text-left hover:text-slate-600 ${active ? "text-brand-indigo" : ""}`}
-    >
-      {label}
-      {active && (sortDir === "asc" ? <ChevronUp size={11} strokeWidth={2} /> : <ChevronDown size={11} strokeWidth={2} />)}
-    </button>
-  );
-}
-
-function ColumnHeaderRow({
-  locale,
-  sortField,
-  sortDir,
-  onSort,
-}: {
-  locale: Locale;
-  sortField: SortField;
-  sortDir: "asc" | "desc";
-  onSort: (field: SortField) => void;
-}) {
-  const s = UI_STRINGS.planningPage;
-  return (
-    <div className={`grid ${ROW_GRID} gap-3 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400`}>
-      <SortableHeader field="activity" label={t(s.columnActivity, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
-      <SortableHeader field="topic" label={t(s.columnTopic, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
-      <span>{t(s.columnOccurrence, locale)}</span>
-      <SortableHeader field="date" label={t(s.columnDate, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
-      <span>{t(s.columnActions, locale)}</span>
-    </div>
-  );
-}
 
 /**
  * The Planning tab: schedule session occurrences on a calendar date (see
@@ -348,8 +329,8 @@ export function PlanningPage({
     });
   }
 
-  /** Splits a (already filtered + sorted) list into one group per workstream, in the same stable order as the filter pills - repeating the workstream name on every row isn't necessary once rows are grouped under it. */
-  function groupByWorkstream(items: PlannedOccurrence[]): { wsKey: string; wsLabel: LocalizedString; items: PlannedOccurrence[] }[] {
+  /** Splits a (already filtered + sorted) list into one group per workstream, in the same stable order as the filter pills - repeating the workstream name on every row isn't necessary once rows are grouped under it. Used for Unscheduled, where there's no date yet to group by instead. */
+  function groupByWorkstream(items: PlannedOccurrence[]): { key: string; label: string; items: PlannedOccurrence[] }[] {
     const byWs = new Map<string, PlannedOccurrence[]>();
     for (const occ of items) {
       const list = byWs.get(occ.wsKey) ?? [];
@@ -357,13 +338,36 @@ export function PlanningPage({
       byWs.set(occ.wsKey, list);
     }
     return availableWorkstreams
-      .map(([wsKey, wsLabel]) => ({ wsKey, wsLabel, items: byWs.get(wsKey) ?? [] }))
+      .map(([wsKey, wsLabel]) => ({ key: wsKey, label: t(wsLabel, locale), items: byWs.get(wsKey) ?? [] }))
       .filter((group) => group.items.length > 0);
   }
 
+  /**
+   * Splits a (already filtered + sorted) list of scheduled occurrences into
+   * one group per calendar month, earliest first - unlike Unscheduled,
+   * what matters here is *when* things happen, not which workstream they
+   * belong to (that's shown as a small tag on each card instead). Grouped
+   * by the occurrence's own start date, even for a range that later crosses
+   * into the next month.
+   */
+  function groupByMonth(items: PlannedOccurrence[]): { key: string; label: string; items: PlannedOccurrence[] }[] {
+    const byMonth = new Map<string, PlannedOccurrence[]>();
+    for (const occ of items) {
+      if (!occ.date) continue;
+      const key = occ.date.slice(0, 7);
+      const list = byMonth.get(key) ?? [];
+      list.push(occ);
+      byMonth.set(key, list);
+    }
+    return [...byMonth.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, items]) => ({ key, label: formatMonthLabel(`${key}-01`, locale), items }));
+  }
+
+  const todayIso = todayISODate();
   const filtered = occurrences.filter(matchesFilters);
   const unscheduledGroups = groupByWorkstream(filtered.filter((occ) => !occ.date).sort(compareOccurrences));
-  const scheduledGroups = groupByWorkstream(filtered.filter((occ) => occ.date).sort(compareOccurrences));
+  const scheduledGroups = groupByMonth(filtered.filter((occ) => occ.date).sort(compareOccurrences));
   const hasActiveFilters = search.trim() !== "" || wsFilter.size > 0 || activityFilter.size > 0;
   const ganttRows = useMemo(() => workstreamGanttRows(data), [data]);
   const phaseRanges = useMemo(() => phaseGanttRanges(data), [data]);
@@ -614,6 +618,29 @@ export function PlanningPage({
               })}
             </div>
           )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11px] font-medium text-slate-500">{t(s.sortByLabel, locale)}</span>
+            {(["date", "activity", "topic"] as const).map((field) => {
+              const isActive = sortField === field;
+              const label = field === "date" ? t(s.columnDate, locale) : field === "activity" ? t(s.columnActivity, locale) : t(s.columnTopic, locale);
+              return (
+                <button
+                  key={field}
+                  type="button"
+                  onClick={() => toggleSort(field)}
+                  aria-pressed={isActive}
+                  className={`flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
+                    isActive
+                      ? "border-brand-indigo bg-brand-indigo text-white"
+                      : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-100"
+                  }`}
+                >
+                  {label}
+                  {isActive && (sortDir === "asc" ? <ChevronUp size={11} strokeWidth={2} /> : <ChevronDown size={11} strokeWidth={2} />)}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -634,18 +661,20 @@ export function PlanningPage({
             {hasActiveFilters && occurrences.some((occ) => !occ.date) ? t(s.noFilterMatches, locale) : t(s.unscheduledEmpty, locale)}
           </p>
         ) : (
-          <div>
-            <ColumnHeaderRow locale={locale} sortField={sortField} sortDir={sortDir} onSort={toggleSort} />
+          <div className="divide-y divide-slate-100">
             {unscheduledGroups.map((group) => (
-              <div key={group.wsKey} className="border-t border-slate-100">
-                <div className="bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
-                  {t(group.wsLabel, locale)} <span className="font-normal text-slate-400">({group.items.length})</span>
+              <div key={group.key}>
+                <div className="bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
+                  {group.label} <span className="font-normal text-slate-400">({group.items.length})</span>
                 </div>
-                <div className="divide-y divide-slate-100">
+                <div className="space-y-2 bg-slate-50/30 p-2">
                   {group.items.map((occ) => (
-                    <OccurrenceRow
+                    <OccurrenceCard
                       key={`${occ.itemId}-${occ.occurrenceIndex}`}
                       occ={occ}
+                      variant="unscheduled"
+                      isToday={false}
+                      showWorkstreamTag={false}
                       onChangeDate={(date) => assign(occ, date)}
                       onChangeTopic={(topic) => renameTopic(occ, topic)}
                       onChangeEndDate={(date) => setEndDate(occ, date)}
@@ -653,6 +682,7 @@ export function PlanningPage({
                       onChangeParentLink={(idx) => setParentLink(occ, idx)}
                       onAddOccurrence={() => addOcc(occ)}
                       onRemoveOccurrence={() => removeOcc(occ)}
+                      onUnschedule={() => {}}
                       locked={locked}
                       locale={locale}
                     />
@@ -681,18 +711,20 @@ export function PlanningPage({
             {hasActiveFilters && occurrences.some((occ) => occ.date) ? t(s.noFilterMatches, locale) : t(s.scheduledEmpty, locale)}
           </p>
         ) : (
-          <div>
-            <ColumnHeaderRow locale={locale} sortField={sortField} sortDir={sortDir} onSort={toggleSort} />
+          <div className="divide-y divide-slate-100">
             {scheduledGroups.map((group) => (
-              <div key={group.wsKey} className="border-t border-slate-100">
-                <div className="bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
-                  {t(group.wsLabel, locale)} <span className="font-normal text-slate-400">({group.items.length})</span>
+              <div key={group.key}>
+                <div className={`bg-slate-50 px-3 py-1.5 text-xs font-semibold ${group.key === todayIso.slice(0, 7) ? "text-brand-indigo" : "text-slate-600"}`}>
+                  {group.label} <span className="font-normal text-slate-400">({group.items.length})</span>
                 </div>
-                <div className="divide-y divide-slate-100">
+                <div className="space-y-2 bg-slate-50/30 p-2">
                   {group.items.map((occ) => (
-                    <OccurrenceRow
+                    <OccurrenceCard
                       key={`${occ.itemId}-${occ.occurrenceIndex}`}
                       occ={occ}
+                      variant="scheduled"
+                      isToday={includesToday(occ, todayIso)}
+                      showWorkstreamTag={availableWorkstreams.length > 1}
                       onChangeDate={(date) => assign(occ, date)}
                       onChangeTopic={(topic) => renameTopic(occ, topic)}
                       onChangeEndDate={(date) => setEndDate(occ, date)}
@@ -700,6 +732,7 @@ export function PlanningPage({
                       onChangeParentLink={(idx) => setParentLink(occ, idx)}
                       onAddOccurrence={() => addOcc(occ)}
                       onRemoveOccurrence={() => removeOcc(occ)}
+                      onUnschedule={() => assign(occ, null)}
                       locked={locked}
                       locale={locale}
                     />

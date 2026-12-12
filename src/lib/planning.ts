@@ -30,22 +30,20 @@ export function addDaysISO(iso: string, days: number): string {
   return toISODate(date);
 }
 
-/** Steps a calendar date by whole months, clamping the day if the target month is shorter (e.g. Jan 31 + 1 month = Feb 28/29, not Mar 3). */
-export function addMonthsISO(iso: string, months: number): string {
-  const date = parseISODate(iso);
-  const day = date.getUTCDate();
-  date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth() + months);
-  const lastDayOfTargetMonth = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-  date.setUTCDate(Math.min(day, lastDayOfTargetMonth));
-  return toISODate(date);
-}
-
 /** A locale-formatted date for display, always read as a calendar date (UTC) - see parseISODate. */
 export function formatPlannedDate(iso: string, locale: "en" | "nl"): string {
   return parseISODate(iso).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", {
     day: "2-digit",
     month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** A locale-formatted "Month Year" label (e.g. "January 2027") for grouping the Scheduled activities list by month - any day within the target month works, only its year/month are read. */
+export function formatMonthLabel(iso: string, locale: "en" | "nl"): string {
+  return parseISODate(iso).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", {
+    month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
