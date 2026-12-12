@@ -99,6 +99,11 @@ export const UI_STRINGS = {
     columnWorkstream: { en: "Workstream", nl: "Workstream" },
     columnActivity: { en: "Activity", nl: "Activiteit" },
     columnTopic: { en: "Topic", nl: "Topic" },
+    columnLinkedSession: { en: "Linked session", nl: "Gekoppelde sessie" },
+    linkedSessionTitle: {
+      en: "Which session occurrence this belongs to - only shown when the session itself happens more than once",
+      nl: "Bij welke sessie-occurrence dit hoort - alleen zichtbaar als de sessie zelf meer dan één keer plaatsvindt",
+    },
     columnOccurrence: { en: "Occurrence", nl: "Occurrence" },
     columnActions: { en: "", nl: "" },
     addOccurrenceTitle: { en: "Add another occurrence of this line", nl: "Nog een occurrence van deze regel toevoegen" },

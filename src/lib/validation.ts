@@ -41,6 +41,7 @@ const standardLineItemSchema = z.object({
   plannedDates: z.array(z.string().nullable()).nullable().optional(),
   occurrenceTopics: z.array(localizedStringSchema.nullable()).nullable().optional(),
   occurrenceEndDates: z.array(z.string().nullable()).nullable().optional(),
+  occurrenceParentLinks: z.array(z.number().int().nullable()).nullable().optional(),
   pmPercent: z.number().min(0).max(1).nullable().optional(),
   complexityTable: z.enum(["session", "setup"]),
   complexity: z.string(),

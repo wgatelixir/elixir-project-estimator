@@ -143,6 +143,31 @@ export function setOccurrenceEndDate(ws: StandardWorkstream, lineId: string, ind
 }
 
 /**
+ * Which of the parent line's occurrences this occurrence (a Session Prep/
+ * Setup/Recap) is linked to - an explicit override, or else this
+ * occurrence's own index (pairing by matching position, the common case -
+ * see occurrenceParentLinks on StandardLineItem). Meaningless unless the
+ * item itself has `linkedTo` set.
+ */
+export function occurrenceParentLink(item: Pick<StandardLineItem, "occurrenceParentLinks">, index: number): number {
+  return item.occurrenceParentLinks?.[index] ?? index;
+}
+
+/** Sets which of the parent's occurrences one occurrence of a linked line (Session Prep/Setup/Recap) belongs to. */
+export function setOccurrenceParentLink(ws: StandardWorkstream, lineId: string, index: number, parentIndex: number): StandardWorkstream {
+  return {
+    ...ws,
+    items: ws.items.map((item) => {
+      if (item.id !== lineId) return item;
+      const links = [...(item.occurrenceParentLinks ?? [])];
+      while (links.length <= index) links.push(null);
+      links[index] = parentIndex;
+      return { ...item, occurrenceParentLinks: links };
+    }),
+  };
+}
+
+/**
  * Sets (or clears, with `date: null`) one occurrence's planned (start) date
  * on a line within a workstream. Other occurrences' dates, and everything
  * else about the line, are left untouched. Clearing the date also clears
@@ -223,10 +248,14 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
   topics.splice(occurrenceIndex, 1);
   const endDates = [...(item.occurrenceEndDates ?? [])];
   endDates.splice(occurrenceIndex, 1);
+  const parentLinks = [...(item.occurrenceParentLinks ?? [])];
+  parentLinks.splice(occurrenceIndex, 1);
   const withSlotRemoved: StandardWorkstream = {
     ...ws,
     items: ws.items.map((it) =>
-      it.id === itemId ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceEndDates: endDates } : it
+      it.id === itemId
+        ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceEndDates: endDates, occurrenceParentLinks: parentLinks }
+        : it
     ),
   };
   return setLineOccurrences(withSlotRemoved, itemId, count - 1);
@@ -238,6 +267,8 @@ export interface RemovedOccurrenceData {
   endDate: string | null;
   /** The occurrence's own topic override, if it had one (not the resolved topic - see occurrenceTopic) - null restores it back to following the line's own topic, same as before it was removed. */
   topicOverride: LocalizedString | null;
+  /** The occurrence's own parent-link override, if it had one (not the resolved link - see occurrenceParentLink) - null restores it back to pairing by matching position, same as before it was removed. */
+  parentLinkOverride: number | null;
 }
 
 /**
@@ -268,10 +299,16 @@ export function restoreOccurrence(ws: StandardWorkstream, itemId: string, atInde
   while (topics.length < count) topics.push(null);
   topics.splice(insertAt, 0, removed.topicOverride);
 
+  const parentLinks = [...(item.occurrenceParentLinks ?? [])];
+  while (parentLinks.length < count) parentLinks.push(null);
+  parentLinks.splice(insertAt, 0, removed.parentLinkOverride);
+
   const withSlotRestored: StandardWorkstream = {
     ...ws,
     items: ws.items.map((it) =>
-      it.id === itemId ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceEndDates: endDates } : it
+      it.id === itemId
+        ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceEndDates: endDates, occurrenceParentLinks: parentLinks }
+        : it
     ),
   };
   return setLineOccurrences(withSlotRestored, itemId, count + 1);
@@ -290,6 +327,10 @@ export interface PlannedOccurrence {
   date: string | null;
   /** Only ever set for Setup/Interview Setup activities - see isSetupActivity. Use occurrenceSpan to turn this + `date` into a normalized start/end. */
   endDate: string | null;
+  /** This line's own linkedTo (the parent Session/Interview's id), or null if this line isn't linked to one. */
+  linkedTo: string | null;
+  /** Which of the parent's occurrences this one is linked to (see occurrenceParentLink) - null unless linkedTo is set. */
+  parentOccurrenceIndex: number | null;
 }
 
 /**
@@ -316,6 +357,8 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
           occurrenceCount: count,
           date: occurrenceDate(item, i),
           endDate: occurrenceEndDate(item, i),
+          linkedTo: item.linkedTo ?? null,
+          parentOccurrenceIndex: item.linkedTo ? occurrenceParentLink(item, i) : null,
         });
       }
     }
@@ -326,6 +369,8 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
 /** One line's own scheduled block within a Gantt row - see LineGanttRow.blocks. */
 export interface GanttBlock {
   itemId: string;
+  /** -1 for a line shown on its own (no family) - there's no single occurrence the whole bar belongs to. */
+  occurrenceIndex: number;
   activity: LineActivityType;
   start: string;
   end: string;
@@ -333,11 +378,14 @@ export interface GanttBlock {
 
 /**
  * One row in a workstream's expanded Gantt view - either a single activity
- * on its own, or a session-like line together with everything linked to it
- * (its Session Prep, Setup or Recap/Wrap-up - see `linkedTo` on
- * StandardLineItem), shown as separate blocks one after another on the same
- * row instead of each getting its own row. `topic` is the family's own
- * line's topic (the prep/wrap-up lines share it, normally).
+ * on its own, or one occurrence of a session-like line together with
+ * whichever occurrences of its linked lines (Session Prep, Setup or Recap/
+ * Wrap-up - see `linkedTo` and occurrenceParentLink on StandardLineItem)
+ * belong to that same occurrence, shown as separate blocks one after
+ * another on the same row. A session repeated 3 times - each with its own
+ * prep/wrap-up - gets 3 rows this way, not 1 row mixing all 3 together.
+ * `topic` is that occurrence's own resolved topic (see occurrenceTopic), so
+ * 3 differently-renamed occurrences still read as 3 different rows.
  */
 export interface LineGanttRow {
   itemId: string;
@@ -362,13 +410,13 @@ function itemSpan(item: StandardLineItem): { start: string; end: string } | null
 }
 
 /**
- * One row per enabled line-family in a workstream that has at least one
- * scheduled occurrence among its members - a "family" is a line together
- * with every other enabled line `linkedTo` it (its own Session Prep/Setup/
- * Recap), each contributing its own block to the row at its own dates (see
- * GanttBlock). A line with no family of its own is just a family of one.
- * Feeds WorkstreamGanttRow.lines, so a workstream's bar can be expanded
- * into the activities underneath it.
+ * One row per scheduled occurrence of every enabled "root" line (a line
+ * nothing else is linked to it through) in a workstream, each carrying its
+ * own block plus the block of every occurrence of its linked lines that's
+ * paired to it (see occurrenceParentLink) - a root line with no linked
+ * lines is just one occurrence's own block on its own row. Feeds
+ * WorkstreamGanttRow.lines, so a workstream's bar can be expanded into the
+ * activities underneath it.
  */
 export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
   const childrenByParent = new Map<string, StandardLineItem[]>();
@@ -380,35 +428,64 @@ export function lineGanttRows(ws: StandardWorkstream): LineGanttRow[] {
   }
 
   const rows: LineGanttRow[] = [];
+  // Tracks every (itemId, occurrenceIndex) slot already placed on a row, so
+  // pass 2 only picks up what pass 1 genuinely couldn't place - a linked
+  // occurrence whose parent occurrence has no date of its own still gets
+  // its chance in pass 1 (it's just the only block on that occurrence's row).
   const consumed = new Set<string>();
+  const slotKey = (itemId: string, index: number) => `${itemId}:${index}`;
 
-  // Pass 1: every family rooted at a line nothing else is linked to it
-  // through, i.e. the line other lines point at - this is the common case
-  // (a Session/Interview with its Prep/Setup/Recap).
-  for (const item of ws.items) {
-    if (!item.enabled || item.linkedTo || consumed.has(item.id)) continue;
-    const family = [item, ...(childrenByParent.get(item.id) ?? []).filter((c) => c.enabled)];
-    const blocks: GanttBlock[] = [];
-    for (const member of family) {
-      consumed.add(member.id);
-      const span = itemSpan(member);
-      if (span) blocks.push({ itemId: member.id, activity: member.activity, ...span });
+  for (const root of ws.items) {
+    if (!root.enabled || root.linkedTo) continue;
+    const children = (childrenByParent.get(root.id) ?? []).filter((c) => c.enabled);
+    const rootCount = lineItemOccurrences(root);
+
+    for (let ri = 0; ri < rootCount; ri++) {
+      const blocks: GanttBlock[] = [];
+      const rootDate = occurrenceDate(root, ri);
+      if (rootDate) {
+        blocks.push({ itemId: root.id, occurrenceIndex: ri, activity: root.activity, ...occurrenceSpan(rootDate, occurrenceEndDate(root, ri)) });
+      }
+      consumed.add(slotKey(root.id, ri));
+
+      for (const child of children) {
+        const childCount = lineItemOccurrences(child);
+        for (let ci = 0; ci < childCount; ci++) {
+          if (occurrenceParentLink(child, ci) !== ri) continue;
+          consumed.add(slotKey(child.id, ci));
+          const childDate = occurrenceDate(child, ci);
+          if (!childDate) continue;
+          blocks.push({ itemId: child.id, occurrenceIndex: ci, activity: child.activity, ...occurrenceSpan(childDate, occurrenceEndDate(child, ci)) });
+        }
+      }
+
+      if (blocks.length === 0) continue;
+      blocks.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+      const starts = blocks.map((b) => b.start).sort();
+      const ends = blocks.map((b) => b.end).sort();
+      rows.push({ itemId: `${root.id}:${ri}`, topic: occurrenceTopic(root, ri), start: starts[0], end: ends[ends.length - 1], blocks });
     }
-    if (blocks.length === 0) continue;
-    blocks.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
-    const starts = blocks.map((b) => b.start).sort();
-    const ends = blocks.map((b) => b.end).sort();
-    rows.push({ itemId: item.id, topic: item.topic, start: starts[0], end: ends[ends.length - 1], blocks });
   }
 
-  // Pass 2: a linked line whose own parent is missing, disabled, or was
-  // itself skipped above (e.g. unscheduled) - shown on its own rather than
-  // silently dropped.
+  // Any occurrence never placed above - an orphaned child (its parent line is
+  // missing/disabled, or its link points past the parent's own occurrence
+  // count) - shown on its own rather than silently dropped.
   for (const item of ws.items) {
-    if (!item.enabled || consumed.has(item.id)) continue;
-    const span = itemSpan(item);
-    if (!span) continue;
-    rows.push({ itemId: item.id, topic: item.topic, start: span.start, end: span.end, blocks: [{ itemId: item.id, activity: item.activity, ...span }] });
+    if (!item.enabled) continue;
+    const count = lineItemOccurrences(item);
+    for (let i = 0; i < count; i++) {
+      if (consumed.has(slotKey(item.id, i))) continue;
+      const date = occurrenceDate(item, i);
+      if (!date) continue;
+      const span = occurrenceSpan(date, occurrenceEndDate(item, i));
+      rows.push({
+        itemId: slotKey(item.id, i),
+        topic: occurrenceTopic(item, i),
+        start: span.start,
+        end: span.end,
+        blocks: [{ itemId: item.id, occurrenceIndex: i, activity: item.activity, ...span }],
+      });
+    }
   }
 
   return rows.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));

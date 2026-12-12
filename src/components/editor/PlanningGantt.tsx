@@ -203,7 +203,7 @@ export function PlanningGantt({
                         const style = ACTIVITY_STYLES[classifyActivity(block.activity)];
                         return (
                           <div
-                            key={block.itemId}
+                            key={`${block.itemId}-${block.occurrenceIndex}`}
                             className={`absolute top-0 h-3.5 rounded ${style.dot}`}
                             style={{ left: `${blockBar.left}%`, width: `${blockBar.width}%` }}
                             title={`${t(style.label, locale)} · ${formatPlannedDate(block.start, locale)} – ${formatPlannedDate(block.end, locale)}`}

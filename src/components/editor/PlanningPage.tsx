@@ -20,6 +20,7 @@ import {
   restoreOccurrence,
   setOccurrenceDate,
   setOccurrenceEndDate,
+  setOccurrenceParentLink,
   setOccurrenceTopic,
   todayISODate,
   workstreamGanttRows,
@@ -32,7 +33,13 @@ import { PlanningCalendar } from "./PlanningCalendar";
 import { PlanningGantt } from "./PlanningGantt";
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
 
-const ROW_GRID = "grid-cols-[1fr_auto_1fr_auto_auto_auto]";
+const ROW_GRID = "grid-cols-[1fr_auto_1fr_auto_auto_auto_auto]";
+
+/** One choice in the "linked session" dropdown - see parentOccurrenceOptions. */
+interface ParentOccurrenceOption {
+  index: number;
+  label: string;
+}
 
 /**
  * One entry in the "Recently removed" list - everything restoreOccurrence
@@ -61,6 +68,8 @@ function OccurrenceRow({
   onChangeEndDate,
   onAddOccurrence,
   onRemoveOccurrence,
+  parentOptions,
+  onChangeParentLink,
   locked,
   locale,
 }: {
@@ -70,6 +79,9 @@ function OccurrenceRow({
   onChangeEndDate: (date: string | null) => void;
   onAddOccurrence: () => void;
   onRemoveOccurrence: () => void;
+  /** Only non-null when this occurrence is linked to a parent with more than one occurrence - see parentOccurrenceOptions. */
+  parentOptions: ParentOccurrenceOption[] | null;
+  onChangeParentLink: (parentIndex: number) => void;
   locked: boolean;
   locale: Locale;
 }) {
@@ -90,6 +102,22 @@ function OccurrenceRow({
         title={t(s.editTopicTitle, locale)}
         className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-sm text-brand-ink hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
       />
+      {parentOptions ? (
+        <select
+          value={occ.parentOccurrenceIndex ?? 0}
+          onChange={(e) => onChangeParentLink(Number(e.target.value))}
+          title={t(s.linkedSessionTitle, locale)}
+          className="w-full rounded border border-slate-300 bg-white px-1 py-1 text-xs text-slate-600"
+        >
+          {parentOptions.map((opt) => (
+            <option key={opt.index} value={opt.index}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <span className="text-xs text-slate-300">—</span>
+      )}
       <span className="whitespace-nowrap text-xs text-slate-400">
         {occ.occurrenceCount > 1
           ? t(s.occurrenceOf, locale)
@@ -212,6 +240,7 @@ function ColumnHeaderRow({
       <SortableHeader field="workstream" label={t(s.columnWorkstream, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
       <SortableHeader field="activity" label={t(s.columnActivity, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
       <SortableHeader field="topic" label={t(s.columnTopic, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
+      <span>{t(s.columnLinkedSession, locale)}</span>
       <span>{t(s.columnOccurrence, locale)}</span>
       <SortableHeader field="date" label={t(s.columnDate, locale)} sortField={sortField} sortDir={sortDir} onSort={onSort} />
       <span>{t(s.columnActions, locale)}</span>
@@ -353,6 +382,28 @@ export function PlanningPage({
     onChangeWorkstream(ref.wsKey, setOccurrenceEndDate(ws, ref.itemId, ref.occurrenceIndex, date));
   }
 
+  /**
+   * The choices for an occurrence's "linked session" dropdown (see
+   * ParentOccurrenceOption) - null when this occurrence isn't linked to
+   * anything, or its parent only has one occurrence (nothing to choose:
+   * it's trivially linked to that one).
+   */
+  function parentOccurrenceOptions(occ: PlannedOccurrence): ParentOccurrenceOption[] | null {
+    if (!occ.linkedTo) return null;
+    const parentOccs = occurrences.filter((o) => o.itemId === occ.linkedTo).sort((a, b) => a.occurrenceIndex - b.occurrenceIndex);
+    if (parentOccs.length <= 1) return null;
+    return parentOccs.map((o) => ({
+      index: o.occurrenceIndex,
+      label: `${t(o.topic, locale)} (${o.occurrenceIndex + 1}/${o.occurrenceCount})${o.date ? " · " + formatPlannedDate(o.date, locale) : ""}`,
+    }));
+  }
+
+  function setParentLink(ref: OccurrenceRef, parentIndex: number) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(ref.wsKey, setOccurrenceParentLink(ws, ref.itemId, ref.occurrenceIndex, parentIndex));
+  }
+
   /** Dragging a scheduled occurrence to a new day on the calendar - keeps its range's length, unlike editing its date directly in the sessions list. */
   function reschedule(ref: OccurrenceRef, date: string) {
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
@@ -381,6 +432,7 @@ export function PlanningPage({
       topicOverride: item.occurrenceTopics?.[ref.occurrenceIndex] ?? null,
       date: occurrenceDate(item, ref.occurrenceIndex),
       endDate: occurrenceEndDate(item, ref.occurrenceIndex),
+      parentLinkOverride: item.occurrenceParentLinks?.[ref.occurrenceIndex] ?? null,
     };
     setRemovedHistory((prev) => [removed, ...prev].slice(0, MAX_REMOVED_HISTORY));
     onChangeWorkstream(ref.wsKey, removeOccurrence(ws, ref.itemId, ref.occurrenceIndex));
@@ -576,6 +628,8 @@ export function PlanningPage({
                 onChangeDate={(date) => assign(occ, date)}
                 onChangeTopic={(topic) => renameTopic(occ, topic)}
                 onChangeEndDate={(date) => setEndDate(occ, date)}
+                parentOptions={parentOccurrenceOptions(occ)}
+                onChangeParentLink={(idx) => setParentLink(occ, idx)}
                 onAddOccurrence={() => addOcc(occ)}
                 onRemoveOccurrence={() => removeOcc(occ)}
                 locked={locked}
@@ -601,6 +655,8 @@ export function PlanningPage({
                 onChangeDate={(date) => assign(occ, date)}
                 onChangeTopic={(topic) => renameTopic(occ, topic)}
                 onChangeEndDate={(date) => setEndDate(occ, date)}
+                parentOptions={parentOccurrenceOptions(occ)}
+                onChangeParentLink={(idx) => setParentLink(occ, idx)}
                 onAddOccurrence={() => addOcc(occ)}
                 onRemoveOccurrence={() => removeOcc(occ)}
                 locked={locked}

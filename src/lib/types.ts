@@ -96,6 +96,20 @@ export interface StandardLineItem {
    */
   occurrenceEndDates?: (string | null)[] | null;
   /**
+   * Per-occurrence link to a specific occurrence of the line this one is
+   * `linkedTo` (e.g. which Session occurrence a Session Prep occurrence
+   * actually preps) - same indexing as plannedDates, each entry an index
+   * into the parent's own occurrences. null/missing at an index = pair by
+   * matching position instead (this occurrence's own index), which is right
+   * for the common case since a linked line's occurrence count is kept in
+   * sync with its parent's (see setLineOccurrences) - this only needs
+   * setting when a parent has several occurrences and the prep/wrap-up for
+   * one of them doesn't line up by position. Meaningless when `linkedTo`
+   * isn't set. Purely a planning-aid grouping for the Gantt chart; never
+   * affects hours, price or any other total.
+   */
+  occurrenceParentLinks?: (number | null)[] | null;
+  /**
    * This line's own hourly rate; missing/null = the workstream's rate. Lets a
    * client-specific workstream price consulting, development and support differently.
    */
