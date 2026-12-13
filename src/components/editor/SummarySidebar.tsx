@@ -20,9 +20,8 @@ export function SummarySidebar({ totals, onOpenProposal, onExport, locale = "en"
   const s = UI_STRINGS.summarySidebar;
   const { groups: phaseGroups, showPhases } = groupByPhase(totals);
   const byStage = totalsByStage(totals);
-  // Collapsed while screen-sharing/discussing scope, so the numbers aren't
-  // what's on screen - the grand total chip in the header stays visible
-  // either way, so the headline figure is never fully hidden.
+  // Collapsed while screen-sharing/discussing scope, so no number on this
+  // card is visible at all - not even the grand total - until expanded again.
   const [collapsed, setCollapsed] = useState(false);
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -32,19 +31,12 @@ export function SummarySidebar({ totals, onOpenProposal, onExport, locale = "en"
           type="button"
           onClick={() => setCollapsed((c) => !c)}
           aria-expanded={!collapsed}
-          className="flex w-full items-center justify-between gap-2 text-left"
+          className="flex w-full items-center gap-1.5 text-left"
         >
-          <span className="flex items-center gap-1.5">
-            <span className="text-slate-400">
-              {collapsed ? <ChevronRight {...iconProps} size={16} /> : <ChevronDown {...iconProps} size={16} />}
-            </span>
-            <h2 className="text-sm font-bold text-brand-indigo">{t(s.summary, locale)}</h2>
+          <span className="text-slate-400">
+            {collapsed ? <ChevronRight {...iconProps} size={16} /> : <ChevronDown {...iconProps} size={16} />}
           </span>
-          {collapsed && (
-            <span className="whitespace-nowrap rounded-full bg-brand-indigo/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-indigo">
-              {formatCurrency(totals.grandTotalPrice, locale)}
-            </span>
-          )}
+          <h2 className="text-sm font-bold text-brand-indigo">{t(s.summary, locale)}</h2>
         </button>
 
         {!collapsed && (
