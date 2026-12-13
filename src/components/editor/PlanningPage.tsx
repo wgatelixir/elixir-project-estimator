@@ -489,18 +489,21 @@ export function PlanningPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <div>
-          <h2 className="text-base font-bold text-brand-indigo">{t(s.heading, locale)}</h2>
-          <p className="mt-1 text-sm text-slate-500">{t(s.intro, locale)}</p>
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="h-1 bg-rose-400" />
+        <div className="flex items-start justify-between gap-3 p-4">
+          <div>
+            <h2 className="text-base font-bold text-brand-indigo">{t(s.heading, locale)}</h2>
+            <p className="mt-1 text-sm text-slate-500">{t(s.intro, locale)}</p>
+          </div>
+          <button onClick={() => onChangePlanningEnabled(false)} className="btn btn-secondary flex-shrink-0 text-xs">
+            {t(s.disableButton, locale)}
+          </button>
         </div>
-        <button onClick={() => onChangePlanningEnabled(false)} className="btn btn-secondary flex-shrink-0 text-xs">
-          {t(s.disableButton, locale)}
-        </button>
       </div>
 
       {removedHistory.length > 0 && (
-        <GroupCard title={t(s.removedTitle, locale)} description={t(s.removedIntro, locale)}>
+        <GroupCard title={t(s.removedTitle, locale)} description={t(s.removedIntro, locale)} tone="neutral">
           <div className="divide-y divide-slate-100">
             {removedHistory.map((removed, i) => {
               const style = ACTIVITY_STYLES[classifyActivity(removed.activity)];
@@ -655,6 +658,7 @@ export function PlanningPage({
           ) : undefined
         }
         collapsible
+        tone="amber"
       >
         {unscheduledGroups.length === 0 ? (
           <p className="p-3 text-sm text-slate-400">
@@ -705,6 +709,7 @@ export function PlanningPage({
           ) : undefined
         }
         collapsible
+        tone="rose"
       >
         {scheduledGroups.length === 0 ? (
           <p className="p-3 text-sm text-slate-400">
@@ -744,7 +749,7 @@ export function PlanningPage({
         )}
       </GroupCard>
 
-      <GroupCard title={t(s.calendarTitle, locale)} collapsible>
+      <GroupCard title={t(s.calendarTitle, locale)} collapsible tone="rose">
         <div className="p-3">
           <PlanningCalendar
             year={viewYear}
@@ -759,7 +764,7 @@ export function PlanningPage({
         </div>
       </GroupCard>
 
-      <GroupCard title={t(s.ganttTitle, locale)} description={t(s.ganttIntro, locale)} collapsible>
+      <GroupCard title={t(s.ganttTitle, locale)} description={t(s.ganttIntro, locale)} collapsible tone="rose">
         <div className="p-3">
           <PlanningGantt rows={ganttRows} phaseRanges={phaseRanges} locale={locale} />
         </div>

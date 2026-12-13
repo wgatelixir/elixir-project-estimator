@@ -472,9 +472,12 @@ export function CoverPage({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-base font-bold text-brand-indigo">{t(s.heading, locale)}</h2>
-        <p className="mt-1 text-sm text-slate-500">{t(s.intro, locale)}</p>
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="h-1 bg-brand-indigo" />
+        <div className="p-4">
+          <h2 className="text-base font-bold text-brand-indigo">{t(s.heading, locale)}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t(s.intro, locale)}</p>
+        </div>
       </div>
 
       <Rulebook locale={locale} />
@@ -492,7 +495,7 @@ export function CoverPage({
         onChangeServiceRate={onApplyServiceRate}
       />
 
-      <GroupCard title={t(s.foundationTitle, locale)} description={t(s.foundationDescription, locale)}>
+      <GroupCard title={t(s.foundationTitle, locale)} description={t(s.foundationDescription, locale)} tone="indigo">
         <ColumnHeader locale={locale} />
         <div className="divide-y divide-slate-100 p-1.5 pt-0">
           {foundation.map((ws) => (
@@ -508,7 +511,7 @@ export function CoverPage({
         </div>
       </GroupCard>
 
-      <GroupCard title={t(s.hubsTitle, locale)} description={t(s.hubsDescription, locale)}>
+      <GroupCard title={t(s.hubsTitle, locale)} description={t(s.hubsDescription, locale)} tone="amber">
         <ColumnHeader locale={locale} />
         <div className="divide-y divide-slate-100 p-1.5 pt-0">
           {hubs.map((ws) => (
@@ -524,7 +527,7 @@ export function CoverPage({
         </div>
       </GroupCard>
 
-      <GroupCard title={t(s.customTitle, locale)} description={t(s.customDescription, locale)}>
+      <GroupCard title={t(s.customTitle, locale)} description={t(s.customDescription, locale)} tone="violet">
         {customs.length > 0 && (
           <>
             <ColumnHeader locale={locale} />
@@ -555,7 +558,7 @@ export function CoverPage({
         />
       </GroupCard>
 
-      <GroupCard title={t(s.integrationsTitle, locale)} description={t(s.integrationsDescription, locale)}>
+      <GroupCard title={t(s.integrationsTitle, locale)} description={t(s.integrationsDescription, locale)} tone="teal">
         <ColumnHeader locale={locale} />
         <div className="divide-y divide-slate-100 p-1.5 pt-0">
           <ToggleRow
@@ -590,7 +593,7 @@ export function CoverPage({
       </GroupCard>
 
       {FEATURES.hubspotLicense && (
-        <GroupCard title={t(s.hubspotLicenseTitle, locale)} description={t(s.hubspotLicenseDescription, locale)}>
+        <GroupCard title={t(s.hubspotLicenseTitle, locale)} description={t(s.hubspotLicenseDescription, locale)} tone="amber">
           <div className="p-1.5">
             <SimpleToggleRow
               label={t(UI_STRINGS.editor.tabHubspotLicense, locale)}
@@ -601,7 +604,7 @@ export function CoverPage({
         </GroupCard>
       )}
 
-      <GroupCard title={t(s.planningTitle, locale)} description={t(s.planningDescription, locale)}>
+      <GroupCard title={t(s.planningTitle, locale)} description={t(s.planningDescription, locale)} tone="rose">
         <div className="p-1.5">
           <SimpleToggleRow
             label={t(UI_STRINGS.editor.tabPlanning, locale)}
@@ -623,7 +626,7 @@ export function CoverPage({
         <BudgetCell enabled price={totals.pmPrice} locale={locale} />
       </div>
 
-      <div className="flex items-center justify-between rounded-lg bg-brand-indigo px-4 py-3 text-white shadow-sm">
+      <div className="flex items-center justify-between rounded-lg bg-gradient-to-r from-brand-indigo to-brand-crimson px-4 py-3 text-white shadow-sm">
         <div>
           <div className="text-xs font-semibold uppercase tracking-wide text-white/80">{t(s.projectTotal, locale)}</div>
           <div className="text-xs text-white/70">

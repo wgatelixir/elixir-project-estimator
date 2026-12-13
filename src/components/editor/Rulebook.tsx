@@ -66,7 +66,8 @@ const INTRO: LocalizedString = {
 
 export function Rulebook({ locale }: { locale: Locale }) {
   return (
-    <details className="group rounded-lg border border-slate-200 bg-white shadow-sm">
+    <details className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="h-1 bg-slate-200" />
       <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3">
         <span>
           <span className="text-sm font-bold text-brand-indigo">{t(TITLE, locale)}</span>

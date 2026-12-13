@@ -151,7 +151,8 @@ export function HubSpotLicensePanel({
   const seatPrices = SEAT_PRICES[state.edition];
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="h-1 bg-amber-400" />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4">
         <label className="flex items-center gap-2 text-sm font-medium text-brand-ink">
           <input

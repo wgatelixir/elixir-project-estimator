@@ -18,6 +18,7 @@ import {
   workstreamRangeTotals,
 } from "@/lib/calculations";
 import { formatCurrency, formatHours, formatPercent } from "@/lib/format";
+import { FOUNDATION_KEYS } from "@/lib/workstreamGroups";
 import {
   ACTIVITY_LEGEND,
   ACTIVITY_STYLES,
@@ -670,6 +671,8 @@ export function WorkstreamPanel({
   const s = UI_STRINGS.workstreamPanel;
   const [showTables, setShowTables] = useState(false);
   const isCustom = Boolean(workstream.custom);
+  // Same family colors as Cover/Rates' own Foundation/Hub/Custom blocks (see GroupCard's tones).
+  const toneBar = isCustom ? "bg-violet-400" : FOUNDATION_KEYS.includes(workstream.key) ? "bg-brand-indigo" : "bg-amber-400";
   const [newActivity, setNewActivity] = useState<LineActivityType>(isCustom ? "Consulting" : "Session");
   const [newTopic, setNewTopic] = useState("");
   const [newEffort, setNewEffort] = useState(4);
@@ -810,7 +813,8 @@ export function WorkstreamPanel({
         );
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className={`h-1 ${toneBar}`} />
       <div className="border-b border-slate-200 p-4">
         <div className="min-w-0">
           {workstream.custom ? (

@@ -5,7 +5,7 @@ import { computeEstimationTotals } from "@/lib/calculations";
 import { formatCurrency, formatHours } from "@/lib/format";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { isCustomWorkstream } from "@/lib/customWorkstreams";
-import { GroupCard } from "./GroupCard";
+import { GroupCard, type GroupCardTone } from "./GroupCard";
 import { ColumnHeader, CustomWorkstreamRow, WorkstreamRow } from "./CoverPage";
 
 /** Mirrors resolvePhase in calculations.ts: missing phase = Phase 1. */
@@ -16,6 +16,14 @@ function resolveWorkstreamPhase(ws: StandardWorkstream): ProjectPhase | null {
 function phaseTitle(phase: ProjectPhase | null, locale: Locale) {
   const s = UI_STRINGS.proposalSummary;
   return phase === null ? t(s.phaseNotApplicable, locale) : `${t(s.phase, locale)} ${phase}`;
+}
+
+/** Same indigo/amber/crimson progression as phaseAccent (style.ts) - this page is the one other place Phase 1/2/3 get their own color, so it uses the identical mapping. */
+function phaseTone(phase: ProjectPhase | null): GroupCardTone {
+  if (phase === 1) return "indigo";
+  if (phase === 2) return "amber";
+  if (phase === 3) return "crimson";
+  return "neutral";
 }
 
 /**
@@ -66,15 +74,19 @@ export function PhasePage({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="text-base font-bold text-brand-indigo">{t(s.heading, locale)}</h2>
-        <p className="mt-1 text-sm text-slate-500">{t(s.intro, locale)}</p>
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="h-1 bg-brand-indigo" />
+        <div className="p-4">
+          <h2 className="text-base font-bold text-brand-indigo">{t(s.heading, locale)}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t(s.intro, locale)}</p>
+        </div>
       </div>
 
       {groups.map((group) => (
         <GroupCard
           key={group.phase ?? "na"}
           title={phaseTitle(group.phase, locale)}
+          tone={phaseTone(group.phase)}
           right={
             <div className="text-right" title={t(s.phaseTotal, locale)}>
               <div className="text-sm font-semibold tabular-nums text-brand-ink">

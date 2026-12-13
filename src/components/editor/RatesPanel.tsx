@@ -98,7 +98,7 @@ export function RatesPanel({
         onChangeServiceRate={onApplyServiceRate}
       />
 
-      <GroupCard title={t(s.foundationTitle, locale)}>
+      <GroupCard title={t(s.foundationTitle, locale)} tone="indigo">
         <div className="divide-y divide-slate-100 p-1.5">
           {foundation.map((ws) => (
             <RateRow
@@ -113,7 +113,7 @@ export function RatesPanel({
         </div>
       </GroupCard>
 
-      <GroupCard title={t(s.hubsTitle, locale)}>
+      <GroupCard title={t(s.hubsTitle, locale)} tone="amber">
         <div className="divide-y divide-slate-100 p-1.5">
           {hubs.map((ws) => (
             <RateRow
@@ -129,7 +129,7 @@ export function RatesPanel({
       </GroupCard>
 
       {customs.length > 0 && (
-        <GroupCard title={t(s.customTitle, locale)}>
+        <GroupCard title={t(s.customTitle, locale)} tone="violet">
           <div className="divide-y divide-slate-100 p-1.5">
             {customs.map((ws) => (
               <RateRow
@@ -145,7 +145,7 @@ export function RatesPanel({
         </GroupCard>
       )}
 
-      <GroupCard title={t(s.integrationsTitle, locale)}>
+      <GroupCard title={t(s.integrationsTitle, locale)} tone="teal">
         <div className="divide-y divide-slate-100 p-1.5">
           <RateRow
             label={t(UI_STRINGS.editor.tabElixirSync, locale)}
