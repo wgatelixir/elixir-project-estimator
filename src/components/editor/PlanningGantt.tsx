@@ -285,7 +285,6 @@ export function PlanningGantt({
       <div className="flex">
         {/* Fixed label column - never scrolls, so a row's name stays put while its bar scrolls underneath. */}
         <div className="flex-shrink-0" style={{ width: LABEL_PREFIX_PX }}>
-          <div className="h-5" />
           {phaseRanges.length > 0 && <div className="h-4" />}
           <div className="h-5 border-b border-slate-200" />
           <div className="h-4 border-b border-slate-100" />
