@@ -84,8 +84,8 @@ export function PhaseOverviewTable({
   /**
    * Colors each phase group with its own accent (see phaseAccent) and warms
    * up the grand total bar with a brand gradient, instead of the plain
-   * black/white look. Only the editor's own Overview tab opts in - the
-   * client-facing Proposal Summary leaves this off, unchanged.
+   * black/white look. Both the editor's Overview tab and the client-facing
+   * Proposal Summary opt in, so the two keep matching.
    */
   accent?: boolean;
 }) {

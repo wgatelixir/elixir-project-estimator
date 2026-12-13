@@ -595,7 +595,7 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
     key: "overview",
     content: (
       <SectionCard title={t(s.overview, locale)}>
-        <PhaseOverviewTable totals={totals} locale={locale} />
+        <PhaseOverviewTable totals={totals} locale={locale} accent />
       </SectionCard>
     ),
   });
