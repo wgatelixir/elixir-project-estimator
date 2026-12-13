@@ -5,6 +5,7 @@ import type { Locale, ProjectPhase } from "@/lib/types";
 import { groupByPhase, type EstimationTotals } from "@/lib/calculations";
 import { formatCurrency, formatHours } from "@/lib/format";
 import { t, UI_STRINGS } from "@/lib/i18n";
+import { phaseAccent } from "@/lib/style";
 import { PhaseOverviewTable } from "./PhaseOverviewTable";
 
 const WORKSTREAM_VIEW_COLS = ["34%", "16%", "20%", "15%", "15%"];
@@ -49,12 +50,16 @@ function WorkstreamOverviewTable({ totals, locale }: { totals: EstimationTotals;
       </thead>
       <tbody className="divide-y divide-slate-200">
         {rows.map((w) => (
-          <tr key={w.key}>
+          <tr key={w.key} className="hover:bg-brand-indigo/5">
             <td className="truncate px-3 py-1 text-brand-ink">
               {t(w.label, locale)}
               {w.isPartial && <span className="text-slate-400"> ({t(s.partialNote, locale)})</span>}
             </td>
-            <td className="truncate px-3 py-1 text-slate-500">{phaseLabel(w.phase, locale)}</td>
+            <td className="truncate px-3 py-1">
+              <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${phaseAccent(w.phase).chip}`}>
+                {phaseLabel(w.phase, locale)}
+              </span>
+            </td>
             <td className="px-3 py-1 text-right tabular-nums text-slate-600">{formatHours(w.hours + w.pmHours, locale)}</td>
             <td className="px-3 py-1 text-right tabular-nums text-slate-600">{formatCurrency(w.hourlyRate, locale)}</td>
             <td className="px-3 py-1 text-right tabular-nums font-medium text-brand-ink">
@@ -95,7 +100,8 @@ export function OverviewPanel({
   const [view, setView] = useState<"phase" | "workstream">("phase");
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white text-sm shadow-sm">
+      <div className="h-1 bg-gradient-to-r from-brand-indigo to-brand-crimson" />
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4">
         <div>
           <h2 className="text-sm font-bold text-brand-indigo">{t(s.title, locale)}</h2>
@@ -117,7 +123,7 @@ export function OverviewPanel({
         </div>
       </div>
       {view === "phase" ? (
-        <PhaseOverviewTable totals={totals} locale={locale} onReorderPhase={onReorderPhase} />
+        <PhaseOverviewTable totals={totals} locale={locale} onReorderPhase={onReorderPhase} accent />
       ) : (
         <WorkstreamOverviewTable totals={totals} locale={locale} />
       )}

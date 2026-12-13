@@ -3,7 +3,7 @@
 // read-only proposal summary (static pills) so the two stay visually
 // consistent.
 
-import type { ComplexityTable, LocalizedString, OpportunityPhase } from "./types";
+import type { ComplexityTable, LocalizedString, OpportunityPhase, ProjectPhase } from "./types";
 
 export type ComplexityBand = "low" | "standard" | "medium" | "high" | "na";
 
@@ -313,3 +313,30 @@ export const OPPORTUNITY_PHASE_STYLES: Record<OpportunityPhase, OpportunityPhase
     description: { en: "The deal did not go ahead.", nl: "De deal is niet doorgegaan." },
   },
 };
+
+interface PhaseAccentStyle {
+  /** Left-border + soft tinted background for a phase group's own header row/card. */
+  band: string;
+  /** Small colored pill, e.g. a Phase column cell. */
+  chip: string;
+  text: string;
+}
+
+/**
+ * Phase 1/2/3 own accent colors - indigo -> amber -> crimson, an intentional
+ * warm progression through colors already used elsewhere in the app (brand
+ * indigo/crimson, plus Medium complexity's amber) rather than new ones, so
+ * phase color-coding on the editor's own Overview tab and Summary sidebar
+ * reads as deliberate, not decorative. Not used by the client-facing
+ * Proposal Summary - that stays in its existing plain black/white print style.
+ */
+export const PHASE_ACCENTS: Record<"na" | ProjectPhase, PhaseAccentStyle> = {
+  1: { band: "border-brand-indigo bg-brand-indigo/5", chip: "bg-brand-indigo/10 text-brand-indigo", text: "text-brand-indigo" },
+  2: { band: "border-amber-400 bg-amber-50", chip: "bg-amber-100 text-amber-800", text: "text-amber-700" },
+  3: { band: "border-brand-crimson bg-brand-crimson/5", chip: "bg-brand-crimson/10 text-brand-crimson", text: "text-brand-crimson" },
+  na: { band: "border-slate-300 bg-slate-50", chip: "bg-slate-100 text-slate-600", text: "text-slate-500" },
+};
+
+export function phaseAccent(phase: ProjectPhase | null): PhaseAccentStyle {
+  return PHASE_ACCENTS[phase ?? "na"];
+}

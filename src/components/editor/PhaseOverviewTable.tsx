@@ -5,6 +5,7 @@ import type { Locale, ProjectPhase } from "@/lib/types";
 import { groupByPhase, type EstimationTotals } from "@/lib/calculations";
 import { formatCurrency, formatHours, formatPercent } from "@/lib/format";
 import { t, UI_STRINGS } from "@/lib/i18n";
+import { phaseAccent } from "@/lib/style";
 import { GripVertical, iconProps } from "@/components/ui/icons";
 
 const OVERVIEW_COLS = ["40%", "20%", "20%", "20%"];
@@ -69,6 +70,7 @@ export function PhaseOverviewTable({
   totals,
   locale,
   onReorderPhase,
+  accent = false,
 }: {
   totals: EstimationTotals;
   locale: Locale;
@@ -79,6 +81,13 @@ export function PhaseOverviewTable({
    * client-facing Proposal Summary - reordering is an editor-only tool.
    */
   onReorderPhase?: (phase: ProjectPhase | null, orderedKeys: string[]) => void;
+  /**
+   * Colors each phase group with its own accent (see phaseAccent) and warms
+   * up the grand total bar with a brand gradient, instead of the plain
+   * black/white look. Only the editor's own Overview tab opts in - the
+   * client-facing Proposal Summary leaves this off, unchanged.
+   */
+  accent?: boolean;
 }) {
   const s = UI_STRINGS.proposalSummary;
   const { groups: phaseGroups, showPhases } = groupByPhase(totals);
@@ -116,8 +125,15 @@ export function PhaseOverviewTable({
           {phaseGroups.flatMap((group) => [
             ...(showPhases
               ? [
-                  <tr key={`phase-${group.phase}`} className="bg-slate-50 print:break-inside-avoid">
-                    <td className="px-3 pb-2 pt-4 text-[1.15em] font-semibold text-brand-indigo" colSpan={4}>
+                  <tr key={`phase-${group.phase}`} className="print:break-inside-avoid">
+                    <td
+                      className={
+                        accent
+                          ? `border-l-4 px-3 pb-2 pt-4 text-sm font-semibold ${phaseAccent(group.phase).band} ${phaseAccent(group.phase).text}`
+                          : "bg-slate-50 px-3 pb-2 pt-4 text-[1.15em] font-semibold text-brand-indigo"
+                      }
+                      colSpan={4}
+                    >
                       {phaseLabel(group.phase, locale)}
                     </td>
                   </tr>,
@@ -126,7 +142,7 @@ export function PhaseOverviewTable({
             ...group.rows.flatMap((w) => [
               <tr
                 key={w.key}
-                className={`print:break-inside-avoid ${dragKey === w.key ? "opacity-30" : ""} ${
+                className={`print:break-inside-avoid ${accent ? "hover:bg-brand-indigo/5" : ""} ${dragKey === w.key ? "opacity-30" : ""} ${
                   dropTarget?.phase === group.phase && dropTarget.key === w.key && dragKey !== w.key
                     ? dropTarget.after
                       ? "shadow-[inset_0_-2px_0_0_var(--color-brand-indigo)]"
@@ -217,7 +233,11 @@ export function PhaseOverviewTable({
             ))}
         </tbody>
       </table>
-      <div className="flex items-center justify-between bg-brand-indigo px-3 py-2 text-white">
+      <div
+        className={`flex items-center justify-between px-3 py-2 text-white ${
+          accent ? "bg-gradient-to-r from-brand-indigo to-brand-crimson" : "bg-brand-indigo"
+        }`}
+      >
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-wide text-white/80">{t(s.grandTotal, locale)}</div>
           <div className="text-[10px] text-white/70">
