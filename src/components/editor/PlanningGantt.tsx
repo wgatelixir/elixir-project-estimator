@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Locale } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
@@ -14,7 +14,7 @@ import {
   type PhaseGanttRange,
   type WorkstreamGanttRow,
 } from "@/lib/planning";
-import { ChevronDown, ChevronRight, iconProps } from "@/components/ui/icons";
+import { Calendar, ChevronDown, ChevronRight, iconProps } from "@/components/ui/icons";
 
 // Cycled by row index - distinct from the complexity/activity palettes
 // elsewhere, since a workstream row's color here only distinguishes rows
@@ -50,6 +50,14 @@ function barPosition(start: string, end: string, rangeStart: number, pxPerDay: n
   return { left, width: Math.max(3, right - left) };
 }
 
+/** Inclusive day count, e.g. 11–13 Jan = 3 - the small "Nd" badge shown after a bar wide enough to fit one. */
+function durationDays(start: string, end: string): number {
+  return Math.round((parseISODate(end).getTime() - parseISODate(start).getTime()) / DAY_MS) + 1;
+}
+
+/** Only worth drawing once a bar has enough room for its own badge without the two overlapping. */
+const MIN_BAR_WIDTH_FOR_DURATION = 26;
+
 /**
  * One row of the flattened render list - a workstream's own summary row
  * (depth 0), one of its activities or activity-groups once expanded (depth
@@ -66,6 +74,8 @@ interface RenderRow {
   isOpen?: boolean;
   onToggle?: () => void;
   color?: string;
+  /** Direct child count - only set for a workstream row, shown as a small badge next to its label. */
+  count?: number;
   start: string;
   end: string;
   blocks?: GanttBlock[];
@@ -99,6 +109,7 @@ export function PlanningGantt({
   const s = UI_STRINGS.planningPage;
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [zoom, setZoom] = useState<ZoomLevel>("month");
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   if (rows.length === 0) {
     return <p className="text-sm text-slate-400">{t(s.ganttEmpty, locale)}</p>;
@@ -124,6 +135,32 @@ export function PlanningGantt({
   const timelineWidth = totalDays * pxPerDay;
   const todayPx = ((todayTime - rangeStart) / DAY_MS) * pxPerDay;
   const pxFor = (iso: string) => ((parseISODate(iso).getTime() - rangeStart) / DAY_MS) * pxPerDay;
+
+  function jumpToToday() {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ left: Math.max(0, todayPx - el.clientWidth / 2), behavior: "smooth" });
+  }
+
+  // Shaded weekend columns (Sat+Sun merged into one band each) - only
+  // meaningful once zoomed in enough that a day is more than a sliver.
+  const weekendBands: { left: number; width: number }[] = [];
+  if (zoom !== "month") {
+    const cursor = new Date(rangeStart);
+    let bandStart: number | null = null;
+    while (cursor.getTime() < rangeEnd) {
+      const isWeekend = cursor.getUTCDay() === 0 || cursor.getUTCDay() === 6;
+      if (isWeekend && bandStart === null) bandStart = cursor.getTime();
+      if (!isWeekend && bandStart !== null) {
+        weekendBands.push({ left: ((bandStart - rangeStart) / DAY_MS) * pxPerDay, width: ((cursor.getTime() - bandStart) / DAY_MS) * pxPerDay });
+        bandStart = null;
+      }
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    if (bandStart !== null) {
+      weekendBands.push({ left: ((bandStart - rangeStart) / DAY_MS) * pxPerDay, width: ((rangeEnd - bandStart) / DAY_MS) * pxPerDay });
+    }
+  }
 
   const monthTicks: { label: string; px: number }[] = [];
   const monthCursor = new Date(rangeStart);
@@ -167,6 +204,7 @@ export function PlanningGantt({
       isOpen,
       onToggle: () => toggle(row.key),
       color: BAR_COLORS[i % BAR_COLORS.length],
+      count: row.lines.length,
       start: row.start,
       end: row.end,
     });
@@ -216,23 +254,33 @@ export function PlanningGantt({
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-end gap-1">
-        <span className="mr-1 text-[11px] font-medium text-slate-500">{t(s.zoomLabel, locale)}</span>
-        {ZOOM_LEVELS.map((level) => (
-          <button
-            key={level}
-            type="button"
-            onClick={() => setZoom(level)}
-            aria-pressed={zoom === level}
-            className={`rounded border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-              zoom === level
-                ? "border-brand-indigo bg-brand-indigo text-white"
-                : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-100"
-            }`}
-          >
-            {t(zoomLabels[level], locale)}
-          </button>
-        ))}
+      <div className="mb-2 flex items-center justify-between gap-1">
+        <button
+          type="button"
+          onClick={jumpToToday}
+          className="flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500 transition-colors hover:border-brand-indigo hover:text-brand-indigo"
+        >
+          <Calendar size={12} strokeWidth={1.75} />
+          {t(s.today, locale)}
+        </button>
+        <div className="flex items-center gap-1">
+          <span className="mr-1 text-[11px] font-medium text-slate-500">{t(s.zoomLabel, locale)}</span>
+          {ZOOM_LEVELS.map((level) => (
+            <button
+              key={level}
+              type="button"
+              onClick={() => setZoom(level)}
+              aria-pressed={zoom === level}
+              className={`rounded border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                zoom === level
+                  ? "border-brand-indigo bg-brand-indigo text-white"
+                  : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-100"
+              }`}
+            >
+              {t(zoomLabels[level], locale)}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="flex">
         {/* Fixed label column - never scrolls, so a row's name stays put while its bar scrolls underneath. */}
@@ -255,9 +303,14 @@ export function PlanningGantt({
                     <span className="flex-shrink-0 text-slate-400">
                       {r.isOpen ? <ChevronDown {...iconProps} size={14} /> : <ChevronRight {...iconProps} size={14} />}
                     </span>
-                    <span className="truncate text-sm font-medium text-slate-700" title={r.label}>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-700" title={r.label}>
                       {r.label}
                     </span>
+                    {r.count !== undefined && r.count > 0 && (
+                      <span className="flex-shrink-0 rounded-full bg-slate-100 px-1.5 text-[10px] font-semibold text-slate-500">
+                        {r.count}
+                      </span>
+                    )}
                   </button>
                 );
               }
@@ -290,9 +343,14 @@ export function PlanningGantt({
         </div>
 
         {/* Scrolling timeline - ticks, gridlines and every row's own bar(s), all driven by the same pxPerDay scale. */}
-        <div className="min-w-0 flex-1 overflow-x-auto">
+        <div ref={scrollRef} className="min-w-0 flex-1 overflow-x-auto">
           <div className="relative" style={{ width: Math.max(timelineWidth, 1), minWidth: "100%" }}>
             <div className="pointer-events-none absolute inset-y-0 left-0 right-0">
+              {/* Weekend + today shading sits behind the gridlines and bars, never on top of them. */}
+              {weekendBands.map((band, i) => (
+                <div key={`w-${i}`} className="absolute inset-y-0 bg-slate-100/70" style={{ left: band.left, width: band.width }} />
+              ))}
+              <div className="absolute inset-y-0 bg-brand-crimson/[0.06]" style={{ left: todayPx, width: pxPerDay }} />
               {monthTicks.map((tick, i) => (
                 <div key={`m-${i}`} className="absolute inset-y-0 w-px bg-slate-200" style={{ left: tick.px }} />
               ))}
@@ -348,37 +406,55 @@ export function PlanningGantt({
               {flatRows.map((r) => {
                 if (r.kind === "workstream") {
                   const bar = barPosition(r.start, r.end, rangeStart, pxPerDay);
+                  const days = durationDays(r.start, r.end);
                   return (
-                    <div key={r.key} className="relative h-5 rounded bg-slate-100">
+                    <div key={r.key} className="relative h-5 rounded-full bg-slate-100">
                       <div
-                        className={`absolute top-0 h-5 rounded ${r.color}`}
+                        className={`absolute top-0 h-5 rounded-full ${r.color}`}
                         style={{ left: bar.left, width: bar.width }}
                         title={r.title}
                       />
+                      <span
+                        className="absolute top-0 flex h-5 items-center whitespace-nowrap pl-1.5 text-[10px] font-medium text-slate-400"
+                        style={{ left: bar.left + bar.width }}
+                      >
+                        {days}d
+                      </span>
                     </div>
                   );
                 }
                 if (r.kind === "group") {
                   // Collapsed state's own summary bar - a neutral color, since it spans several occurrences (and activity types) rather than one specific activity.
                   const bar = barPosition(r.start, r.end, rangeStart, pxPerDay);
+                  const days = durationDays(r.start, r.end);
                   return (
-                    <div key={r.key} className="relative h-3.5 rounded bg-slate-50">
-                      <div className="absolute top-0 h-3.5 rounded bg-slate-300" style={{ left: bar.left, width: bar.width }} title={r.title} />
+                    <div key={r.key} className="relative h-3.5 rounded-full bg-slate-50">
+                      <div className="absolute top-0 h-3.5 rounded-full bg-slate-300" style={{ left: bar.left, width: bar.width }} title={r.title} />
+                      <span
+                        className="absolute top-0 flex h-3.5 items-center whitespace-nowrap pl-1.5 text-[9px] font-medium text-slate-400"
+                        style={{ left: bar.left + bar.width }}
+                      >
+                        {days}d
+                      </span>
                     </div>
                   );
                 }
                 return (
-                  <div key={r.key} className="relative h-3.5 rounded bg-slate-50">
+                  <div key={r.key} className="relative h-3.5 rounded-full bg-slate-50">
                     {r.blocks!.map((block) => {
                       const blockBar = barPosition(block.start, block.end, rangeStart, pxPerDay);
                       const style = ACTIVITY_STYLES[classifyActivity(block.activity)];
+                      const days = durationDays(block.start, block.end);
+                      const showDuration = pxPerDay >= 10 && blockBar.width >= MIN_BAR_WIDTH_FOR_DURATION;
                       return (
                         <div
                           key={`${block.itemId}-${block.occurrenceIndex}`}
-                          className={`absolute top-0 h-3.5 rounded ${style.dot}`}
+                          className={`absolute top-0 flex h-3.5 items-center justify-end rounded-full ring-1 ring-inset ring-black/5 ${style.badge}`}
                           style={{ left: blockBar.left, width: blockBar.width }}
                           title={`${t(style.label, locale)} · ${formatPlannedDate(block.start, locale)} – ${formatPlannedDate(block.end, locale)}`}
-                        />
+                        >
+                          {showDuration && <span className="truncate pr-1.5 text-[8px] font-semibold leading-none">{days}d</span>}
+                        </div>
                       );
                     })}
                   </div>
