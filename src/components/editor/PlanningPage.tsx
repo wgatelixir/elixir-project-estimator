@@ -658,6 +658,7 @@ export function PlanningPage({
           ) : undefined
         }
         collapsible
+        id="planning.unscheduled"
         tone="amber"
       >
         {unscheduledGroups.length === 0 ? (
@@ -709,6 +710,7 @@ export function PlanningPage({
           ) : undefined
         }
         collapsible
+        id="planning.scheduled"
         tone="rose"
       >
         {scheduledGroups.length === 0 ? (
@@ -749,7 +751,7 @@ export function PlanningPage({
         )}
       </GroupCard>
 
-      <GroupCard title={t(s.calendarTitle, locale)} collapsible tone="rose">
+      <GroupCard title={t(s.calendarTitle, locale)} collapsible id="planning.calendar" tone="rose">
         <div className="p-3">
           <PlanningCalendar
             year={viewYear}
@@ -764,7 +766,7 @@ export function PlanningPage({
         </div>
       </GroupCard>
 
-      <GroupCard title={t(s.ganttTitle, locale)} description={t(s.ganttIntro, locale)} collapsible tone="rose">
+      <GroupCard title={t(s.ganttTitle, locale)} description={t(s.ganttIntro, locale)} collapsible id="planning.gantt" tone="rose">
         <div className="p-3">
           <PlanningGantt rows={ganttRows} phaseRanges={phaseRanges} locale={locale} />
         </div>

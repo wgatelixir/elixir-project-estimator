@@ -1,7 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, iconProps } from "@/components/ui/icons";
+
+const STORAGE_PREFIX = "groupCard:collapsed:";
+
+/**
+ * This card's last collapsed/expanded state, if it was ever toggled on this
+ * browser - null when there's nothing stored yet (private browsing, a fresh
+ * browser, or no `id` given). Exported so another collapsible block that
+ * isn't itself a GroupCard (e.g. SummarySidebar's own header) can remember
+ * its state the same way, under the same key scheme.
+ */
+export function readStoredCollapsed(id: string): boolean | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + id);
+    return raw === null ? null : raw === "1";
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredCollapsed(id: string, collapsed: boolean) {
+  try {
+    localStorage.setItem(STORAGE_PREFIX + id, collapsed ? "1" : "0");
+  } catch {
+    // Private browsing or storage disabled - the toggle still works for this page view, it just won't be remembered.
+  }
+}
 
 /** One block kind's own accent - a thin top bar plus a soft tint behind its own header, so a page of several stacked blocks reads apart at a glance instead of as one long white column. */
 const GROUP_CARD_TONES = {
@@ -30,6 +56,7 @@ export function GroupCard({
   right,
   collapsible = false,
   defaultCollapsed = false,
+  id,
   tone = "indigo",
   children,
 }: {
@@ -40,11 +67,41 @@ export function GroupCard({
   /** When true, the header becomes a toggle that shows/hides `children` - off by default, so every existing caller keeps its current (always-open) behavior. */
   collapsible?: boolean;
   defaultCollapsed?: boolean;
+  /**
+   * A stable, untranslated key (e.g. "planning.gantt") that remembers this
+   * card's own collapsed/expanded state in this browser's localStorage, so
+   * reopening the page keeps the last state instead of resetting to
+   * `defaultCollapsed` every time. Only meaningful alongside `collapsible`;
+   * omit it to keep the old reset-on-reload behavior (e.g. for a card
+   * rendered many times over with no single stable identity, like one per
+   * list item).
+   */
+  id?: string;
   /** This block's own accent color (see GROUP_CARD_TONES) - lets a page of several stacked cards read apart, not just by title. Defaults to the brand primary. */
   tone?: GroupCardTone;
   children: React.ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  // Reads localStorage only after mount (never during SSR/the first client
+  // render), so the server-rendered markup always matches `defaultCollapsed`
+  // and React never warns about a hydration mismatch - this browser's own
+  // last state, if any, applies a moment later instead.
+  useEffect(() => {
+    if (!collapsible || !id) return;
+    const stored = readStoredCollapsed(id);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberately deferred past the first render so SSR/hydration output always matches `defaultCollapsed`; this browser's own last state, if different, applies right after mount.
+    if (stored !== null) setCollapsed(stored);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  function toggle() {
+    setCollapsed((c) => {
+      const next = !c;
+      if (id) writeStoredCollapsed(id, next);
+      return next;
+    });
+  }
+
   const open = !collapsible || !collapsed;
   const toneStyle = GROUP_CARD_TONES[tone];
 
@@ -52,7 +109,7 @@ export function GroupCard({
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className={`h-1 ${toneStyle.bar}`} />
       <div
-        onClick={collapsible ? () => setCollapsed((c) => !c) : undefined}
+        onClick={collapsible ? toggle : undefined}
         className={`flex items-start justify-between gap-3 px-4 py-3 ${toneStyle.header} ${open ? "border-b border-slate-100" : ""} ${
           collapsible ? "cursor-pointer select-none" : ""
         }`}

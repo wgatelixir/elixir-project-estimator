@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, FileJson, FileSpreadsheet, Presentation, iconProps } from "@/components/ui/icons";
 import { groupByPhase, totalsByStage, type EstimationTotals } from "@/lib/calculations";
 import { formatCurrency, formatHours, formatPercent } from "@/lib/format";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { phaseAccent } from "@/lib/style";
 import type { Locale } from "@/lib/types";
+import { readStoredCollapsed, writeStoredCollapsed } from "./GroupCard";
+
+const STORAGE_ID = "summarySidebar";
 
 interface SummarySidebarProps {
   totals: EstimationTotals;
@@ -22,14 +25,28 @@ export function SummarySidebar({ totals, onOpenProposal, onExport, locale = "en"
   const byStage = totalsByStage(totals);
   // Collapsed while screen-sharing/discussing scope, so no number on this
   // card is visible at all - not even the grand total - until expanded again.
+  // Remembered per browser (see GroupCard's own storage helpers), so it
+  // doesn't reset back open on the next page load.
   const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    const stored = readStoredCollapsed(STORAGE_ID);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- deliberately deferred past the first render so SSR/hydration output always starts expanded; this browser's own last state, if collapsed, applies right after mount.
+    if (stored !== null) setCollapsed(stored);
+  }, []);
+  function toggleCollapsed() {
+    setCollapsed((c) => {
+      const next = !c;
+      writeStoredCollapsed(STORAGE_ID, next);
+      return next;
+    });
+  }
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="h-1 bg-gradient-to-r from-brand-indigo to-brand-crimson" />
       <div className="p-4">
         <button
           type="button"
-          onClick={() => setCollapsed((c) => !c)}
+          onClick={toggleCollapsed}
           aria-expanded={!collapsed}
           className="flex w-full items-center gap-1.5 text-left"
         >
