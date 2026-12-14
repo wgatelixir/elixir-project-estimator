@@ -332,7 +332,7 @@ export function PlanningGantt({
               }
               return (
                 <div key={r.key} className="flex h-3.5 items-center gap-1.5" style={{ paddingLeft: r.depth === 2 ? 34 : 20 }}>
-                  <span className="truncate text-xs text-slate-500" title={r.title}>
+                  <span className="truncate text-xs text-slate-600" title={r.title}>
                     {r.label}
                   </span>
                 </div>
@@ -364,7 +364,7 @@ export function PlanningGantt({
             </div>
 
             {phaseRanges.length > 0 && (
-              <div className="relative h-4 text-[10px] font-medium text-slate-500">
+              <div className="relative h-4 text-[10px] font-semibold text-slate-600">
                 {phaseRanges.map((p) => (
                   <span
                     key={p.phase}
@@ -377,14 +377,14 @@ export function PlanningGantt({
                 ))}
               </div>
             )}
-            <div className="relative h-5 border-b border-slate-200 text-[11px] font-medium text-slate-600">
+            <div className="relative h-5 border-b border-slate-200 text-[11px] font-semibold text-slate-700">
               {monthTicks.map((tick, i) => (
                 <span key={i} className="absolute whitespace-nowrap pl-1" style={{ left: tick.px }}>
                   {tick.label}
                 </span>
               ))}
             </div>
-            <div className="relative h-4 border-b border-slate-100 text-[9px] text-slate-400">
+            <div className="relative h-4 border-b border-slate-100 text-[9px] font-medium text-slate-500">
               {weekTicks.map((tick, i) => (
                 <span key={i} className="absolute whitespace-nowrap pl-0.5" style={{ left: tick.px }}>
                   {tick.label}
@@ -392,7 +392,7 @@ export function PlanningGantt({
               ))}
             </div>
             {zoom === "day" && (
-              <div className="relative h-4 border-b border-slate-100 text-[9px] text-slate-400">
+              <div className="relative h-4 border-b border-slate-100 text-[9px] font-medium text-slate-500">
                 {dayTicks.map((tick, i) => (
                   <span key={i} className="absolute whitespace-nowrap" style={{ left: tick.px, width: pxPerDay, textAlign: "center" }}>
                     {tick.label}
@@ -414,7 +414,7 @@ export function PlanningGantt({
                         title={r.title}
                       />
                       <span
-                        className="absolute top-0 flex h-5 items-center whitespace-nowrap pl-1.5 text-[10px] font-medium text-slate-400"
+                        className="absolute top-0 flex h-5 items-center whitespace-nowrap pl-1.5 text-[10px] font-semibold text-slate-600"
                         style={{ left: bar.left + bar.width }}
                       >
                         {days}d
@@ -427,10 +427,10 @@ export function PlanningGantt({
                   const bar = barPosition(r.start, r.end, rangeStart, pxPerDay);
                   const days = durationDays(r.start, r.end);
                   return (
-                    <div key={r.key} className="relative h-3.5 rounded-full bg-slate-50">
-                      <div className="absolute top-0 h-3.5 rounded-full bg-slate-300" style={{ left: bar.left, width: bar.width }} title={r.title} />
+                    <div key={r.key} className="relative h-3.5 rounded-full bg-slate-100">
+                      <div className="absolute top-0 h-3.5 rounded-full bg-slate-500" style={{ left: bar.left, width: bar.width }} title={r.title} />
                       <span
-                        className="absolute top-0 flex h-3.5 items-center whitespace-nowrap pl-1.5 text-[9px] font-medium text-slate-400"
+                        className="absolute top-0 flex h-3.5 items-center whitespace-nowrap pl-1.5 text-[9px] font-semibold text-slate-600"
                         style={{ left: bar.left + bar.width }}
                       >
                         {days}d
@@ -439,7 +439,7 @@ export function PlanningGantt({
                   );
                 }
                 return (
-                  <div key={r.key} className="relative h-3.5 rounded-full bg-slate-50">
+                  <div key={r.key} className="relative h-3.5 rounded-full bg-slate-100">
                     {r.blocks!.map((block) => {
                       const blockBar = barPosition(block.start, block.end, rangeStart, pxPerDay);
                       const style = ACTIVITY_STYLES[classifyActivity(block.activity)];
@@ -448,7 +448,7 @@ export function PlanningGantt({
                       return (
                         <div
                           key={`${block.itemId}-${block.occurrenceIndex}`}
-                          className={`absolute top-0 flex h-3.5 items-center justify-end rounded-full ring-1 ring-inset ring-black/5 ${style.badge}`}
+                          className={`absolute top-0 flex h-3.5 items-center justify-end rounded-full text-white ring-1 ring-inset ring-white/40 ${style.dot}`}
                           style={{ left: blockBar.left, width: blockBar.width }}
                           title={`${t(style.label, locale)} · ${formatPlannedDate(block.start, locale)} – ${formatPlannedDate(block.end, locale)}`}
                         >
