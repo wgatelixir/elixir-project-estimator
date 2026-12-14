@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { EstimationState, LineActivityType, Locale, LocalizedString, OpportunityPhase, StandardWorkstream } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
-import { ACTIVITY_LEGEND, ACTIVITY_STYLES, classifyActivity, type ActivityBand } from "@/lib/style";
+import { ACTIVITY_STYLES, CUSTOM_ACTIVITY_LEGEND, classifyActivity, type ActivityBand } from "@/lib/style";
 import {
   addOccurrence,
   allOccurrences,
@@ -271,7 +271,7 @@ export function PlanningPage({
   // never move around or disappear as other filters narrow the lists.
   const availableWorkstreams = [...new Map(occurrences.map((o) => [o.wsKey, o.wsLabel])).entries()];
   const presentBands = new Set(occurrences.map((o) => classifyActivity(o.activity)));
-  const availableBands = ACTIVITY_LEGEND.filter((band) => presentBands.has(band));
+  const availableBands = CUSTOM_ACTIVITY_LEGEND.filter((band) => presentBands.has(band));
 
   function matchesFilters(occ: PlannedOccurrence): boolean {
     if (wsFilter.size > 0 && !wsFilter.has(occ.wsKey)) return false;

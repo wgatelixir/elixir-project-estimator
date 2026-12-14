@@ -3,7 +3,7 @@
 import { useState, type DragEvent } from "react";
 import type { Locale } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
-import { ACTIVITY_LEGEND, ACTIVITY_STYLES, classifyActivity, type ActivityBand } from "@/lib/style";
+import { ACTIVITY_STYLES, CUSTOM_ACTIVITY_LEGEND, classifyActivity, type ActivityBand } from "@/lib/style";
 import {
   addDaysISO,
   formatPlannedDate,
@@ -106,7 +106,7 @@ export function PlanningCalendar({
   // sessions, in the legend's own order, so the filter bar never shows a type with
   // nothing to filter.
   const presentBands = new Set(occurrences.filter((o) => o.date).map((o) => classifyActivity(o.activity)));
-  const availableBands = ACTIVITY_LEGEND.filter((band) => presentBands.has(band));
+  const availableBands = CUSTOM_ACTIVITY_LEGEND.filter((band) => presentBands.has(band));
 
   // A Setup/Interview Setup occurrence with an end date set (see
   // occurrenceSpan) shows up on every day of its range, not just its start

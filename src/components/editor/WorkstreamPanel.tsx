@@ -20,10 +20,10 @@ import {
 import { formatCurrency, formatHours, formatPercent } from "@/lib/format";
 import { FOUNDATION_KEYS } from "@/lib/workstreamGroups";
 import {
-  ACTIVITY_LEGEND,
   ACTIVITY_STYLES,
   COMPLEXITY_STYLES,
   CUSTOM_ACTIVITY_LEGEND,
+  UNIVERSAL_ACTIVITY_LEGEND,
   classifyActivity,
   classifyComplexity,
   complexityCommentsByBand,
@@ -950,7 +950,7 @@ export function WorkstreamPanel({
       )}
 
       <ActivityFilterBar
-        bands={isCustom ? CUSTOM_ACTIVITY_LEGEND : ACTIVITY_LEGEND}
+        bands={isCustom ? CUSTOM_ACTIVITY_LEGEND : UNIVERSAL_ACTIVITY_LEGEND}
         active={activityFilter}
         onChange={setActivityFilter}
         locale={locale}

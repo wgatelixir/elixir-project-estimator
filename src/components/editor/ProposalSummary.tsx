@@ -16,9 +16,9 @@ import {
 } from "@/lib/calculations";
 import { formatCurrency, formatHours, formatPercent } from "@/lib/format";
 import {
-  ACTIVITY_LEGEND,
   ACTIVITY_STYLES,
   CUSTOM_ACTIVITY_LEGEND,
+  UNIVERSAL_ACTIVITY_LEGEND,
   classifyActivity,
   classifyComplexity,
   complexityCommentsByBand,
@@ -426,7 +426,7 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
             sessionHours={complexityHoursByBand(ws.sessionComplexity)}
             setupHours={complexityHoursByBand(ws.setupComplexity)}
             comments={complexityCommentsByBand(ws.sessionComplexity)}
-            activityBands={ws.custom ? CUSTOM_ACTIVITY_LEGEND : ACTIVITY_LEGEND}
+            activityBands={ws.custom ? CUSTOM_ACTIVITY_LEGEND : UNIVERSAL_ACTIVITY_LEGEND}
             locale={locale}
           />
         </SectionCard>

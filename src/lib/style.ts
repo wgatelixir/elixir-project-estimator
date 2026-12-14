@@ -260,6 +260,8 @@ export const ACTIVITY_LEGEND: ActivityBand[] = [
 ];
 /** Client-specific workstreams also offer the service activities. */
 export const CUSTOM_ACTIVITY_LEGEND: ActivityBand[] = [...ACTIVITY_LEGEND, "consulting", "development", "support", "project-management"];
+/** Consulting is selectable on any workstream, not just client-specific ones (unlike Development/Support/Project management, which stay custom-only) - so a non-custom workstream's own activity legend/filter needs this one extra band, not the full custom list. */
+export const UNIVERSAL_ACTIVITY_LEGEND: ActivityBand[] = [...ACTIVITY_LEGEND, "consulting"];
 
 interface OpportunityPhaseStyle {
   badge: string;
