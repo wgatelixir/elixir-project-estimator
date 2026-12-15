@@ -101,13 +101,18 @@ export function PlanningGantt({
   rows,
   phaseRanges,
   locale,
+  expandedKeys,
+  onToggleExpanded,
 }: {
   rows: WorkstreamGanttRow[];
   phaseRanges: PhaseGanttRange[];
   locale: Locale;
+  /** Which group/line rows are currently expanded - saved with the estimation (see EstimationState.ganttExpandedKeys) so this chart reopens the way it was left. */
+  expandedKeys: string[];
+  onToggleExpanded: (key: string) => void;
 }) {
   const s = UI_STRINGS.planningPage;
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const expanded = new Set(expandedKeys);
   const [zoom, setZoom] = useState<ZoomLevel>("month");
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -116,12 +121,7 @@ export function PlanningGantt({
   }
 
   function toggle(key: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    onToggleExpanded(key);
   }
 
   const zoomLabels = { day: s.zoomDay, week: s.zoomWeek, month: s.zoomMonth } as const;

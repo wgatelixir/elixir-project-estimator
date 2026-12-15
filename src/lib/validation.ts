@@ -58,6 +58,11 @@ const standardLineItemSchema = z.object({
   phase: phaseSchema,
 });
 
+const workstreamViewStateSchema = z.object({
+  activityFilter: z.string().optional(),
+  showOnlyEnabled: z.boolean().optional(),
+});
+
 const standardWorkstreamSchema = z.object({
   key: z.string(),
   label: localizedStringSchema,
@@ -76,6 +81,7 @@ const standardWorkstreamSchema = z.object({
   items: z.array(standardLineItemSchema),
   sessionComplexity: complexityTableSchema,
   setupComplexity: complexityTableSchema,
+  viewState: workstreamViewStateSchema.optional(),
 });
 
 const thirdPartyLineItemSchema = z.object({
@@ -155,6 +161,8 @@ export const estimationStateSchema = z.object({
   serviceRate: z.number().nonnegative(),
   hubspotLicense: hubspotLicenseSchema,
   planningEnabled: z.boolean().optional(),
+  activeTab: z.string().optional(),
+  ganttExpandedKeys: z.array(z.string()).optional(),
 });
 
 export const estimationMetaSchema = z.object({

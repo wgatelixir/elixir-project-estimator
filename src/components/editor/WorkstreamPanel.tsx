@@ -707,12 +707,25 @@ export function WorkstreamPanel({
   // Drag-to-reorder: the row being dragged, and where it would land (above or below which row).
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
-  const [activityFilter, setActivityFilter] = useState<ActivityBand | "all">("all");
+  // Saved with the workstream (viewState), not just local state, so the
+  // filter/toggle a user left set is still there next time this estimation
+  // is opened - on any computer - rather than always resetting to "all"/off.
+  const storedActivityFilter = workstream.viewState?.activityFilter;
+  const activityFilter: ActivityBand | "all" =
+    storedActivityFilter === "all" || (storedActivityFilter && storedActivityFilter in ACTIVITY_STYLES)
+      ? (storedActivityFilter as ActivityBand | "all")
+      : "all";
+  function setActivityFilter(band: ActivityBand | "all") {
+    onChange({ ...workstream, viewState: { ...workstream.viewState, activityFilter: band } });
+  }
   // Hides a group once nothing left in it is enabled, so unchecking a batch of
   // lines (a client doesn't need this session) shrinks the list instead of
   // leaving a long trail of disabled rows to scroll past - toggle it off again
   // to bring them all back into view and switch any of them on or off.
-  const [showOnlyEnabled, setShowOnlyEnabled] = useState(false);
+  const showOnlyEnabled = workstream.viewState?.showOnlyEnabled ?? false;
+  function setShowOnlyEnabled(value: boolean) {
+    onChange({ ...workstream, viewState: { ...workstream.viewState, showOnlyEnabled: value } });
+  }
   const [restoreId, setRestoreId] = useState("");
   const missingLines = isCustom ? [] : missingTemplateLines(workstream);
 
@@ -993,7 +1006,7 @@ export function WorkstreamPanel({
         active={activityFilter}
         onChange={setActivityFilter}
         onlyEnabled={showOnlyEnabled}
-        onToggleOnlyEnabled={() => setShowOnlyEnabled((v) => !v)}
+        onToggleOnlyEnabled={() => setShowOnlyEnabled(!showOnlyEnabled)}
         hiddenCount={hiddenDisabledCount}
         locale={locale}
       />

@@ -234,6 +234,7 @@ export function PlanningPage({
   data,
   onChangeWorkstream,
   onChangePlanningEnabled,
+  onChangeGanttExpandedKeys,
   opportunityPhase,
   closedWon,
   locale,
@@ -241,6 +242,7 @@ export function PlanningPage({
   data: EstimationState;
   onChangeWorkstream: (key: string, next: StandardWorkstream) => void;
   onChangePlanningEnabled: (enabled: boolean) => void;
+  onChangeGanttExpandedKeys: (next: string[]) => void;
   /** Adding/removing occurrences is locked once the deal is past these points - see `locked` below. */
   opportunityPhase: OpportunityPhase;
   closedWon: boolean;
@@ -768,7 +770,18 @@ export function PlanningPage({
 
       <GroupCard title={t(s.ganttTitle, locale)} description={t(s.ganttIntro, locale)} collapsible id="planning.gantt" tone="rose">
         <div className="p-3">
-          <PlanningGantt rows={ganttRows} phaseRanges={phaseRanges} locale={locale} />
+          <PlanningGantt
+            rows={ganttRows}
+            phaseRanges={phaseRanges}
+            locale={locale}
+            expandedKeys={data.ganttExpandedKeys ?? []}
+            onToggleExpanded={(key) => {
+              const current = data.ganttExpandedKeys ?? [];
+              onChangeGanttExpandedKeys(
+                current.includes(key) ? current.filter((k) => k !== key) : [...current, key]
+              );
+            }}
+          />
         </div>
       </GroupCard>
     </div>

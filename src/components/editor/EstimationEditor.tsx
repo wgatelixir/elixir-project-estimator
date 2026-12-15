@@ -219,7 +219,19 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
         ],
       },
     ];
-  const [activeTab, setActiveTab] = useState(COVER_TAB_ID);
+  const [activeTab, setActiveTabState] = useState(() => data.activeTab ?? COVER_TAB_ID);
+
+  // Saved with the estimation (data.activeTab) so reopening it - on any
+  // computer - returns to the tab it was left on, instead of always
+  // starting on Cover. markDirty() is required here, not optional: the
+  // Save button itself is disabled while nothing is dirty (see TopBar), so
+  // without it a tab switch alone could never actually be saved.
+  function setActiveTab(tabId: string) {
+    if (tabId === activeTab) return;
+    setActiveTabState(tabId);
+    setData((prev) => ({ ...prev, activeTab: tabId }));
+    markDirty();
+  }
 
   function markDirty() {
     setDirty(true);
@@ -347,6 +359,14 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
 
   function setPlanningEnabled(enabled: boolean) {
     setData((prev) => ({ ...prev, planningEnabled: enabled }));
+    markDirty();
+  }
+
+  // Saved with the estimation (data.ganttExpandedKeys), same reasoning as
+  // setActiveTab above - markDirty() is required for the Save button to
+  // become clickable at all, not just a nice-to-have.
+  function setGanttExpandedKeys(next: string[]) {
+    setData((prev) => ({ ...prev, ganttExpandedKeys: next }));
     markDirty();
   }
 
@@ -551,6 +571,7 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
                   data={data}
                   onChangeWorkstream={updateWorkstream}
                   onChangePlanningEnabled={setPlanningEnabled}
+                  onChangeGanttExpandedKeys={setGanttExpandedKeys}
                   opportunityPhase={meta.opportunityPhase}
                   closedWon={meta.closedWon}
                   locale={locale}

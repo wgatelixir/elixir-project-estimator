@@ -177,6 +177,25 @@ export interface CustomWorkstreamSettings {
   retainerMonths: number | null;
 }
 
+/**
+ * This workstream's own view state in the editor - which lines are shown,
+ * not which lines exist. Saved with the estimation (not just this browser's
+ * localStorage) so reopening it - on any computer - looks the way it did
+ * when it was last saved, same as any other field here.
+ */
+export interface WorkstreamViewState {
+  /**
+   * WorkstreamPanel's activity filter - an ActivityBand (see src/lib/style.ts)
+   * or "all". Loosely typed as a plain string since the set of valid bands
+   * can change (e.g. a later activity-type merge); an unrecognized value
+   * just shows no matching lines until the filter is changed, rather than
+   * breaking anything. Missing = "all".
+   */
+  activityFilter?: string;
+  /** WorkstreamPanel's "Only active" toggle - hides fully-disabled lines. Missing = false. */
+  showOnlyEnabled?: boolean;
+}
+
 export interface StandardWorkstream {
   key: string;
   label: LocalizedString;
@@ -206,6 +225,7 @@ export interface StandardWorkstream {
   items: StandardLineItem[];
   sessionComplexity: ComplexityTable;
   setupComplexity: ComplexityTable;
+  viewState?: WorkstreamViewState;
 }
 
 export type ThirdPartyActivityType = "Session" | "Setup";
@@ -319,6 +339,22 @@ export interface EstimationState {
    * - it only hides the tab, same philosophy as src/lib/features.ts.
    */
   planningEnabled?: boolean;
+  /**
+   * The editor's last-open top-level tab (e.g. "cover", "planning",
+   * "proposal_summary") or - when it matches a StandardWorkstream.key -
+   * that workstream's own panel. Saved with the estimation so reopening it
+   * returns to where it was left, rather than always starting on Cover.
+   * Missing = Cover (today's default).
+   */
+  activeTab?: string;
+  /**
+   * The Planning tab's Gantt chart - which group/line rows are currently
+   * expanded (see PlanningGantt's own RenderRow keys), across every
+   * workstream at once, since the chart renders them all in one shared
+   * tree. Missing/empty = everything collapsed to its workstream summary
+   * row (today's default).
+   */
+  ganttExpandedKeys?: string[];
 }
 
 export type EstimationStatus = "DRAFT" | "FINAL";
