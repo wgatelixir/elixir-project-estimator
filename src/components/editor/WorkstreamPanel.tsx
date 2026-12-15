@@ -557,7 +557,7 @@ function LineItemGroup({
             </select>
           </span>
         </label>
-        {isCustom && otherWorkstreams.length > 0 && (
+        {otherWorkstreams.length > 0 && (
           <select
             value=""
             onChange={(e) => {
@@ -577,7 +577,7 @@ function LineItemGroup({
         <button
           onClick={() => removeItem(active.id)}
           className={`rounded p-1 text-slate-300 hover:bg-brand-crimson/5 hover:text-brand-crimson ${
-            isCustom && otherWorkstreams.length > 0 ? "" : "ml-auto"
+            otherWorkstreams.length > 0 ? "" : "ml-auto"
           }`}
           title={t(s.removeLine, locale)}
         >
