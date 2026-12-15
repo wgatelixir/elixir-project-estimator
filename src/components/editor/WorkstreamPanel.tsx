@@ -601,11 +601,19 @@ function ActivityFilterBar({
   bands,
   active,
   onChange,
+  onlyEnabled,
+  onToggleOnlyEnabled,
+  hiddenCount,
   locale,
 }: {
   bands: ActivityBand[];
   active: ActivityBand | "all";
   onChange: (band: ActivityBand | "all") => void;
+  /** Whether unchecked (disabled) groups are currently hidden from the list below. */
+  onlyEnabled: boolean;
+  onToggleOnlyEnabled: () => void;
+  /** How many groups are fully unchecked among those the activity filter above already lets through - 0 hides the toggle, since there's nothing for it to do. */
+  hiddenCount: number;
   locale: Locale;
 }) {
   const s = UI_STRINGS.workstreamPanel;
@@ -646,6 +654,28 @@ function ActivityFilterBar({
           </button>
         );
       })}
+      {(onlyEnabled || hiddenCount > 0) && (
+        <button
+          type="button"
+          onClick={onToggleOnlyEnabled}
+          aria-pressed={onlyEnabled}
+          title={t(s.showOnlyEnabledTitle, locale)}
+          className={`ml-auto flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
+            onlyEnabled
+              ? "border-brand-indigo bg-brand-indigo text-white"
+              : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-100"
+          }`}
+        >
+          {t(s.showOnlyEnabledButton, locale)}
+          {hiddenCount > 0 && (
+            <span
+              className={`rounded-full px-1.5 text-[10px] ${onlyEnabled ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}
+            >
+              {hiddenCount}
+            </span>
+          )}
+        </button>
+      )}
     </div>
   );
 }
@@ -681,6 +711,11 @@ export function WorkstreamPanel({
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
   const [activityFilter, setActivityFilter] = useState<ActivityBand | "all">("all");
+  // Hides a group once nothing left in it is enabled, so unchecking a batch of
+  // lines (a client doesn't need this session) shrinks the list instead of
+  // leaving a long trail of disabled rows to scroll past - toggle it off again
+  // to bring them all back into view and switch any of them on or off.
+  const [showOnlyEnabled, setShowOnlyEnabled] = useState(false);
   const [restoreId, setRestoreId] = useState("");
   const missingLines = isCustom ? [] : missingTemplateLines(workstream);
 
@@ -805,12 +840,19 @@ export function WorkstreamPanel({
     .map((main) => ({ main, childItems: childrenByMain.get(main.id) ?? [] }));
   // A group shows while filtered only if the session or something linked to
   // it is of the filtered activity - LineItemGroup then pins that tab.
-  const visibleGroups =
+  const activityVisibleGroups =
     activityFilter === "all"
       ? lineGroups
       : lineGroups.filter(({ main, childItems }) =>
           [main, ...childItems].some((it) => classifyActivity(it.activity) === activityFilter)
         );
+  // A group only disappears under "only active" once every one of its own
+  // tabs (the session and whatever's linked to it) is unchecked - so a
+  // session that's still on stays visible even while its own prep isn't.
+  const groupIsEnabled = ({ main, childItems }: { main: StandardLineItem; childItems: StandardLineItem[] }) =>
+    [main, ...childItems].some((it) => it.enabled);
+  const hiddenDisabledCount = activityVisibleGroups.filter((g) => !groupIsEnabled(g)).length;
+  const visibleGroups = showOnlyEnabled ? activityVisibleGroups.filter(groupIsEnabled) : activityVisibleGroups;
 
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -953,6 +995,9 @@ export function WorkstreamPanel({
         bands={isCustom ? CUSTOM_ACTIVITY_LEGEND : UNIVERSAL_ACTIVITY_LEGEND}
         active={activityFilter}
         onChange={setActivityFilter}
+        onlyEnabled={showOnlyEnabled}
+        onToggleOnlyEnabled={() => setShowOnlyEnabled((v) => !v)}
+        hiddenCount={hiddenDisabledCount}
         locale={locale}
       />
       <p className="border-b border-slate-100 bg-slate-50/60 px-3 py-2 text-[11px] leading-snug text-slate-400">

@@ -311,6 +311,11 @@ export const UI_STRINGS = {
     filterAll: { en: "All", nl: "Alles" },
     filterActivityLabel: { en: "Filter by activity:", nl: "Filteren op activiteit:" },
     filterActivityTitle: { en: "Filter by activity", nl: "Filteren op activiteit" },
+    showOnlyEnabledButton: { en: "Only active", nl: "Alleen actieve" },
+    showOnlyEnabledTitle: {
+      en: "Hide lines you've unchecked, so you don't have to scroll past them - switch it off again to bring them all back and check any of them back on or off.",
+      nl: "Verberg uitgevinkte regels, zodat je er niet langs hoeft te scrollen - zet uit om ze allemaal terug te halen en weer aan of uit te vinken.",
+    },
     removeLine: { en: "Remove line", nl: "Regel verwijderen" },
     moveToWorkstreamLabel: { en: "Move to...", nl: "Verplaatsen naar..." },
     moveToWorkstreamTitle: {
