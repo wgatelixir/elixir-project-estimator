@@ -18,24 +18,21 @@ export interface ComplexityTableEntry {
 export type ComplexityTable = Record<string, ComplexityTableEntry>;
 
 // "Desk work" only exists on estimations created from the V2 template; V3 uses
-// "Session Prep" for session preparation and "Risk Buffer" for contingency lines.
+// "Preparation" for session preparation and "Risk Buffer" for contingency lines.
 export type LineActivityType =
   | "Session"
-  | "Session Prep"
-  /** Follow-up/write-up work after a session (homework, elaborating notes into findings) - the mirror of Session Prep. Shown to users as "Session Wrap-up". */
-  | "Recap"
+  /** Prep/write-up work before a Session or Interview (merged from "Session Prep" and "Interview Setup" - same activity, generic wording so it doesn't need to match the booking's own name). */
+  | "Preparation"
+  /** Follow-up/write-up work after a Session or Interview (merged from "Recap" and "Interview Recap" - the mirror of Preparation). */
+  | "Wrap-up"
   /**
-   * Mechanically identical to "Session" (can have Session Prep/Wrap-up/Setup
+   * Mechanically identical to "Session" (can have Preparation/Wrap-up/Setup
    * linked to it, same occurrences/complexity/range propagation) - a separate
    * wording for a booking that's specifically an interview, so its badge
    * doesn't read "Session" next to a topic that already says "Interview".
    */
   | "Interview"
   | "Setup"
-  /** Mechanically identical to "Setup" - the write-up wording for an Interview, same reasoning as "Interview" above. */
-  | "Interview Setup"
-  /** Mechanically identical to "Recap" - processing/elaborating an interview's own findings, distinct from Interview Setup. Shown to users as "Interview Wrap-up". */
-  | "Interview Recap"
   | "Risk Buffer"
   | "Desk work"
   // Service activities, offered in client-specific workstreams.

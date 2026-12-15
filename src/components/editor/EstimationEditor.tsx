@@ -19,6 +19,7 @@ import { formatCurrency, formatHours } from "@/lib/format";
 import { createDefaultHubSpotLicenseState } from "@/lib/hubspotPricing";
 import { DEFAULT_SERVICE_RATE } from "@/lib/templates";
 import { migrateLegacyLocaleFields } from "@/lib/migrateLegacyLocale";
+import { migrateActivityTypes } from "@/lib/migrateActivityTypes";
 import { isLegacyTemplate, upgradeToCurrentTemplate } from "@/lib/upgradeTemplate";
 import { backfillTemplateLinks } from "@/lib/lineLinks";
 import { refreshTemplateComments } from "@/lib/templateComments";
@@ -68,13 +69,14 @@ const PROPOSAL_TAB_ID = "proposal_summary";
 
 // Migrates topic/label/comment fields saved before bilingual support
 // existed (see migrateLegacyLocale.ts for why that needs a real template
-// lookup, not just string-duplication), and backfills `hubspotLicense` /
+// lookup, not just string-duplication), rewrites pre-merge activity
+// literals (see migrateActivityTypes.ts), and backfills `hubspotLicense` /
 // `locale` for estimations saved before those fields existed - rather than
 // requiring another DB migration for fields that default to "not included"
 // / "English" anyway.
 function normalizeEstimationState(data: EstimationState): EstimationState {
   return {
-    ...refreshTemplateComments(backfillTemplateLinks(migrateLegacyLocaleFields(data))),
+    ...refreshTemplateComments(backfillTemplateLinks(migrateLegacyLocaleFields(migrateActivityTypes(data)))),
     hubspotLicense: data.hubspotLicense ?? createDefaultHubSpotLicenseState(),
     locale: data.locale ?? "en",
     serviceRate: data.serviceRate ?? DEFAULT_SERVICE_RATE,

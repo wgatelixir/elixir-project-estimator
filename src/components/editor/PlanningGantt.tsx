@@ -87,7 +87,7 @@ interface RenderRow {
  * week and - zoomed in - day ticks, plus a dashed line per delivery phase
  * boundary). Expanding a row (the chevron) breaks its bar down into one row
  * per activity underneath it (see WorkstreamGanttRow.lines) - a
- * session-like line together with its own linked Session Prep/Setup/Recap
+ * session-like line together with its own linked Preparation/Setup/Wrap-up
  * shows as several blocks on that one row, each colored by its own activity
  * type, rather than each getting a separate row. When that line itself
  * recurs (e.g. 3 Sales Interviews), its occurrence rows are further

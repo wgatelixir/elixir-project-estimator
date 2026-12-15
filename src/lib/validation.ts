@@ -19,18 +19,23 @@ const standardLineItemSchema = z.object({
   id: z.string(),
   activity: z.enum([
     "Session",
-    "Session Prep",
-    "Recap",
+    "Preparation",
+    "Wrap-up",
     "Interview",
     "Setup",
-    "Interview Setup",
-    "Interview Recap",
     "Risk Buffer",
     "Desk work",
     "Consulting",
     "Development",
     "Support",
     "Project Management",
+    // Legacy literals kept accepted (never produced after normalization) so a
+    // stale pre-deploy tab's PUT isn't rejected across a deploy. See
+    // migrateActivityTypes.ts for the client-side rewrite to the above.
+    "Session Prep",
+    "Recap",
+    "Interview Setup",
+    "Interview Recap",
   ]),
   hourlyRate: z.number().nonnegative().nullable().optional(),
   topic: localizedStringSchema,

@@ -87,7 +87,7 @@ const SESSIONS_OVERVIEW_COLS = ["28%", "16%", "20%", "16%", "20%"];
 
 /**
  * A dedicated "only the sessions" page: per workstream, Session hours/price
- * (always including Session Prep) against Setup hours/price - see
+ * (always including Preparation and Wrap-up) against Setup hours/price - see
  * workstreamSessionSetupSplit for the fold-in rules. A workstream with
  * nothing in either block (e.g. a custom workstream priced entirely as
  * Consulting/Development/Support) is left out rather than shown as a row of

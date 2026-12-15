@@ -113,12 +113,10 @@ export const COMPLEXITY_DESCRIPTIONS: Record<
 
 export type ActivityBand =
   | "session"
-  | "session-prep"
-  | "recap"
+  | "preparation"
+  | "wrapup"
   | "interview"
   | "setup"
-  | "interview-setup"
-  | "interview-recap"
   | "risk-buffer"
   | "desk-work"
   | "consulting"
@@ -129,12 +127,13 @@ export type ActivityBand =
 export function classifyActivity(activity: string): ActivityBand {
   const a = activity.toLowerCase();
   if (a === "session") return "session";
-  if (a === "session prep") return "session-prep";
-  if (a === "recap") return "recap";
+  // "session prep" and "interview setup" are the pre-merge legacy literals,
+  // still classified here as a defensive second layer in case un-normalized
+  // data ever reaches this function - see migrateActivityTypes.ts.
+  if (a === "preparation" || a === "session prep" || a === "interview setup") return "preparation";
+  if (a === "wrap-up" || a === "recap" || a === "interview recap") return "wrapup";
   if (a === "interview") return "interview";
   if (a === "setup") return "setup";
-  if (a === "interview setup") return "interview-setup";
-  if (a === "interview recap") return "interview-recap";
   if (a === "risk buffer") return "risk-buffer";
   if (a === "consulting") return "consulting";
   if (a === "development") return "development";
@@ -161,23 +160,27 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
   // Blue, not sky - sky is Complexity's "Low" color (see COMPLEXITY_STYLES
   // below). Activity type and complexity level are two unrelated axes on the
   // same card; sharing a hue between them made "what kind of line is this"
-  // and "how complex is it" look like the same signal at a glance.
-  "session-prep": {
+  // and "how complex is it" look like the same signal at a glance. Generic
+  // across Session and Interview - formerly separate "Session Prep"/
+  // "Interview Setup" bands.
+  preparation: {
     badge: "bg-blue-100 text-blue-700",
     dot: "bg-blue-400",
     rowBg: "bg-blue-100/80",
-    label: { en: "Session Prep", nl: "Voorbereiding" },
+    label: { en: "Preparation", nl: "Voorbereiding" },
   },
-  // Cyan, the mirror of Session Prep's blue - follow-up work after the
-  // session (write-up, elaborating notes into findings) rather than before it.
-  recap: {
+  // Cyan, the mirror of Preparation's blue - follow-up work after the
+  // session/interview (write-up, elaborating notes into findings) rather
+  // than before it. Generic across Session and Interview - formerly
+  // separate "Recap"/"Interview Recap" bands.
+  wrapup: {
     badge: "bg-cyan-100 text-cyan-700",
     dot: "bg-cyan-400",
     rowBg: "bg-cyan-100/80",
-    label: { en: "Session Wrap-up", nl: "Afronding" },
+    label: { en: "Wrap-up", nl: "Afronding" },
   },
   // Purple, a sibling of Session's indigo - mechanically the same thing (a
-  // bookable parent line that Session Prep/Wrap-up/Setup can link to), just
+  // bookable parent line that Preparation/Wrap-up/Setup can link to), just
   // worded "Interview" so the badge doesn't read "Session" next to a topic
   // that already says "Interview".
   interview: {
@@ -191,21 +194,6 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
     dot: "bg-slate-500",
     rowBg: "bg-slate-200/80",
     label: { en: "Setup", nl: "Setup" },
-  },
-  // Rose, a sibling of Setup's slate - the "Interview" wording for Setup, same reasoning as above.
-  "interview-setup": {
-    badge: "bg-rose-100 text-rose-700",
-    dot: "bg-rose-400",
-    rowBg: "bg-rose-100/80",
-    label: { en: "Interview Setup", nl: "Interview setup" },
-  },
-  // Pink, a sibling of Recap's cyan - the "Interview" wording for the
-  // wrap-up/processing work, same reasoning as "Interview" and "Interview Setup" above.
-  "interview-recap": {
-    badge: "bg-pink-100 text-pink-700",
-    dot: "bg-pink-400",
-    rowBg: "bg-pink-100/80",
-    label: { en: "Interview Wrap-up", nl: "Interview afronding" },
   },
   // Orange, not amber - amber is Complexity's "Medium" color, same reasoning.
   "risk-buffer": {
@@ -250,12 +238,10 @@ export const ACTIVITY_STYLES: Record<ActivityBand, ActivityStyle> = {
 // badge on those rows is self-explanatory.
 export const ACTIVITY_LEGEND: ActivityBand[] = [
   "session",
-  "session-prep",
-  "recap",
+  "preparation",
+  "wrapup",
   "interview",
   "setup",
-  "interview-setup",
-  "interview-recap",
   "risk-buffer",
 ];
 /** Client-specific workstreams also offer the service activities. */

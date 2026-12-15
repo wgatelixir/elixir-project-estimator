@@ -89,7 +89,7 @@ function LineLink({
   }
   // Any other activity type (Setup, Risk Buffer, a custom workstream's
   // service activities, ...) can also optionally link to a session (or
-  // Interview) - not just Session Prep, so a Setup line that didn't come
+  // Interview) - not just Preparation, so a Setup line that didn't come
   // pre-linked from the template (e.g. most of Data Migration's) can still
   // be grouped with its session.
   const sessions = workstream.items.filter((it) => isSessionLikeParent(it.activity));
@@ -311,12 +311,10 @@ function LineItemGroup({
               className={`rounded border-0 px-1.5 py-0.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-brand-indigo ${activityStyle.badge}`}
             >
               <option value="Session">{t(s.activitySession, locale)}</option>
-              <option value="Session Prep">{t(s.activitySessionPrep, locale)}</option>
-              <option value="Recap">{t(s.activityRecap, locale)}</option>
+              <option value="Preparation">{t(s.activityPreparation, locale)}</option>
+              <option value="Wrap-up">{t(s.activityWrapUp, locale)}</option>
               <option value="Interview">{t(s.activityInterview, locale)}</option>
               <option value="Setup">{t(s.activitySetup, locale)}</option>
-              <option value="Interview Setup">{t(s.activityInterviewSetup, locale)}</option>
-              <option value="Interview Recap">{t(s.activityInterviewRecap, locale)}</option>
               <option value="Risk Buffer">{t(s.activityRiskBuffer, locale)}</option>
               <option value="Consulting">{t(s.activityConsulting, locale)}</option>
               {isCustom && (
@@ -492,10 +490,9 @@ function LineItemGroup({
           />
         </label>
         {(active.activity === "Session" ||
-          active.activity === "Session Prep" ||
-          active.activity === "Recap" ||
-          active.activity === "Interview" ||
-          active.activity === "Interview Recap") && (
+          active.activity === "Preparation" ||
+          active.activity === "Wrap-up" ||
+          active.activity === "Interview") && (
           <label className="flex items-center gap-1.5" title={t(s.occurrencesTitle, locale)}>
             {t(s.columnOccurrences, locale)}
             <input
@@ -755,9 +752,9 @@ export function WorkstreamPanel({
   function addItem() {
     if (!newTopic.trim()) return;
     const topicText = newTopic.trim();
-    // A new prep/recap line links itself to the session (or interview) with the same topic, if there is one.
+    // A new prep/wrap-up line links itself to the session (or interview) with the same topic, if there is one.
     const sameTopicSession =
-      newActivity === "Session Prep" || newActivity === "Recap" || newActivity === "Interview Recap"
+      newActivity === "Preparation" || newActivity === "Wrap-up"
         ? workstream.items.find(
             (it) => isSessionLikeParent(it.activity) && it.topic[locale].trim().toLowerCase() === topicText.toLowerCase()
           )
@@ -781,7 +778,7 @@ export function WorkstreamPanel({
       ...(sameTopicSession ? { occurrences: sameTopicSession.occurrences } : {}),
     };
     // Land the new line at the end of its own activity group (e.g. after the last
-    // Session Prep line) rather than at the bottom of the table.
+    // Preparation line) rather than at the bottom of the table.
     const items = [...workstream.items];
     const lastOfGroup = items.map((it) => it.activity).lastIndexOf(newActivity);
     items.splice(lastOfGroup >= 0 ? lastOfGroup + 1 : items.length, 0, item);
@@ -1111,12 +1108,10 @@ export function WorkstreamPanel({
           className="rounded border border-slate-300 px-2 py-1.5 text-sm"
         >
           <option value="Session">{t(s.activitySession, locale)}</option>
-          <option value="Session Prep">{t(s.activitySessionPrep, locale)}</option>
-          <option value="Recap">{t(s.activityRecap, locale)}</option>
+          <option value="Preparation">{t(s.activityPreparation, locale)}</option>
+          <option value="Wrap-up">{t(s.activityWrapUp, locale)}</option>
           <option value="Interview">{t(s.activityInterview, locale)}</option>
           <option value="Setup">{t(s.activitySetup, locale)}</option>
-          <option value="Interview Setup">{t(s.activityInterviewSetup, locale)}</option>
-          <option value="Interview Recap">{t(s.activityInterviewRecap, locale)}</option>
           <option value="Risk Buffer">{t(s.activityRiskBuffer, locale)}</option>
           <option value="Consulting">{t(s.activityConsulting, locale)}</option>
           {isCustom && (

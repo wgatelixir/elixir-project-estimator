@@ -152,6 +152,46 @@ etc.). No other workstream is named as an exception; a workstream with
 nothing in either block (fully custom Consulting/Development/Support
 pricing) is left off the page rather than shown as a row of dashes.
 
+### Activity type merge: Preparation / Wrap-up (2026-12-15)
+
+The four booking-specific prep/wrap-up activity types are merged into two
+generic ones: **"Session Prep"** and **"Interview Setup"** (the write-up
+before a Session/Interview) both become **"Preparation"**; **"Recap"** and
+**"Interview Recap"** (the write-up after) both become **"Wrap-up"**. "Session"
+and "Interview" themselves are unchanged - only the prep/wrap-up pair no
+longer needs separate wording per booking type. Earlier sections of this
+document (the "Session Prep vs. Setup" and "Sessions overview page" sections
+above, and the worked "Interview" example) still say "Session Prep",
+"Recap", "Interview Setup" or "Interview Recap" where they describe
+decisions made under those names - that history isn't rewritten, only the
+app's own field/type/UI names going forward.
+
+Saved estimations with the old literals are rewritten on load (never
+written back) by `normalizeEstimationState` in `EstimationEditor.tsx` via
+`migrateActivityTypes` (`src/lib/migrateActivityTypes.ts`); the Zod
+`activity` enum (`src/lib/validation.ts`) still accepts the old literals too,
+as a safety net for a stale pre-deploy browser tab, but the app never
+produces them after this change.
+
+This merge also fixed a latent inconsistency in `workstreamSessionSetupSplit`
+(the Sessions overview page's split): "Interview Setup" was being bucketed
+with generic "Setup" (the workstream's own build/config work) while its
+mirror "Session Prep" was bucketed with "Session" - even though both are
+structurally the same thing, a prep/write-up line for their own booking (see
+Business Assessment's `Interview Setup`/`Interview Recap` lines, 1h/2h each,
+linked to their interview). The general rule stated above ("Session always
+includes Session Prep - a prep/write-up line answers the same question as
+its session") already covered this case in spirit; now that both are the
+same literal, `workstreamSessionSetupSplit` buckets all "Preparation" lines
+with Session uniformly. For an already-saved Business Assessment estimation
+using the old "Interview Setup" lines, this moves those hours from the
+Setup column to the Session column on the Sessions overview page - a real,
+intentional change to that one client-facing report, not a cosmetic rename.
+The same "Interview Setup" was missing from two other places that already
+treated "Session Prep" correctly (the Occurrences field's visibility, and
+auto-linking a newly added prep/wrap-up line to its same-named session) -
+both are fixed the same way, by the merge.
+
 ### Workstream label: "Business Assessment" → "Assessment & Scoping" (2026-11-06)
 
 The `business_assessment` workstream's label changed from "Business

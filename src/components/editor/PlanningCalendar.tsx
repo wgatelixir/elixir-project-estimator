@@ -108,7 +108,7 @@ export function PlanningCalendar({
   const presentBands = new Set(occurrences.filter((o) => o.date).map((o) => classifyActivity(o.activity)));
   const availableBands = CUSTOM_ACTIVITY_LEGEND.filter((band) => presentBands.has(band));
 
-  // A Setup/Interview Setup occurrence with an end date set (see
+  // A Setup/Preparation occurrence with an end date set (see
   // occurrenceSpan) shows up on every day of its range, not just its start
   // date - a "Monday through Friday" setup block reads as a block spanning
   // those days, not a single chip on the Monday. A safety cap keeps a

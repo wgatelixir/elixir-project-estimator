@@ -136,8 +136,8 @@ export function setOccurrenceEndDate(ws: StandardWorkstream, lineId: string, ind
 }
 
 /**
- * Which of the parent line's occurrences this occurrence (a Session Prep/
- * Setup/Recap) is linked to - an explicit override, or else this
+ * Which of the parent line's occurrences this occurrence (a Preparation/
+ * Setup/Wrap-up line) is linked to - an explicit override, or else this
  * occurrence's own index (pairing by matching position, the common case -
  * see occurrenceParentLinks on StandardLineItem). Meaningless unless the
  * item itself has `linkedTo` set.
@@ -146,7 +146,7 @@ export function occurrenceParentLink(item: Pick<StandardLineItem, "occurrencePar
   return item.occurrenceParentLinks?.[index] ?? index;
 }
 
-/** Sets which of the parent's occurrences one occurrence of a linked line (Session Prep/Setup/Recap) belongs to. */
+/** Sets which of the parent's occurrences one occurrence of a linked line (Preparation/Setup/Wrap-up) belongs to. */
 export function setOccurrenceParentLink(ws: StandardWorkstream, lineId: string, index: number, parentIndex: number): StandardWorkstream {
   return {
     ...ws,
@@ -375,7 +375,7 @@ export interface GanttBlock {
 /**
  * One row in a workstream's expanded Gantt view - either a single activity
  * on its own, or one occurrence of a session-like line together with
- * whichever occurrences of its linked lines (Session Prep, Setup or Recap/
+ * whichever occurrences of its linked lines (Preparation, Setup or
  * Wrap-up - see `linkedTo` and occurrenceParentLink on StandardLineItem)
  * belong to that same occurrence, shown as separate blocks one after
  * another on the same row. A session repeated 3 times - each with its own
@@ -417,15 +417,15 @@ export type WorkstreamChildRow = LineGanttRow | LineGroupGanttRow;
 
 /**
  * Where a block belongs within its row, regardless of its actual dates -
- * Session Prep/Interview Setup always read first (the prep work), Recap/
- * Interview Recap always read last (the wrap-up), and everything else
- * (the session/interview itself, a Setup line used as a write-up, Risk
- * Buffer, Consulting, etc.) sits in between, in whichever order its own
- * dates put it - those have no fixed position relative to each other.
+ * Preparation always reads first (the prep work), Wrap-up always reads
+ * last, and everything else (the session/interview itself, a Setup line
+ * used as a write-up, Risk Buffer, Consulting, etc.) sits in between, in
+ * whichever order its own dates put it - those have no fixed position
+ * relative to each other.
  */
 function blockOrderPriority(activity: LineActivityType): -1 | 0 | 1 {
-  if (activity === "Session Prep" || activity === "Interview Setup") return -1;
-  if (activity === "Recap" || activity === "Interview Recap") return 1;
+  if (activity === "Preparation") return -1;
+  if (activity === "Wrap-up") return 1;
   return 0;
 }
 

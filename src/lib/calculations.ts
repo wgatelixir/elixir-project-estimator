@@ -136,14 +136,13 @@ export interface SessionSetupSplit {
  * Splits a standard workstream's lines into the two client-facing blocks for
  * the Proposal Summary's Sessions overview page: Session (an "Interview" counts
  * the same as a "Session" here - they're mechanically identical, just worded
- * differently; always also includes Session Prep and the wrap-up (Recap) - a
- * prep/write-up line answers the same question as its session, not a separate
- * one) and Setup ("Interview Setup" counts the same as "Setup" - the
- * workstream's own build/config work, kept separate). Technical Assessment is
- * the one named exception:
+ * differently; always also includes Preparation and Wrap-up - a prep/write-up
+ * line answers the same question as its session, not a separate one) and
+ * Setup (the workstream's own build/config work, kept separate). Technical
+ * Assessment is the one named exception:
  * none of its "Setup"-activity lines are independent build work - they're
  * either a session's own write-up or the closing Functional Requirements
- * Document - so its Setup is folded into Session too, same as Session Prep.
+ * Document - so its Setup is folded into Session too, same as Preparation.
  * Risk Buffer, Consulting, Development, Support and Project Management
  * lines are left out entirely - this view is only the sessions. Returns
  * per-month figures, same convention as workstreamRangeTotals; multiply by
@@ -159,11 +158,10 @@ export function workstreamSessionSetupSplit(ws: StandardWorkstream): SessionSetu
     if (!item.enabled) continue;
     const isSessionLike =
       item.activity === "Session" ||
-      item.activity === "Session Prep" ||
-      item.activity === "Recap" ||
-      item.activity === "Interview" ||
-      item.activity === "Interview Recap";
-    const isSetup = item.activity === "Setup" || item.activity === "Interview Setup";
+      item.activity === "Preparation" ||
+      item.activity === "Wrap-up" ||
+      item.activity === "Interview";
+    const isSetup = item.activity === "Setup";
     if (!isSessionLike && !isSetup) continue;
     const hours = lineItemFinalEffort(item, ws);
     const price = lineItemPrice(item, ws);

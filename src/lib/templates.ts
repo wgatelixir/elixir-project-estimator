@@ -91,7 +91,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-7-strategy-interview",
-        activity: "Interview Setup",
+        activity: "Preparation",
         topic: { en: "Strategy Interview", nl: "Strategie-interview" },
         duration: null,
         standardEffort: 1.0,
@@ -103,7 +103,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-8-marketing-interview",
-        activity: "Interview Setup",
+        activity: "Preparation",
         topic: { en: "Marketing Interview", nl: "Marketing-interview" },
         duration: null,
         standardEffort: 1.0,
@@ -115,7 +115,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-9-sales-interview",
-        activity: "Interview Setup",
+        activity: "Preparation",
         topic: { en: "Sales Interview", nl: "Sales-interview" },
         duration: null,
         standardEffort: 1.0,
@@ -127,7 +127,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-10-service-interview",
-        activity: "Interview Setup",
+        activity: "Preparation",
         topic: { en: "Service Interview", nl: "Service-interview" },
         duration: null,
         standardEffort: 1.0,
@@ -139,7 +139,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-11-datait-interview-reverse-demo",
-        activity: "Interview Setup",
+        activity: "Preparation",
         topic: { en: "Data/IT Interview - Reverse demo", nl: "Data/IT-interview - Reverse demo" },
         duration: null,
         standardEffort: 1.0,
@@ -151,7 +151,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-13-strategy-interview-recap",
-        activity: "Interview Recap",
+        activity: "Wrap-up",
         topic: { en: "Strategy Interview", nl: "Strategie-interview" },
         duration: null,
         standardEffort: 2.0,
@@ -163,7 +163,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-14-marketing-interview-recap",
-        activity: "Interview Recap",
+        activity: "Wrap-up",
         topic: { en: "Marketing Interview", nl: "Marketing-interview" },
         duration: null,
         standardEffort: 2.0,
@@ -175,7 +175,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-15-sales-interview-recap",
-        activity: "Interview Recap",
+        activity: "Wrap-up",
         topic: { en: "Sales Interview", nl: "Sales-interview" },
         duration: null,
         standardEffort: 2.0,
@@ -187,7 +187,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-16-service-interview-recap",
-        activity: "Interview Recap",
+        activity: "Wrap-up",
         topic: { en: "Service Interview", nl: "Service-interview" },
         duration: null,
         standardEffort: 2.0,
@@ -199,7 +199,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "business_assessment-17-datait-interview-reverse-demo-recap",
-        activity: "Interview Recap",
+        activity: "Wrap-up",
         topic: { en: "Data/IT Interview - Reverse demo", nl: "Data/IT-interview - Reverse demo" },
         duration: null,
         standardEffort: 2.0,
@@ -321,7 +321,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "technical_assessment-8-best-practice-integration-flow",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Best-practice integration flow", nl: "Best-practice integratieflow" },
         duration: null,
         standardEffort: 1.0,
@@ -333,7 +333,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "technical_assessment-9-adapted-integration-flow",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Adapted integration flow", nl: "Aangepaste integratieflow" },
         duration: null,
         standardEffort: 2.0,
@@ -454,7 +454,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "data_migration-7-best-practices-customer-input",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Best Practices & Customer Input", nl: "Best practices & klantinput" },
         duration: null,
         standardEffort: 1.0,
@@ -695,7 +695,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "sales_implementation-11-sales-kick-off-workshop",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Sales Kick-off Workshop", nl: "Sales kick-off workshop" },
         duration: null,
         standardEffort: 2.0,
@@ -707,7 +707,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "sales_implementation-12-sales-workshop-1",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Lead Management Workshop", nl: "Lead management workshop" },
         duration: null,
         standardEffort: 3.0,
@@ -719,7 +719,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "sales_implementation-13-sales-workshop-2",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Deal Management Workshop", nl: "Dealbeheer workshop" },
         duration: null,
         standardEffort: 3.0,
@@ -731,7 +731,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "sales_implementation-14-sales-workshop-3",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Account & Activity Management Workshop", nl: "Account- en activiteitenbeheer workshop" },
         duration: null,
         standardEffort: 3.0,
@@ -743,7 +743,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "sales_implementation-15-sales-workshop-4",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Permissions, Dashboards & Reporting Workshop", nl: "Permissies, dashboards & rapportages workshop" },
         duration: null,
         standardEffort: 3.0,
@@ -755,7 +755,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "sales_implementation-16-key-user-training",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Key User Training", nl: "Key-usertraining" },
         duration: null,
         standardEffort: 4.0,
@@ -767,7 +767,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "sales_implementation-17-admin-user-training",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Admin User Training", nl: "Admin-gebruikerstraining" },
         duration: null,
         standardEffort: 4.0,
@@ -997,7 +997,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "service_implementation-11-service-kick-off-workshop",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Service Kick-off Workshop", nl: "Service kick-off workshop" },
         duration: null,
         standardEffort: 2.0,
@@ -1009,7 +1009,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "service_implementation-12-service-workshop-1",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Service Workshop 1", nl: "Service workshop 1" },
         duration: null,
         standardEffort: 3.0,
@@ -1021,7 +1021,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "service_implementation-13-service-workshop-2",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Service Workshop 2", nl: "Service workshop 2" },
         duration: null,
         standardEffort: 3.0,
@@ -1033,7 +1033,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "service_implementation-14-service-workshop-3",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Service Workshop 3", nl: "Service workshop 3" },
         duration: null,
         standardEffort: 3.0,
@@ -1045,7 +1045,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "service_implementation-15-service-workshop-4",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Service Workshop 4", nl: "Service workshop 4" },
         duration: null,
         standardEffort: 3.0,
@@ -1057,7 +1057,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "service_implementation-16-key-user-training",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Key User Training", nl: "Key-usertraining" },
         duration: null,
         standardEffort: 4.0,
@@ -1069,7 +1069,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "service_implementation-17-admin-user-training",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Admin User Training", nl: "Admin-gebruikerstraining" },
         duration: null,
         standardEffort: 4.0,
@@ -1310,7 +1310,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-11-marketing-kick-off-workshop",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Marketing Kick-off Workshop", nl: "Marketing kick-off workshop" },
         duration: null,
         standardEffort: 2.0,
@@ -1322,7 +1322,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-12-marketing-workshop-1",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Campaign Flow & Buyer's Journey Workshop", nl: "Campagneflow & buyer journey workshop" },
         duration: null,
         standardEffort: 3.0,
@@ -1334,7 +1334,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-13-marketing-workshop-2",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "GDPR & Marketing Contacts Workshop", nl: "AVG & marketingcontacten workshop" },
         duration: null,
         standardEffort: 3.0,
@@ -1346,7 +1346,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-14-marketing-workshop-3",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Lead Qualification & Scoring Workshop", nl: "Leadkwalificatie & scoring workshop" },
         duration: null,
         standardEffort: 3.0,
@@ -1358,7 +1358,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-15-marketing-workshop-4",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Lead Scoring & Campaign Flow Workshop", nl: "Leadscoring & campagneflow workshop" },
         duration: null,
         standardEffort: 3.0,
@@ -1370,7 +1370,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-16-marketing-workshop-5",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Technical Setup & Asset Training I", nl: "Technische set-up & training campagnemateriaal I" },
         duration: null,
         standardEffort: 3.0,
@@ -1382,7 +1382,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-17-marketing-workshop-6",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Technical Setup & Asset Training II", nl: "Technische set-up & training campagnemateriaal II" },
         duration: null,
         standardEffort: 3.0,
@@ -1394,7 +1394,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-18-marketing-workshop-7",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Permissions, Dashboards & Reporting Workshop", nl: "Permissies, dashboards & rapportages workshop" },
         duration: null,
         standardEffort: 3.0,
@@ -1406,7 +1406,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-19-key-user-training",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Key User Training", nl: "Key-usertraining" },
         duration: null,
         standardEffort: 4.0,
@@ -1417,7 +1417,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
       },
       {
         id: "marketing_implementation-20-admin-user-training",
-        activity: "Session Prep",
+        activity: "Preparation",
         topic: { en: "Admin User Training", nl: "Admin-gebruikerstraining" },
         duration: null,
         standardEffort: 4.0,
