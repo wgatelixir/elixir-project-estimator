@@ -211,6 +211,7 @@ export const UI_STRINGS = {
     addCustomWorkstream: { en: "Add workstream", nl: "Workstream toevoegen" },
     removeWorkstream: { en: "Remove workstream", nl: "Workstream verwijderen" },
     editWorkstream: { en: "Edit name, type and billing", nl: "Naam, type en facturatie aanpassen" },
+    renameWorkstream: { en: "Rename", nl: "Naam wijzigen" },
     removeWorkstreamConfirm: { en: "Remove the workstream", nl: "Workstream verwijderen:" },
     retainerBadge: { en: "retainer", nl: "retainer" },
     monthsShort: { en: "mo.", nl: "mnd" },

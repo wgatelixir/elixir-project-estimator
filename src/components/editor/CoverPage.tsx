@@ -357,7 +357,7 @@ export function CustomWorkstreamRow({
             {t(w.workstreamName, locale)}
             <input
               value={workstream.label[locale]}
-              onChange={(e) => onChange({ ...workstream, label: { en: e.target.value, nl: e.target.value } })}
+              onChange={(e) => onChange({ ...workstream, label: { ...workstream.label, [locale]: e.target.value } })}
               className={`${field} min-w-0 flex-1`}
             />
           </label>
@@ -401,6 +401,66 @@ export function CustomWorkstreamRow({
           <button onClick={onRemove} className="ml-auto text-sm font-medium text-brand-crimson hover:underline">
             {t(s.removeWorkstream, locale)}
           </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A Foundation/HubSpot-hub workstream's row, plus a rename field behind the
+ * pencil button. Unlike a client-specific workstream there's no type or
+ * billing to edit here, and nothing to remove - a standard workstream can
+ * only be switched off via its own checkbox - so the expanded panel is just
+ * the name. Only the active locale's own text is changed (same pattern as
+ * any other bilingual field, e.g. a line's topic in WorkstreamPanel) so
+ * renaming in one language never overwrites the other's translation.
+ */
+function StandardWorkstreamRow({
+  workstream,
+  hours,
+  price,
+  locale,
+  onChange,
+}: {
+  workstream: StandardWorkstream;
+  hours: number;
+  price: number;
+  locale: Locale;
+  onChange: (next: StandardWorkstream) => void;
+}) {
+  const s = UI_STRINGS.coverPage;
+  const w = UI_STRINGS.workstreamPanel;
+  const [editing, setEditing] = useState(false);
+  return (
+    <div>
+      <WorkstreamRow
+        workstream={workstream}
+        hours={hours}
+        price={price}
+        locale={locale}
+        onChange={onChange}
+        actions={
+          <button
+            onClick={() => setEditing((v) => !v)}
+            aria-expanded={editing}
+            title={t(s.renameWorkstream, locale)}
+            className={`flex-shrink-0 rounded p-1 ${editing ? "bg-brand-indigo text-white" : "text-slate-400 hover:bg-brand-indigo/5 hover:text-brand-indigo"}`}
+          >
+            <Pencil {...iconProps} size={14} />
+          </button>
+        }
+      />
+      {editing && (
+        <div className="mx-3 mb-2.5 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-sm text-slate-600">
+          <label className="flex min-w-[260px] flex-1 items-center gap-2 whitespace-nowrap">
+            {t(w.workstreamName, locale)}
+            <input
+              value={workstream.label[locale]}
+              onChange={(e) => onChange({ ...workstream, label: { ...workstream.label, [locale]: e.target.value } })}
+              className="min-w-0 flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand-indigo focus:outline-none"
+            />
+          </label>
         </div>
       )}
     </div>
@@ -499,7 +559,7 @@ export function CoverPage({
         <ColumnHeader locale={locale} />
         <div className="divide-y divide-slate-100 p-1.5 pt-0">
           {foundation.map((ws) => (
-            <WorkstreamRow
+            <StandardWorkstreamRow
               key={ws.key}
               workstream={ws}
               hours={resultFor(ws.key)?.hours ?? 0}
@@ -515,7 +575,7 @@ export function CoverPage({
         <ColumnHeader locale={locale} />
         <div className="divide-y divide-slate-100 p-1.5 pt-0">
           {hubs.map((ws) => (
-            <WorkstreamRow
+            <StandardWorkstreamRow
               key={ws.key}
               workstream={ws}
               hours={resultFor(ws.key)?.hours ?? 0}
