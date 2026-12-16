@@ -192,6 +192,48 @@ treated "Session Prep" correctly (the Occurrences field's visibility, and
 auto-linking a newly added prep/wrap-up line to its same-named session) -
 both are fixed the same way, by the merge.
 
+### Proposal Summary: all-inclusive session/interview rows (2026-12-16)
+
+The client-facing Proposal Summary (and PDF export) no longer lists a
+Session/Interview's own linked Preparation/Wrap-up/Setup as separate rows
+with their own activity badge. They're folded into the parent's own row:
+one combined Std/Final total, one activity pill (the parent's own -
+"Session" or "Interview"), one complexity pill (the parent's own level -
+a linked line's complexity isn't shown separately even if it's been
+individually overridden since the link was set). The deliverable
+description under the topic still shows every distinct Comment text in the
+group (the parent's, then each linked line's, skipping an exact duplicate -
+a V3-template artifact where a session and its own write-up sometimes carry
+identical Content text), so what's actually included stays visible - this
+is about not itemizing the session/interview's own internal prep/wrap-up
+mechanics as if they were separate deliverables, not about hiding what they
+cover. Grouping itself (`groupLinkedLines`, `src/lib/lineLinks.ts`) is the
+exact same grouping WorkstreamPanel's own tabs use - a client reads the same
+"one deliverable" the editor already treats it as. A standalone line with
+nothing linked to it (e.g. Sales Implementation's own Setup/build-out lines)
+is unaffected - it already rendered as one row.
+
+The per-table activity legend (bottom of each workstream's table) only lists
+bands actually present among the rows shown - since Preparation/Wrap-up
+essentially never appear as their own pill anymore, they're normally absent
+from the legend too, rather than listed with nothing on the page using that
+color.
+
+### Proposal Summary: Planning overview page (2026-12-16)
+
+A "Planning overview" page (right after Sessions overview, before the
+per-workstream pages) shows a static timeline - one bar per workstream,
+spanning its earliest to latest scheduled date, plus phase boundary markers
+- when Planning is enabled for the estimation and at least one workstream
+has something scheduled; omitted otherwise, same "leave it out rather than
+show nothing" convention as Sessions overview. Deliberately workstream-level
+only, no per-activity breakdown - a presentation/SOW timeline reads as "when
+does each workstream happen," not every individual session. Positioned by
+percentage of the whole date range rather than a fixed pixel-per-day scale
+(unlike the editor's own interactive Gantt chart), so it always fits the
+printed page width with no horizontal scrolling, which a printed page can't
+do anyway.
+
 ### Workstream label: "Business Assessment" → "Assessment & Scoping" (2026-11-06)
 
 The `business_assessment` workstream's label changed from "Business
