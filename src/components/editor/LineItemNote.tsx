@@ -70,5 +70,5 @@ export function LineItemNote({
   }
 
   if (!comment) return null;
-  return <p className="mt-0.5 text-[11px] leading-snug text-slate-600">{t(comment, locale)}</p>;
+  return <p className="mt-0.5 text-[11px] leading-snug text-slate-600 print:text-[12px]">{t(comment, locale)}</p>;
 }

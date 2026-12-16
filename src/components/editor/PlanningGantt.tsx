@@ -21,7 +21,7 @@ import { Calendar, ChevronDown, ChevronRight, iconProps } from "@/components/ui/
 // from each other, not any particular meaning. A line's own (expanded) bar
 // uses its activity's own color instead (see ACTIVITY_STYLES), since that
 // color already carries meaning everywhere else in the app.
-const BAR_COLORS = [
+export const BAR_COLORS = [
   "bg-brand-indigo",
   "bg-cyan-500",
   "bg-purple-500",

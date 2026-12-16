@@ -33,6 +33,7 @@ import {
 import { DEFAULT_HOURLY_RATES } from "@/lib/templates";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import {
+  groupLinkedLines,
   isSessionLikeParent,
   missingTemplateLines,
   removeLine,
@@ -838,16 +839,7 @@ export function WorkstreamPanel({
   // they render as one card with a tab between them - see LineItemGroup.
   // Everything else (including an orphaned link whose session no longer
   // exists) renders as its own standalone group.
-  const mainIds = new Set(workstream.items.map((it) => it.id));
-  const childrenByMain = new Map<string, StandardLineItem[]>();
-  for (const it of workstream.items) {
-    if (it.linkedTo && mainIds.has(it.linkedTo)) {
-      childrenByMain.set(it.linkedTo, [...(childrenByMain.get(it.linkedTo) ?? []), it]);
-    }
-  }
-  const lineGroups = workstream.items
-    .filter((it) => !(it.linkedTo && mainIds.has(it.linkedTo)))
-    .map((main) => ({ main, childItems: childrenByMain.get(main.id) ?? [] }));
+  const lineGroups = groupLinkedLines(workstream.items);
   // A group shows while filtered only if the session or something linked to
   // it is of the filtered activity - LineItemGroup then pins that tab.
   const activityVisibleGroups =

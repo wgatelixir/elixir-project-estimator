@@ -566,5 +566,10 @@ export const UI_STRINGS = {
     sessionsOverview: { en: "Sessions overview", nl: "Sessieoverzicht" },
     columnSession: { en: "Session", nl: "Sessie" },
     columnSetup: { en: "Setup", nl: "Setup" },
+    planningOverview: { en: "Planning overview", nl: "Planningoverzicht" },
+    planningOverviewIntro: {
+      en: "Indicative delivery timeline, based on the dates scheduled in the Planning tab.",
+      nl: "Indicatieve planning, gebaseerd op de ingeplande data op het tabblad Planning.",
+    },
   },
 } satisfies Record<string, Record<string, LocalizedString>>;

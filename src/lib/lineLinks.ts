@@ -14,6 +14,35 @@ export function isSessionLikeParent(activity: LineActivityType): boolean {
   return activity === "Session" || activity === "Interview";
 }
 
+export interface LineGroup {
+  main: StandardLineItem;
+  childItems: StandardLineItem[];
+}
+
+/**
+ * Groups a list of line items (e.g. a workstream's own `items`, or just its
+ * enabled ones) into a "main" line - a Session/Interview, a standalone Setup,
+ * or any other unlinked line - and whatever's linked to it (its own
+ * Preparation/Wrap-up/Setup). The same grouping the editor's WorkstreamPanel
+ * tabs use, factored out here so any other view (e.g. the client-facing
+ * Proposal Summary) reads a session/interview as one deliverable rather than
+ * reimplementing this. A child whose own `linkedTo` target isn't in the
+ * list passed in (e.g. the caller only passed enabled items and the parent
+ * is disabled) falls back to being its own standalone group.
+ */
+export function groupLinkedLines(items: StandardLineItem[]): LineGroup[] {
+  const mainIds = new Set(items.map((it) => it.id));
+  const childrenByMain = new Map<string, StandardLineItem[]>();
+  for (const it of items) {
+    if (it.linkedTo && mainIds.has(it.linkedTo)) {
+      childrenByMain.set(it.linkedTo, [...(childrenByMain.get(it.linkedTo) ?? []), it]);
+    }
+  }
+  return items
+    .filter((it) => !(it.linkedTo && mainIds.has(it.linkedTo)))
+    .map((main) => ({ main, childItems: childrenByMain.get(main.id) ?? [] }));
+}
+
 const TEMPLATE_LINKS = new Map(
   STANDARD_WORKSTREAM_TEMPLATES.flatMap((ws) =>
     ws.items.filter((item) => item.linkedTo).map((item) => [item.id, item.linkedTo as string] as const)
