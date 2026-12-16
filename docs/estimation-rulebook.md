@@ -222,17 +222,27 @@ color.
 ### Proposal Summary: Planning overview page (2026-12-16)
 
 A "Planning overview" page (right after Sessions overview, before the
-per-workstream pages) shows a static timeline - one bar per workstream,
-spanning its earliest to latest scheduled date, plus phase boundary markers
-- when Planning is enabled for the estimation and at least one workstream
-has something scheduled; omitted otherwise, same "leave it out rather than
-show nothing" convention as Sessions overview. Deliberately workstream-level
-only, no per-activity breakdown - a presentation/SOW timeline reads as "when
-does each workstream happen," not every individual session. Positioned by
-percentage of the whole date range rather than a fixed pixel-per-day scale
-(unlike the editor's own interactive Gantt chart), so it always fits the
-printed page width with no horizontal scrolling, which a printed page can't
-do anyway.
+per-workstream pages) shows a static, month-by-month calendar - when
+Planning is enabled for the estimation and at least one Session/Interview
+(or other standalone line) has an actual date; omitted otherwise, same
+"leave it out rather than show nothing" convention as Sessions overview.
+One small grid per calendar month from the earliest to the latest scheduled
+date, each scheduled line shown on its own day, colored by workstream.
+Shipped first as a static timeline (one bar per workstream, spanning its
+earliest to latest date) - the client asked specifically to see which
+session happens on which day instead, which a timeline bar can't show at
+that resolution, so it was replaced with this calendar the same day.
+
+A linked Preparation/Wrap-up/Setup occurrence never shows on its own here -
+same reasoning as the all-inclusive session/interview rows below: a client
+reads "Strategy Interview on 11 January," not a separate calendar entry for
+its own prep or write-up, even when that prep/write-up has its own
+(possibly different) scheduled date.
+
+Positioned/sized as ordinary flow content rather than the editor's own
+PlanningCalendar's interactive, one-month-at-a-time widget, so every
+scheduled month prints - a project spanning several months gets several
+grids, flowing across as many printed pages as that takes.
 
 ### Workstream label: "Business Assessment" → "Assessment & Scoping" (2026-11-06)
 

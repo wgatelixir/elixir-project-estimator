@@ -28,7 +28,7 @@ import {
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { CUSTOM_WORKSTREAM_TYPE_LABELS } from "@/lib/customWorkstreams";
 import { groupLinkedLines } from "@/lib/lineLinks";
-import { formatPlannedDate, parseISODate, phaseGanttRanges, workstreamGanttRows, type PhaseGanttRange, type WorkstreamGanttRow } from "@/lib/planning";
+import { addDaysISO, allOccurrences, occurrenceSpan, parseISODate, toISODate, type PlannedOccurrence } from "@/lib/planning";
 import { BAR_COLORS } from "./PlanningGantt";
 import { PanelLegend } from "./Legend";
 import { LineItemNote } from "./LineItemNote";
@@ -178,104 +178,122 @@ function SessionsOverviewTable({ workstreams, locale }: { workstreams: StandardW
   );
 }
 
-const GANTT_DAY_MS = 24 * 60 * 60 * 1000;
+interface CalendarDayCell {
+  date: string;
+  inMonth: boolean;
+}
+
+/** A Sunday-start 6x7 grid covering `month` (0-indexed) plus the lead/trail days needed to fill whole weeks - same shape as the editor's own PlanningCalendar, minus the drag-and-drop/today-highlighting a static print page has no use for. */
+function buildStaticMonthGrid(year: number, month: number): CalendarDayCell[] {
+  const firstOfMonth = new Date(Date.UTC(year, month, 1));
+  const gridStart = new Date(firstOfMonth);
+  gridStart.setUTCDate(gridStart.getUTCDate() - firstOfMonth.getUTCDay());
+  const cells: CalendarDayCell[] = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(gridStart);
+    d.setUTCDate(gridStart.getUTCDate() + i);
+    cells.push({ date: toISODate(d), inMonth: d.getUTCMonth() === month });
+  }
+  return cells;
+}
 
 /**
- * A static, print-safe timeline: one bar per workstream, spanning its
- * earliest to latest scheduled date. Unlike the editor's own interactive
- * Gantt chart (PlanningGantt), every position here is a percentage of the
- * whole range rather than a fixed pixel-per-day scale, so the chart always
- * fits the page width exactly - no horizontal scrolling, which a printed
- * page can't do anyway. Deliberately workstream-level only (no per-activity
- * breakdown): a presentation/SOW timeline reads as "when does each
- * workstream happen", not a hundred individual sessions.
+ * A static, print-safe month-by-month calendar: every scheduled Session/
+ * Interview (or other standalone line) shown on its own date, one small grid
+ * per calendar month from the earliest to the latest scheduled date -
+ * however many that spans. A linked Preparation/Wrap-up/Setup occurrence is
+ * never shown on its own - same reasoning as the all-inclusive session/
+ * interview rows on the onderdeel pages below: a client reads "Strategy
+ * Interview on 11 January", not three separate entries for its own prep and
+ * write-up. Colored by workstream (same palette PlanningGantt's bars use)
+ * so sessions from the same workstream read as a group at a glance.
  */
-function ProposalGanttChart({
-  rows,
-  phaseRanges,
+function ProposalCalendar({
+  occurrences,
+  workstreamOrder,
   locale,
 }: {
-  rows: WorkstreamGanttRow[];
-  phaseRanges: PhaseGanttRange[];
+  occurrences: PlannedOccurrence[];
+  workstreamOrder: string[];
   locale: Locale;
 }) {
-  const s = UI_STRINGS.proposalSummary;
-  const rangeStart = Math.min(...rows.map((r) => parseISODate(r.start).getTime()));
-  const rangeEnd = Math.max(...rows.map((r) => parseISODate(r.end).getTime())) + GANTT_DAY_MS;
-  const totalDays = Math.max(1, Math.round((rangeEnd - rangeStart) / GANTT_DAY_MS));
-  const pctFor = (iso: string) => ((parseISODate(iso).getTime() - rangeStart) / GANTT_DAY_MS / totalDays) * 100;
+  const weekdays = t(UI_STRINGS.planningPage.weekdaysShort, locale).split(",");
 
-  const monthTicks: { label: string; pct: number }[] = [];
-  const monthCursor = new Date(rangeStart);
-  monthCursor.setUTCDate(1);
-  while (monthCursor.getTime() <= rangeEnd) {
-    monthTicks.push({
-      label: monthCursor.toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", { month: "short", year: "2-digit", timeZone: "UTC" }),
-      // The 1st of the range's own starting month is usually before
-      // rangeStart itself (whichever day the earliest session actually
-      // falls on) - clamped to 0 so that label still shows pinned to the
-      // left edge instead of landing at a negative, invisible position.
-      pct: Math.max(0, ((monthCursor.getTime() - rangeStart) / GANTT_DAY_MS / totalDays) * 100),
-    });
-    monthCursor.setUTCMonth(monthCursor.getUTCMonth() + 1);
+  // A multi-day occurrence (an end date set) shows up on every day of its
+  // range, same convention - and same safety cap - as the editor's own
+  // PlanningCalendar.
+  const MAX_SPAN_DAYS = 90;
+  const byDate = new Map<string, { topic: string; wsKey: string }[]>();
+  for (const occ of occurrences) {
+    if (!occ.date) continue;
+    const span = occurrenceSpan(occ.date, occ.endDate);
+    let d = span.start;
+    for (let i = 0; i < MAX_SPAN_DAYS && d <= span.end; i++) {
+      const list = byDate.get(d) ?? [];
+      list.push({ topic: occ.topic[locale], wsKey: occ.wsKey });
+      byDate.set(d, list);
+      d = addDaysISO(d, 1);
+    }
   }
 
+  const sortedDates = [...byDate.keys()].sort();
+  if (sortedDates.length === 0) return null;
+
+  const months: { year: number; month: number }[] = [];
+  const first = parseISODate(sortedDates[0]);
+  const lastDate = parseISODate(sortedDates[sortedDates.length - 1]);
+  const cursor = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1));
+  const endCursor = new Date(Date.UTC(lastDate.getUTCFullYear(), lastDate.getUTCMonth(), 1));
+  while (cursor.getTime() <= endCursor.getTime()) {
+    months.push({ year: cursor.getUTCFullYear(), month: cursor.getUTCMonth() });
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  }
+
+  const colorFor = (wsKey: string) => BAR_COLORS[Math.max(0, workstreamOrder.indexOf(wsKey)) % BAR_COLORS.length];
+
   return (
-    <div className="p-3 print:break-inside-avoid">
-      <div className="flex">
-        <div className="w-32 flex-shrink-0" />
-        <div className="relative h-4 flex-1 border-b border-slate-200">
-          {monthTicks.map((tick, i) => (
-            <span
-              key={i}
-              className="absolute top-0 whitespace-nowrap pl-0.5 text-[9px] font-semibold text-slate-500 print:text-[10px]"
-              style={{ left: `${tick.pct}%` }}
-            >
-              {tick.label}
-            </span>
-          ))}
-        </div>
-      </div>
-      {phaseRanges.length > 0 && (
-        <div className="flex">
-          <div className="w-32 flex-shrink-0" />
-          <div className="relative h-4 flex-1">
-            {phaseRanges.map((p) => (
-              <span
-                key={p.phase}
-                className="absolute top-0 whitespace-nowrap pl-0.5 text-[9px] font-medium text-brand-indigo print:text-[10px]"
-                style={{ left: `${pctFor(p.start)}%` }}
-                title={`${formatPlannedDate(p.start, locale)} – ${formatPlannedDate(p.end, locale)}`}
-              >
-                {t(s.phase, locale)} {p.phase}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="space-y-1.5 pt-1.5">
-        {rows.map((row, i) => (
-          <div key={row.key} className="flex items-center gap-2 print:break-inside-avoid">
-            <div className="w-32 flex-shrink-0 truncate text-[10px] font-medium text-slate-700 print:text-[11px]" title={t(row.label, locale)}>
-              {t(row.label, locale)}
-            </div>
-            <div className="relative h-3.5 flex-1">
-              {phaseRanges.map((p) => (
-                <div
-                  key={p.phase}
-                  className="absolute top-0 bottom-0 border-l border-dashed border-slate-300"
-                  style={{ left: `${pctFor(p.start)}%` }}
-                />
+    <div className="space-y-4 p-3">
+      {months.map(({ year, month }) => {
+        const cells = buildStaticMonthGrid(year, month);
+        const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", {
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+        return (
+          <div key={`${year}-${month}`} className="print:break-inside-avoid">
+            <div className="mb-1.5 text-xs font-semibold capitalize text-brand-ink print:text-sm">{monthLabel}</div>
+            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 text-[10px]">
+              {weekdays.map((wd) => (
+                <div key={wd} className="bg-slate-50 px-1 py-1 text-center font-medium text-slate-500 print:text-[11px]">
+                  {wd}
+                </div>
               ))}
-              <div
-                className={`absolute top-0 h-3.5 min-w-[3px] rounded-full ${BAR_COLORS[i % BAR_COLORS.length]}`}
-                style={{ left: `${pctFor(row.start)}%`, width: `${Math.max(0.6, pctFor(row.end) - pctFor(row.start))}%` }}
-                title={`${t(row.label, locale)} · ${formatPlannedDate(row.start, locale)} – ${formatPlannedDate(row.end, locale)}`}
-              />
+              {cells.map((cell) => {
+                const dayItems = cell.inMonth ? (byDate.get(cell.date) ?? []) : [];
+                return (
+                  <div key={cell.date} className={`min-h-[42px] p-1 ${cell.inMonth ? "bg-white" : "bg-slate-50/60"}`}>
+                    {cell.inMonth && (
+                      <div className="text-right text-[9px] text-slate-400 print:text-[10px]">{Number(cell.date.slice(8, 10))}</div>
+                    )}
+                    <div className="mt-0.5 space-y-0.5">
+                      {dayItems.map((it, i) => (
+                        <div
+                          key={i}
+                          className={`whitespace-normal break-words rounded px-1 py-0.5 text-[9px] font-medium leading-snug text-white print:text-[10px] ${colorFor(it.wsKey)}`}
+                          title={it.topic}
+                        >
+                          {it.topic}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -751,17 +769,23 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
   });
 
   // Only when Planning is actually in use for this estimation, and at least
-  // one workstream has something scheduled - otherwise there's no timeline
-  // to draw (same "leave it out rather than show nothing" convention as
-  // Sessions overview above).
+  // one session/interview (or other standalone line) has an actual date -
+  // otherwise there's no calendar to draw (same "leave it out rather than
+  // show nothing" convention as Sessions overview above). A linked
+  // Preparation/Wrap-up/Setup occurrence never shows on its own, so it's
+  // excluded here rather than just left unrendered by ProposalCalendar.
   if (data.planningEnabled) {
-    const ganttRows = workstreamGanttRows(data);
-    if (ganttRows.length > 0) {
+    const calendarOccurrences = allOccurrences(data).filter((occ) => occ.linkedTo === null && occ.date);
+    if (calendarOccurrences.length > 0) {
       pages.push({
         key: "planning_overview",
         content: (
           <SectionCard title={t(s.planningOverview, locale)} subtitle={t(s.planningOverviewIntro, locale)}>
-            <ProposalGanttChart rows={ganttRows} phaseRanges={phaseGanttRanges(data)} locale={locale} />
+            <ProposalCalendar
+              occurrences={calendarOccurrences}
+              workstreamOrder={enabledWorkstreams.map((ws) => ws.key)}
+              locale={locale}
+            />
           </SectionCard>
         ),
       });

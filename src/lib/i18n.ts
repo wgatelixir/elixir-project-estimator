@@ -568,8 +568,8 @@ export const UI_STRINGS = {
     columnSetup: { en: "Setup", nl: "Setup" },
     planningOverview: { en: "Planning overview", nl: "Planningoverzicht" },
     planningOverviewIntro: {
-      en: "Indicative delivery timeline, based on the dates scheduled in the Planning tab.",
-      nl: "Indicatieve planning, gebaseerd op de ingeplande data op het tabblad Planning.",
+      en: "Indicative calendar of which session happens when, based on the dates scheduled in the Planning tab.",
+      nl: "Indicatieve kalender van wanneer welke sessie plaatsvindt, gebaseerd op de ingeplande data op het tabblad Planning.",
     },
   },
 } satisfies Record<string, Record<string, LocalizedString>>;
