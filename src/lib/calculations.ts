@@ -130,6 +130,9 @@ export interface SessionSetupSplit {
   sessionPrice: number;
   setupHours: number;
   setupPrice: number;
+  /** Everything else that's billed in the workstream (Consulting, Risk Buffer, Development, Support, legacy Desk work...) - only Project Management lines are excluded, since PM is shown on its own row elsewhere. */
+  otherHours: number;
+  otherPrice: number;
 }
 
 /**
@@ -143,8 +146,10 @@ export interface SessionSetupSplit {
  * none of its "Setup"-activity lines are independent build work - they're
  * either a session's own write-up or the closing Functional Requirements
  * Document - so its Setup is folded into Session too, same as Preparation.
- * Risk Buffer, Consulting, Development, Support and Project Management
- * lines are left out entirely - this view is only the sessions. Returns
+ * Every remaining line (Risk Buffer, Consulting, Development, Support,
+ * legacy Desk work) goes in a third "Other" block, so the page always adds up
+ * to the workstream's own total (Project Management lines excepted - those
+ * are shown as their own PM row on the Overview). Returns
  * per-month figures, same convention as workstreamRangeTotals; multiply by
  * workstreamMonths(ws) for a retainer.
  */
@@ -154,6 +159,8 @@ export function workstreamSessionSetupSplit(ws: StandardWorkstream): SessionSetu
   let sessionPrice = 0;
   let setupHours = 0;
   let setupPrice = 0;
+  let otherHours = 0;
+  let otherPrice = 0;
   for (const item of ws.items) {
     if (!item.enabled) continue;
     const isSessionLike =
@@ -162,10 +169,13 @@ export function workstreamSessionSetupSplit(ws: StandardWorkstream): SessionSetu
       item.activity === "Wrap-up" ||
       item.activity === "Interview";
     const isSetup = item.activity === "Setup";
-    if (!isSessionLike && !isSetup) continue;
+    if (isProjectManagementLine(item)) continue;
     const hours = lineItemFinalEffort(item, ws);
     const price = lineItemPrice(item, ws);
-    if (isSessionLike || (isSetup && foldSetupIntoSession)) {
+    if (!isSessionLike && !isSetup) {
+      otherHours += hours;
+      otherPrice += price;
+    } else if (isSessionLike || (isSetup && foldSetupIntoSession)) {
       sessionHours += hours;
       sessionPrice += price;
     } else {
@@ -173,7 +183,7 @@ export function workstreamSessionSetupSplit(ws: StandardWorkstream): SessionSetu
       setupPrice += price;
     }
   }
-  return { sessionHours, sessionPrice, setupHours, setupPrice };
+  return { sessionHours, sessionPrice, setupHours, setupPrice, otherHours, otherPrice };
 }
 
 /** null = no phase ("n.v.t."); a missing value is phase 1 (saved before phases existed). */

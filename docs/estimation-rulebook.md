@@ -130,9 +130,12 @@ its Session, not a separate one.
 The client-facing Proposal Summary (and therefore the PDF export) has a
 "Sessions overview" page, right after the grand total - one row per
 workstream, each split into two blocks: **Session** and **Setup**
-(`workstreamSessionSetupSplit` in `src/lib/calculations.ts`). Risk Buffer,
-Consulting, Development, Support and Project Management lines are left out
-entirely - this page is only the sessions.
+(`workstreamSessionSetupSplit` in `src/lib/calculations.ts`). Project
+Management lines are left out (they have their own PM row on the Overview).
+Update 2026-12-17: Risk Buffer, Consulting, Development, Support and legacy
+Desk work lines used to be left out too, which made the page not add up to
+the Overview (an 8h Fit Gap line entered as Consulting went missing); they
+now go in a third **Other** block, shown only when something uses it.
 
 General rule, every workstream: Session always includes Session Prep -
 a prep/write-up line answers the same question as its session, not a

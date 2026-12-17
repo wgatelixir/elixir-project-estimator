@@ -572,6 +572,7 @@ export const UI_STRINGS = {
     sessionsOverview: { en: "Sessions overview", nl: "Sessieoverzicht" },
     columnSession: { en: "Session", nl: "Sessie" },
     columnSetup: { en: "Setup", nl: "Setup" },
+    columnOther: { en: "Other", nl: "Overig" },
     planningOverview: { en: "Planning overview", nl: "Planningoverzicht" },
     planningOverviewIntro: {
       en: "Indicative calendar of which session happens when, based on the dates scheduled in the Planning tab.",

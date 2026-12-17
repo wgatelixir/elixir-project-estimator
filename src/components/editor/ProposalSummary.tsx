@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Image from "next/image";
 import type { EstimationState, EstimationStatus, Locale, ProjectPhase, StandardWorkstream } from "@/lib/types";
 import {
@@ -95,14 +96,15 @@ function PhasePill({ phase, locale }: { phase: ProjectPhase | null; locale: Loca
 }
 
 const SESSIONS_OVERVIEW_COLS = ["34%", "14%", "18%", "14%", "20%"];
+const SESSIONS_OVERVIEW_COLS_WITH_OTHER = ["30%", "10%", "14%", "10%", "14%", "10%", "12%"];
 
 /**
  * A dedicated "only the sessions" page: per workstream, Session hours/price
  * (always including Preparation and Wrap-up) against Setup hours/price - see
- * workstreamSessionSetupSplit for the fold-in rules. A workstream with
- * nothing in either block (e.g. a custom workstream priced entirely as
- * Consulting/Development/Support) is left out rather than shown as a row of
- * dashes.
+ * workstreamSessionSetupSplit for the fold-in rules, plus an "Other" block
+ * (Consulting, Risk Buffer, ...) when any line uses it, so the page always
+ * adds up to each workstream's budget. A workstream with nothing in any block
+ * is left out rather than shown as a row of dashes.
  */
 function SessionsOverviewTable({ workstreams, locale }: { workstreams: StandardWorkstream[]; locale: Locale }) {
   const s = UI_STRINGS.proposalSummary;
@@ -116,58 +118,67 @@ function SessionsOverviewTable({ workstreams, locale }: { workstreams: StandardW
         sessionPrice: split.sessionPrice * months,
         setupHours: split.setupHours * months,
         setupPrice: split.setupPrice * months,
+        otherHours: split.otherHours * months,
+        otherPrice: split.otherPrice * months,
       };
     })
-    .filter((row) => row.sessionHours > 0 || row.setupHours > 0);
+    .filter((row) => row.sessionHours > 0 || row.setupHours > 0 || row.otherHours > 0);
 
-  const totalSessionHours = rows.reduce((sum, r) => sum + r.sessionHours, 0);
-  const totalSessionPrice = rows.reduce((sum, r) => sum + r.sessionPrice, 0);
-  const totalSetupHours = rows.reduce((sum, r) => sum + r.setupHours, 0);
-  const totalSetupPrice = rows.reduce((sum, r) => sum + r.setupPrice, 0);
+  const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((acc, r) => acc + pick(r), 0);
+  // The Other block (Consulting, Risk Buffer, ...) only appears once something
+  // in this estimation actually uses it, so the common case keeps its two
+  // blocks - but whenever it's used, it's shown, so the page always adds up.
+  const showOther = rows.some((r) => r.otherHours > 0);
+  const blocks = [
+    { key: "session", label: s.columnSession, hours: (r: (typeof rows)[number]) => r.sessionHours, price: (r: (typeof rows)[number]) => r.sessionPrice },
+    { key: "setup", label: s.columnSetup, hours: (r: (typeof rows)[number]) => r.setupHours, price: (r: (typeof rows)[number]) => r.setupPrice },
+    ...(showOther
+      ? [{ key: "other", label: s.columnOther, hours: (r: (typeof rows)[number]) => r.otherHours, price: (r: (typeof rows)[number]) => r.otherPrice }]
+      : []),
+  ];
 
   return (
     <table className="w-full table-fixed text-left">
-      <ColGroup widths={SESSIONS_OVERVIEW_COLS} />
+      <ColGroup widths={showOther ? SESSIONS_OVERVIEW_COLS_WITH_OTHER : SESSIONS_OVERVIEW_COLS} />
       <thead className="border-b border-slate-200 text-[10px] uppercase tracking-wide text-slate-400 print:text-[11px]">
         <tr>
           <th rowSpan={2} className="truncate px-3 py-1 align-bottom font-medium">
             {t(s.columnWorkstream, locale)}
           </th>
-          <th colSpan={2} className="truncate border-l border-slate-100 px-3 py-1 text-center font-medium">
-            {t(s.columnSession, locale)}
-          </th>
-          <th colSpan={2} className="truncate border-l border-slate-100 px-3 py-1 text-center font-medium">
-            {t(s.columnSetup, locale)}
-          </th>
+          {blocks.map((b) => (
+            <th key={b.key} colSpan={2} className="truncate border-l border-slate-100 px-3 py-1 text-center font-medium">
+              {t(b.label, locale)}
+            </th>
+          ))}
         </tr>
         <tr>
-          <th className="truncate border-l border-slate-100 px-3 py-1 text-right font-medium">{t(s.columnHours, locale)}</th>
-          <th className="truncate px-3 py-1 text-right font-medium">{t(s.columnPrice, locale)}</th>
-          <th className="truncate border-l border-slate-100 px-3 py-1 text-right font-medium">{t(s.columnHours, locale)}</th>
-          <th className="truncate px-3 py-1 text-right font-medium">{t(s.columnPrice, locale)}</th>
+          {blocks.map((b) => (
+            <Fragment key={b.key}>
+              <th className="truncate border-l border-slate-100 px-3 py-1 text-right font-medium">{t(s.columnHours, locale)}</th>
+              <th className="truncate px-3 py-1 text-right font-medium">{t(s.columnPrice, locale)}</th>
+            </Fragment>
+          ))}
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-200">
         {rows.map((row) => (
           <tr key={row.ws.key} className="print:break-inside-avoid">
             <td className="truncate px-3 py-1 text-brand-ink">{t(row.ws.label, locale)}</td>
-            <td className="border-l border-slate-100 px-3 py-1 text-right tabular-nums text-slate-600">
-              {row.sessionHours > 0 ? formatHours(row.sessionHours, locale) : "—"}
-            </td>
-            <td className="px-3 py-1 text-right tabular-nums font-medium text-brand-ink">
-              {row.sessionHours > 0 ? formatCurrency(row.sessionPrice, locale) : "—"}
-            </td>
-            <td className="border-l border-slate-100 px-3 py-1 text-right tabular-nums text-slate-600">
-              {row.setupHours > 0 ? formatHours(row.setupHours, locale) : "—"}
-            </td>
-            <td className="px-3 py-1 text-right tabular-nums font-medium text-brand-ink">
-              {row.setupHours > 0 ? formatCurrency(row.setupPrice, locale) : "—"}
-            </td>
+            {blocks.map((b) => (
+              <Fragment key={b.key}>
+                <td className="border-l border-slate-100 px-3 py-1 text-right tabular-nums text-slate-600">
+                  {b.hours(row) > 0 ? formatHours(b.hours(row), locale) : "—"}
+                </td>
+                <td className="px-3 py-1 text-right tabular-nums font-medium text-brand-ink">
+                  {b.hours(row) > 0 ? formatCurrency(b.price(row), locale) : "—"}
+                </td>
+              </Fragment>
+            ))}
           </tr>
         ))}
         {rows.length === 0 && (
           <tr>
-            <td colSpan={5} className="px-3 py-2 text-center text-slate-400">
+            <td colSpan={1 + blocks.length * 2} className="px-3 py-2 text-center text-slate-400">
               {t(s.noLineItems, locale)}
             </td>
           </tr>
@@ -176,10 +187,12 @@ function SessionsOverviewTable({ workstreams, locale }: { workstreams: StandardW
       <tfoot>
         <tr className="border-t border-slate-200 bg-slate-50 font-semibold text-brand-ink">
           <td className="px-3 py-1">{t(s.total, locale)}</td>
-          <td className="border-l border-slate-100 px-3 py-1 text-right tabular-nums">{formatHours(totalSessionHours, locale)}</td>
-          <td className="px-3 py-1 text-right tabular-nums">{formatCurrency(totalSessionPrice, locale)}</td>
-          <td className="border-l border-slate-100 px-3 py-1 text-right tabular-nums">{formatHours(totalSetupHours, locale)}</td>
-          <td className="px-3 py-1 text-right tabular-nums">{formatCurrency(totalSetupPrice, locale)}</td>
+          {blocks.map((b) => (
+            <Fragment key={b.key}>
+              <td className="border-l border-slate-100 px-3 py-1 text-right tabular-nums">{formatHours(sum(b.hours), locale)}</td>
+              <td className="px-3 py-1 text-right tabular-nums">{formatCurrency(sum(b.price), locale)}</td>
+            </Fragment>
+          ))}
         </tr>
       </tfoot>
     </table>
