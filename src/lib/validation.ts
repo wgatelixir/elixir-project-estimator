@@ -47,6 +47,10 @@ const standardLineItemSchema = z.object({
   occurrenceTopics: z.array(localizedStringSchema.nullable()).nullable().optional(),
   occurrenceEndDates: z.array(z.string().nullable()).nullable().optional(),
   occurrenceParentLinks: z.array(z.number().int().nullable()).nullable().optional(),
+  assignedRoleId: z.string().nullable().optional(),
+  assignedPersonId: z.string().nullable().optional(),
+  occurrenceRoleIds: z.array(z.string().nullable()).nullable().optional(),
+  occurrencePersonIds: z.array(z.string().nullable()).nullable().optional(),
   pmPercent: z.number().min(0).max(1).nullable().optional(),
   complexityTable: z.enum(["session", "setup"]),
   complexity: z.string(),
@@ -163,6 +167,12 @@ export const estimationStateSchema = z.object({
   planningEnabled: z.boolean().optional(),
   activeTab: z.string().optional(),
   ganttExpandedKeys: z.array(z.string()).optional(),
+  claudePrompts: z
+    .object({
+      selected: z.record(z.string(), z.boolean()),
+      overrides: z.record(z.string(), z.string()).optional(),
+    })
+    .optional(),
 });
 
 export const estimationMetaSchema = z.object({
@@ -190,4 +200,19 @@ export const createEstimationSchema = estimationMetaSchema;
 
 export const updateEstimationSchema = estimationMetaSchema.partial().extend({
   data: estimationStateSchema.optional(),
+});
+
+export const createTeamRoleSchema = z.object({ name: z.string().trim().min(1).max(80) });
+export const updateTeamRoleSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  archived: z.boolean().optional(),
+});
+export const createTeamMemberSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  roleId: z.string().nullable().optional(),
+});
+export const updateTeamMemberSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  roleId: z.string().nullable().optional(),
+  archived: z.boolean().optional(),
 });

@@ -37,6 +37,7 @@ export {
   RefreshCw,
   Save,
   Search,
+  Sparkles,
   Trash2,
   User,
   Wrench,

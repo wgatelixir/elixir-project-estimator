@@ -100,6 +100,50 @@ export function setOccurrenceTopic(ws: StandardWorkstream, lineId: string, index
   };
 }
 
+/** The role doing this occurrence: its own override, else the line's default, else nobody yet. */
+export function occurrenceRoleId(
+  item: Pick<StandardLineItem, "assignedRoleId" | "occurrenceRoleIds">,
+  index: number
+): string | null {
+  return item.occurrenceRoleIds?.[index] ?? item.assignedRoleId ?? null;
+}
+
+/** The person doing this occurrence: its own override, else the line's default, else nobody yet. */
+export function occurrencePersonId(
+  item: Pick<StandardLineItem, "assignedPersonId" | "occurrencePersonIds">,
+  index: number
+): string | null {
+  return item.occurrencePersonIds?.[index] ?? item.assignedPersonId ?? null;
+}
+
+/** Sets one occurrence's own role (null = follow the line's default again), without touching any other occurrence. */
+export function setOccurrenceRole(ws: StandardWorkstream, lineId: string, index: number, roleId: string | null): StandardWorkstream {
+  return {
+    ...ws,
+    items: ws.items.map((item) => {
+      if (item.id !== lineId) return item;
+      const ids = [...(item.occurrenceRoleIds ?? [])];
+      while (ids.length <= index) ids.push(null);
+      ids[index] = roleId;
+      return { ...item, occurrenceRoleIds: ids };
+    }),
+  };
+}
+
+/** Sets one occurrence's own person (null = follow the line's default again), without touching any other occurrence. */
+export function setOccurrencePerson(ws: StandardWorkstream, lineId: string, index: number, personId: string | null): StandardWorkstream {
+  return {
+    ...ws,
+    items: ws.items.map((item) => {
+      if (item.id !== lineId) return item;
+      const ids = [...(item.occurrencePersonIds ?? [])];
+      while (ids.length <= index) ids.push(null);
+      ids[index] = personId;
+      return { ...item, occurrencePersonIds: ids };
+    }),
+  };
+}
+
 /** This occurrence's own end date, if one has been set - otherwise null (a single-day occurrence). */
 export function occurrenceEndDate(item: Pick<StandardLineItem, "occurrenceEndDates">, index: number): string | null {
   return item.occurrenceEndDates?.[index] ?? null;
@@ -246,11 +290,23 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
   endDates.splice(occurrenceIndex, 1);
   const parentLinks = [...(item.occurrenceParentLinks ?? [])];
   parentLinks.splice(occurrenceIndex, 1);
+  const roleIds = [...(item.occurrenceRoleIds ?? [])];
+  roleIds.splice(occurrenceIndex, 1);
+  const personIds = [...(item.occurrencePersonIds ?? [])];
+  personIds.splice(occurrenceIndex, 1);
   const withSlotRemoved: StandardWorkstream = {
     ...ws,
     items: ws.items.map((it) =>
       it.id === itemId
-        ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceEndDates: endDates, occurrenceParentLinks: parentLinks }
+        ? {
+            ...it,
+            plannedDates: dates,
+            occurrenceTopics: topics,
+            occurrenceEndDates: endDates,
+            occurrenceParentLinks: parentLinks,
+            occurrenceRoleIds: roleIds,
+            occurrencePersonIds: personIds,
+          }
         : it
     ),
   };
@@ -265,6 +321,9 @@ export interface RemovedOccurrenceData {
   topicOverride: LocalizedString | null;
   /** The occurrence's own parent-link override, if it had one (not the resolved link - see occurrenceParentLink) - null restores it back to pairing by matching position, same as before it was removed. */
   parentLinkOverride: number | null;
+  /** The occurrence's own role/person override, if it had one - null restores it back to following the line's default. */
+  roleOverride: string | null;
+  personOverride: string | null;
 }
 
 /**
@@ -299,11 +358,27 @@ export function restoreOccurrence(ws: StandardWorkstream, itemId: string, atInde
   while (parentLinks.length < count) parentLinks.push(null);
   parentLinks.splice(insertAt, 0, removed.parentLinkOverride);
 
+  const roleIds = [...(item.occurrenceRoleIds ?? [])];
+  while (roleIds.length < count) roleIds.push(null);
+  roleIds.splice(insertAt, 0, removed.roleOverride);
+
+  const personIds = [...(item.occurrencePersonIds ?? [])];
+  while (personIds.length < count) personIds.push(null);
+  personIds.splice(insertAt, 0, removed.personOverride);
+
   const withSlotRestored: StandardWorkstream = {
     ...ws,
     items: ws.items.map((it) =>
       it.id === itemId
-        ? { ...it, plannedDates: dates, occurrenceTopics: topics, occurrenceEndDates: endDates, occurrenceParentLinks: parentLinks }
+        ? {
+            ...it,
+            plannedDates: dates,
+            occurrenceTopics: topics,
+            occurrenceEndDates: endDates,
+            occurrenceParentLinks: parentLinks,
+            occurrenceRoleIds: roleIds,
+            occurrencePersonIds: personIds,
+          }
         : it
     ),
   };
@@ -327,6 +402,9 @@ export interface PlannedOccurrence {
   linkedTo: string | null;
   /** Which of the parent's occurrences this one is linked to (see occurrenceParentLink) - null unless linkedTo is set. */
   parentOccurrenceIndex: number | null;
+  /** Who does this occurrence (resolved: its own override, else the line's default) - TeamRole/TeamMember ids, null while nobody's picked. */
+  roleId: string | null;
+  personId: string | null;
 }
 
 /**
@@ -355,6 +433,8 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
           endDate: occurrenceEndDate(item, i),
           linkedTo: item.linkedTo ?? null,
           parentOccurrenceIndex: item.linkedTo ? occurrenceParentLink(item, i) : null,
+          roleId: occurrenceRoleId(item, i),
+          personId: occurrencePersonId(item, i),
         });
       }
     }

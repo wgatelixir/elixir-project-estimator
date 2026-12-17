@@ -247,6 +247,51 @@ PlanningCalendar's interactive, one-month-at-a-time widget, so every
 scheduled month prints - a project spanning several months gets several
 grids, flowing across as many printed pages as that takes.
 
+### Team, roles and persons per activity (2026-12-17)
+
+Who does an activity is recorded for project planning only - it never changes
+hours, price or any total.
+
+- **Team page** (`/team`, header link "Team"): one global list of **roles**
+  (e.g. Project manager, Technical consultant) and **people** (each with an
+  optional usual role). Tables `TeamRole` / `TeamMember` (migration
+  `20261217104602_add_team`). Roles and people are **archived, never deleted**:
+  estimations store only ids, so an archived entry keeps showing its name on
+  old estimations and just drops out of the pickers. Nothing is seeded; the
+  page offers suggested roles as one-click chips.
+- **Per line** (editor, next to Occurrences): a default role + person for
+  every occurrence (`assignedRoleId`, `assignedPersonId` on the line).
+- **Per occurrence** (Planning tab, on each card): role + person for that one
+  occurrence (`occurrenceRoleIds`, `occurrencePersonIds`), overriding the line
+  default - same mechanism as the per-occurrence topic. Not blocked by the
+  "locked once the contract is sent" rule: people are usually picked after
+  signing. Removing/restoring an occurrence moves these along with the others.
+- Picking a person fills in their usual role when no role is set yet.
+- The assignee shows on the calendar chips (name, else role).
+- A linked Preparation/Wrap-up line has its own assignee; it does **not**
+  follow its Session/Interview automatically.
+
+### Claude prompts tab (2026-12-17)
+
+An editor tab (nav item "Claude prompts") with three ticking prompts - **SOW**,
+**Proposal (Google Doc)**, **Proposal slides (Elixir Slides in Claude Design)**
+- whose ticks and any text edits are saved with the estimation
+(`claudePrompts`). Ticked prompts are bundled with a data block (client,
+totals, workstreams with all-inclusive session rows, planning with people,
+team) built by `buildClaudeContext` (`src/lib/claudeExport.ts`) on top of the
+same export model as the Excel/JSON export, so the numbers reconcile. Copy
+or download as `.md`.
+
+Default prompt texts live in `src/lib/claudePrompts.ts` (Dutch, output
+language and client/project as placeholders). Decisions: they tell Claude to
+copy numbers exactly and never recompute, to mark gaps `[TE BEVESTIGEN]`
+instead of inventing facts (client quotes, references, terms), to treat
+sessions/interviews as all-inclusive, and to follow the Elixir skills
+(`elixir-brand-foundation`, `elixir-document-branding`,
+`elixir-proposal-writer`, `elixir-sales-deck`) "if available" rather than
+duplicating their house style. Changing the wording of a default does not
+change prompts someone already edited.
+
 ### Workstream label: "Business Assessment" → "Assessment & Scoping" (2026-11-06)
 
 The `business_assessment` workstream's label changed from "Business

@@ -2,7 +2,8 @@
 
 import { ChevronRight, Filter, GripVertical, Link2, X, Plus, RefreshCw, iconProps } from "@/components/ui/icons";
 import { useState } from "react";
-import type { ComplexityTable, LineActivityType, Locale, ProjectPhase, StandardLineItem, StandardWorkstream } from "@/lib/types";
+import type { ComplexityTable, LineActivityType, Locale, ProjectPhase, StandardLineItem, StandardWorkstream, TeamState } from "@/lib/types";
+import { AssigneePicker } from "./AssigneePicker";
 import {
   isProjectManagementLine,
   lineItemComplexityHours,
@@ -171,6 +172,7 @@ function LineItemGroup({
   otherWorkstreams,
   onMoveLineGroup,
   pmPercent,
+  team,
   locale,
   activityFilter,
   dragId,
@@ -191,6 +193,7 @@ function LineItemGroup({
   onMoveLineGroup: (targetKey: string, mainId: string) => void;
   /** The estimation's own PM percentage - shown as this line's placeholder when it doesn't override it. */
   pmPercent: number;
+  team: TeamState;
   locale: Locale;
   /** While set, pins the tab matching this activity instead of the manually-picked one. */
   activityFilter: ActivityBand | "all";
@@ -504,6 +507,15 @@ function LineItemGroup({
             className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
           />
         </label>
+        <span className="flex items-center gap-1.5" title={`${t(UI_STRINGS.assignee.lineTitle, locale)} ${t(UI_STRINGS.assignee.planningOnly, locale)}`}>
+          <AssigneePicker
+            team={team}
+            roleId={active.assignedRoleId ?? null}
+            personId={active.assignedPersonId ?? null}
+            onChange={(assignedRoleId, assignedPersonId) => updateItem(active.id, { assignedRoleId, assignedPersonId })}
+            locale={locale}
+          />
+        </span>
         <label
           className="flex items-center gap-1.5"
           title={`${t(s.columnComplexityTitle, locale)} ${complexityDelta >= 0 ? "+" : ""}${formatHours(complexityDelta, locale)}.`}
@@ -680,6 +692,7 @@ export function WorkstreamPanel({
   onMoveLineGroup,
   pmPercent,
   pmRate,
+  team,
   locale = "en",
 }: {
   workstream: StandardWorkstream;
@@ -689,6 +702,7 @@ export function WorkstreamPanel({
   onMoveLineGroup: (targetKey: string, mainId: string) => void;
   pmPercent: number;
   pmRate: number;
+  team: TeamState;
   locale?: Locale;
 }) {
   const s = UI_STRINGS.workstreamPanel;
@@ -1012,6 +1026,7 @@ export function WorkstreamPanel({
             otherWorkstreams={otherWorkstreams}
             onMoveLineGroup={onMoveLineGroup}
             pmPercent={pmPercent}
+            team={team}
             locale={locale}
             activityFilter={activityFilter}
             dragId={dragId}

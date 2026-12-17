@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { toRecord } from "@/lib/serialize";
+import { loadTeam } from "@/lib/team";
 import { EstimationEditor } from "@/components/editor/EstimationEditor";
 
 export const dynamic = "force-dynamic";
@@ -14,5 +15,7 @@ export default async function EstimationPage({ params }: PageProps) {
   const row = await prisma.estimation.findUnique({ where: { id } });
   if (!row) notFound();
 
-  return <EstimationEditor initial={toRecord(row)} />;
+  const team = await loadTeam();
+
+  return <EstimationEditor initial={toRecord(row)} team={team} />;
 }

@@ -90,3 +90,30 @@ model EstimationVersion {
 
   @@index([estimationId, createdAt])
 }
+
+// Maintained list of the roles Elixir staffs projects with (e.g. "Technical
+// consultant") and the people who fill them. Global, not per estimation: the
+// same colleagues are picked on every estimate. Estimations only store ids
+// (StandardLineItem.assignedRoleId / assignedPersonId and the per-occurrence
+// overrides), so an entry that's no longer used is archived, never deleted -
+// old estimations keep resolving its name.
+model TeamRole {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  sortOrder Int          @default(0)
+  archived  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  members   TeamMember[]
+}
+
+model TeamMember {
+  id     String  @id @default(cuid())
+  name   String
+  /** The role this person normally fills - picking them on an activity pre-fills it. */
+  roleId String?
+  role   TeamRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([roleId])
+}

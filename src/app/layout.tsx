@@ -31,9 +31,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 Project Estimator
               </span>
             </Link>
-            <nav className="text-sm text-brand-ink/60">
+            <nav className="flex gap-5 text-sm text-brand-ink/60">
               <Link href="/" className="transition-colors hover:text-brand-crimson">
                 Dashboard
+              </Link>
+              <Link href="/team" className="transition-colors hover:text-brand-crimson">
+                Team
               </Link>
             </nav>
           </div>

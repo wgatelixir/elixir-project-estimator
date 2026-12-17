@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type DragEvent } from "react";
-import type { Locale } from "@/lib/types";
+import type { Locale, TeamState } from "@/lib/types";
+import { personName, roleName } from "@/lib/teamUtils";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, CUSTOM_ACTIVITY_LEGEND, classifyActivity, type ActivityBand } from "@/lib/style";
 import {
@@ -70,6 +71,7 @@ export function PlanningCalendar({
   onNextMonth,
   onUnschedule,
   onReschedule,
+  team,
   locale,
 }: {
   year: number;
@@ -79,6 +81,7 @@ export function PlanningCalendar({
   onNextMonth: () => void;
   onUnschedule: (occurrence: OccurrenceRef) => void;
   onReschedule: (occurrence: OccurrenceRef, deltaDays: number) => void;
+  team: TeamState;
   locale: Locale;
 }) {
   const s = UI_STRINGS.planningPage;
@@ -231,7 +234,10 @@ export function PlanningCalendar({
                   const ref: OccurrenceRef = { wsKey: occ.wsKey, itemId: occ.itemId, occurrenceIndex: occ.occurrenceIndex };
                   const isRange = occ.rangeStart !== occ.rangeEnd;
                   const rangeTitle = isRange ? ` · ${formatPlannedDate(occ.rangeStart, locale)} – ${formatPlannedDate(occ.rangeEnd, locale)}` : "";
-                  const title = `${t(style.label, locale)}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}`;
+                  const who = personName(team, occ.personId);
+                  const role = roleName(team, occ.roleId);
+                  const assignee = [who, role].filter(Boolean).join(" · ");
+                  const title = `${t(style.label, locale)}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${assignee ? ` · ${assignee}` : ""}`;
                   return (
                     <div
                       key={`${occ.itemId}-${occ.occurrenceIndex}-${occ.rangeStart}`}
@@ -247,6 +253,7 @@ export function PlanningCalendar({
                       <span className="min-w-0 whitespace-normal break-words">
                         <span className="font-semibold">{t(style.label, locale)}</span>
                         <span className="block">{occ.topic[locale]}</span>
+                        {(who ?? role) && <span className="block opacity-70">{who ?? role}</span>}
                       </span>
                       <button
                         onClick={() => onUnschedule(ref)}

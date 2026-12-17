@@ -106,6 +106,20 @@ export interface StandardLineItem {
    */
   occurrenceParentLinks?: (number | null)[] | null;
   /**
+   * Who does this line, for project planning: a role (TeamRole id) and a
+   * person (TeamMember id), both from the Team page. This is the line's
+   * default for every occurrence; see occurrenceRoleIds/occurrencePersonIds
+   * for a single occurrence done by someone else. Ids only (never names) so
+   * renaming someone on the Team page updates every estimation. Purely a
+   * planning aid - never affects hours, price or any other total.
+   */
+  assignedRoleId?: string | null;
+  assignedPersonId?: string | null;
+  /** Per-occurrence role override, same indexing as plannedDates. null/missing at an index = that occurrence follows `assignedRoleId`. */
+  occurrenceRoleIds?: (string | null)[] | null;
+  /** Per-occurrence person override, same indexing as plannedDates. null/missing at an index = that occurrence follows `assignedPersonId`. */
+  occurrencePersonIds?: (string | null)[] | null;
+  /**
    * This line's own hourly rate; missing/null = the workstream's rate. Lets a
    * client-specific workstream price consulting, development and support differently.
    */
@@ -355,6 +369,13 @@ export interface EstimationState {
    * row (today's default).
    */
   ganttExpandedKeys?: string[];
+  /**
+   * The Claude tab: which prompts (SOW, proposal as Google Doc, proposal as
+   * slides) are ticked for the next hand-off to Claude, and any edit the user
+   * made to a prompt's text. See src/lib/claudePrompts.ts. Missing = nothing
+   * ticked, every prompt at its default text.
+   */
+  claudePrompts?: import("./claudePrompts").ClaudePromptsState;
 }
 
 export type EstimationStatus = "DRAFT" | "FINAL";
@@ -426,4 +447,25 @@ export interface EstimationVersionSummary {
 
 export interface EstimationVersionRecord extends EstimationVersionSummary {
   data: EstimationState;
+}
+
+/** A role Elixir staffs projects with (maintained on the Team page, stored in the database - see TeamRole in prisma/schema.prisma). */
+export interface TeamRoleRecord {
+  id: string;
+  name: string;
+  sortOrder: number;
+  archived: boolean;
+}
+
+/** A colleague who can be put on an activity; `roleId` is the role they normally fill. */
+export interface TeamMemberRecord {
+  id: string;
+  name: string;
+  roleId: string | null;
+  archived: boolean;
+}
+
+export interface TeamState {
+  roles: TeamRoleRecord[];
+  members: TeamMemberRecord[];
 }

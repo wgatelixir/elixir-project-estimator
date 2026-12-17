@@ -12,6 +12,7 @@ import type {
   OpportunityPhase,
   ProjectPhase,
   StandardWorkstream,
+  TeamState,
   ThirdPartyIntegrationState,
 } from "@/lib/types";
 import { computeEstimationTotals } from "@/lib/calculations";
@@ -39,6 +40,8 @@ import { ThirdPartyPanel } from "./ThirdPartyPanel";
 import { ElixirSyncPanel } from "./ElixirSyncPanel";
 import { HubSpotLicensePanel } from "./HubSpotLicensePanel";
 import { PlanningPage } from "./PlanningPage";
+import { ClaudePromptsPanel } from "./ClaudePromptsPanel";
+import type { ClaudePromptsState } from "@/lib/claudePrompts";
 import { ProposalSummary } from "./ProposalSummary";
 import { FOUNDATION_KEYS, HUB_KEYS } from "@/lib/workstreamGroups";
 import { isCustomWorkstream } from "@/lib/customWorkstreams";
@@ -55,6 +58,7 @@ import {
   Receipt,
   RefreshCw,
   Save,
+  Sparkles,
   Wrench,
   iconProps,
 } from "@/components/ui/icons";
@@ -66,6 +70,7 @@ const RATES_TAB_ID = "rates";
 const HUBSPOT_LICENSE_TAB_ID = "hubspot_license";
 const PLANNING_TAB_ID = "planning";
 const PROPOSAL_TAB_ID = "proposal_summary";
+const CLAUDE_TAB_ID = "claude_prompts";
 
 // Migrates topic/label/comment fields saved before bilingual support
 // existed (see migrateLegacyLocale.ts for why that needs a real template
@@ -106,7 +111,7 @@ function metaFromRecord(r: EstimationRecord): Meta {
   };
 }
 
-export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
+export function EstimationEditor({ initial, team }: { initial: EstimationRecord; team: TeamState }) {
   const router = useRouter();
   const [meta, setMeta] = useState<Meta>(metaFromRecord(initial));
   const [data, setData] = useState<EstimationState>(() => normalizeEstimationState(initial.data));
@@ -148,6 +153,7 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
           { id: PHASE_TAB_ID, label: t(UI_STRINGS.editor.tabPhase, locale), icon: LayoutGrid },
           { id: OVERVIEW_TAB_ID, label: t(UI_STRINGS.editor.tabOverview, locale), icon: LayoutDashboard },
           { id: RATES_TAB_ID, label: t(UI_STRINGS.editor.tabRates, locale), icon: Calculator },
+          { id: CLAUDE_TAB_ID, label: t(UI_STRINGS.editor.tabClaude, locale), icon: Sparkles },
           ...(FEATURES.hubspotLicense && data.hubspotLicense.enabled
             ? [{ id: HUBSPOT_LICENSE_TAB_ID, label: t(UI_STRINGS.editor.tabHubspotLicense, locale), icon: Receipt }]
             : []),
@@ -365,6 +371,11 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
   // Saved with the estimation (data.ganttExpandedKeys), same reasoning as
   // setActiveTab above - markDirty() is required for the Save button to
   // become clickable at all, not just a nice-to-have.
+  function setClaudePrompts(next: ClaudePromptsState) {
+    setData((prev) => ({ ...prev, claudePrompts: next }));
+    markDirty();
+  }
+
   function setGanttExpandedKeys(next: string[]) {
     setData((prev) => ({ ...prev, ganttExpandedKeys: next }));
     markDirty();
@@ -574,6 +585,16 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
                   onChangeGanttExpandedKeys={setGanttExpandedKeys}
                   opportunityPhase={meta.opportunityPhase}
                   closedWon={meta.closedWon}
+                  team={team}
+                  locale={locale}
+                />
+              )}
+              {activeTab === CLAUDE_TAB_ID && (
+                <ClaudePromptsPanel
+                  data={data}
+                  meta={{ id: initial.id, ...meta }}
+                  team={team}
+                  onChange={setClaudePrompts}
                   locale={locale}
                 />
               )}
@@ -612,6 +633,7 @@ export function EstimationEditor({ initial }: { initial: EstimationRecord }) {
                   onMoveLineGroup={(targetKey, mainId) => moveLineGroup(activeWorkstream.key, targetKey, mainId)}
                   pmPercent={data.pmPercent}
                   pmRate={data.pmRate}
+                  team={team}
                   locale={locale}
                 />
               )}
