@@ -490,25 +490,20 @@ function LineItemGroup({
             className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
           />
         </label>
-        {(active.activity === "Session" ||
-          active.activity === "Preparation" ||
-          active.activity === "Wrap-up" ||
-          active.activity === "Interview") && (
-          <label className="flex items-center gap-1.5" title={t(s.occurrencesTitle, locale)}>
-            {t(s.columnOccurrences, locale)}
-            <input
-              type="number"
-              min={1}
-              step={1}
-              value={active.occurrences ?? 1}
-              onChange={(e) => {
-                const value = Number(e.target.value);
-                onChange(setLineOccurrences(workstream, active.id, value >= 1 ? Math.round(value) : 1));
-              }}
-              className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
-            />
-          </label>
-        )}
+        <label className="flex items-center gap-1.5" title={t(s.occurrencesTitle, locale)}>
+          {t(s.columnOccurrences, locale)}
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={active.occurrences ?? 1}
+            onChange={(e) => {
+              const value = Number(e.target.value);
+              onChange(setLineOccurrences(workstream, active.id, value >= 1 ? Math.round(value) : 1));
+            }}
+            className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
+          />
+        </label>
         <label
           className="flex items-center gap-1.5"
           title={`${t(s.columnComplexityTitle, locale)} ${complexityDelta >= 0 ? "+" : ""}${formatHours(complexityDelta, locale)}.`}
