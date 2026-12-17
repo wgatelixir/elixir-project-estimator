@@ -13,6 +13,7 @@ import { allOccurrences, occurrenceSpan, formatPlannedDate } from "./planning";
 import { buildEstimationExport, type ExportLine, type ExportMeta } from "./export/model";
 import { formatCurrency, formatHours, formatPercent } from "./format";
 import { personName, roleName } from "./teamUtils";
+import { computeCapacity } from "./capacity";
 import type { EstimationState, StandardLineItem, TeamState } from "./types";
 
 function lineItemsById(data: EstimationState): Map<string, StandardLineItem> {
@@ -177,6 +178,30 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
       out.push("Er zijn nog geen rollen of personen toegewezen aan de onderdelen.");
       out.push("");
     }
+  }
+
+  // Bezetting: hours per role/person, from the same calculation as the Staffing tab.
+  const capacity = computeCapacity(data, team);
+  if (capacity.persons.some((r) => r.kind === "entry") || capacity.roles.some((r) => r.kind === "entry")) {
+    out.push("### Bezetting (uren per rol en per persoon)");
+    out.push("");
+    const row = (name: string, r: (typeof capacity.roles)[number]) => {
+      const months = capacity.months.filter((m) => r.byMonth[m]).map((m) => `${m}: ${hrs(r.byMonth[m])}`);
+      const extra = [...months, r.unscheduledHours ? `zonder datum: ${hrs(r.unscheduledHours)}` : null].filter(Boolean).join("; ");
+      return `- ${name}: ${hrs(r.hours)}${extra ? ` (${extra})` : ""}`;
+    };
+    for (const r of capacity.roles) {
+      const name = r.kind === "unassigned" ? "Niet toegewezen" : r.kind === "incomplete" ? "Persoon zonder rol" : (roleName(team, r.id) ?? "(verwijderd)");
+      out.push(row(`Rol ${name}`, r));
+    }
+    for (const r of capacity.persons) {
+      if (r.kind === "unassigned") continue;
+      const name = r.kind === "incomplete" ? "Rol zonder persoon" : (personName(team, r.id) ?? "(verwijderd)");
+      out.push(row(name, r));
+    }
+    if (capacity.unassignedHours > 0) out.push(`- Nog niet toegewezen: ${hrs(capacity.unassignedHours)} van ${hrs(capacity.lineHours)} aan activiteiten.`);
+    if (capacity.pmPercentHours > 0) out.push(`- Projectmanagement als percentage (${hrs(capacity.pmPercentHours)}) is hierin niet aan personen toegerekend.`);
+    out.push("");
   }
 
   return out.join("\n").trimEnd() + "\n";

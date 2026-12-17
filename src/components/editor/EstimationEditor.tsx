@@ -42,6 +42,7 @@ import { ElixirSyncPanel } from "./ElixirSyncPanel";
 import { HubSpotLicensePanel } from "./HubSpotLicensePanel";
 import { PlanningPage } from "./PlanningPage";
 import { ClaudePromptsPanel } from "./ClaudePromptsPanel";
+import { CapacityPanel } from "./CapacityPanel";
 import type { ClaudePromptsState } from "@/lib/claudePrompts";
 import { ProposalSummary } from "./ProposalSummary";
 import { FOUNDATION_KEYS, HUB_KEYS } from "@/lib/workstreamGroups";
@@ -60,6 +61,7 @@ import {
   RefreshCw,
   Save,
   Sparkles,
+  Users,
   Wrench,
   iconProps,
 } from "@/components/ui/icons";
@@ -72,6 +74,7 @@ const HUBSPOT_LICENSE_TAB_ID = "hubspot_license";
 const PLANNING_TAB_ID = "planning";
 const PROPOSAL_TAB_ID = "proposal_summary";
 const CLAUDE_TAB_ID = "claude_prompts";
+const CAPACITY_TAB_ID = "capacity";
 
 // Migrates topic/label/comment fields saved before bilingual support
 // existed (see migrateLegacyLocale.ts for why that needs a real template
@@ -159,7 +162,10 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
             ? [{ id: HUBSPOT_LICENSE_TAB_ID, label: t(UI_STRINGS.editor.tabHubspotLicense, locale), icon: Receipt }]
             : []),
           ...(data.planningEnabled
-            ? [{ id: PLANNING_TAB_ID, label: t(UI_STRINGS.editor.tabPlanning, locale), icon: Calendar }]
+            ? [
+                { id: PLANNING_TAB_ID, label: t(UI_STRINGS.editor.tabPlanning, locale), icon: Calendar },
+                { id: CAPACITY_TAB_ID, label: t(UI_STRINGS.editor.tabCapacity, locale), icon: Users },
+              ]
             : []),
         ],
       },
@@ -590,6 +596,7 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
                   locale={locale}
                 />
               )}
+              {activeTab === CAPACITY_TAB_ID && data.planningEnabled && <CapacityPanel data={data} team={team} locale={locale} />}
               {activeTab === CLAUDE_TAB_ID && (
                 <ClaudePromptsPanel
                   data={data}

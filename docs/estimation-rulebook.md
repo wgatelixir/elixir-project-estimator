@@ -285,6 +285,34 @@ hours, price or any total.
   are rewritten into the lists on load by `migrateAssignees`
   (`src/lib/migrateAssignees.ts`); the Zod schema still accepts the old fields.
 
+### Staffing tab - bezetting per role and per person (2026-12-17)
+
+A "Staffing" (Bezetting) tab, shown next to Planning (so only while Planning
+is on for the estimation), adds up the hours per role and per person from the
+assignments above - `computeCapacity` in `src/lib/capacity.ts`. Read-only;
+nothing feeds back into any total.
+
+- **Hours**: one assignee row on one occurrence is one *slot*, worth
+  (standard effort + complexity) hours (x months on a retainer). That is the
+  same formula as Final Effort = (std + complexity) x people x occurrences,
+  so assigned + not-assigned slots always add up to the activities' hours.
+  Slots nobody was assigned to (line needs 2 people, 1 named) are shown as
+  **Not assigned**, never silently dropped.
+- **Naming more people than the line's People field** is allowed but flagged:
+  those hours are not in the estimation's budget.
+- **Timing**: hours sit in the month of the occurrence's *start* date; no date
+  = "No date yet". A person with more than 8 hours starting on one day is
+  flagged (`HOURS_PER_DAY`) - a rule of thumb, because Team has no capacity
+  or availability field. Add one if real overbooking checks are wanted.
+- **A person's role** is the row's role, else their usual role from the Team
+  page; a person without either goes in "Person without a role"; a role with
+  no named person goes in "Role without a person yet".
+- **Not included**: percentage-based project management (not a line, so not
+  attributable - shown as its own figure; add an explicit Project Management
+  line to have it staffed) and the Third Party / ElixirSync integrations
+  (no occurrences or assignees).
+- The same figures go into the Claude data block (section "Bezetting").
+
 ### Claude prompts tab (2026-12-17)
 
 An editor tab (nav item "Claude prompts") with three ticking prompts - **SOW**,

@@ -40,6 +40,7 @@ export {
   Sparkles,
   Trash2,
   User,
+  Users,
   Wrench,
   X,
 } from "lucide-react";
