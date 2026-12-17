@@ -537,6 +537,10 @@ export const UI_STRINGS = {
     columnTopic: { en: "Topic", nl: "Onderwerp" },
     columnStd: { en: "Std", nl: "Std" },
     columnOccurrencesShort: { en: "Times", nl: "Keer" },
+    finalHoursIncludeNote: {
+      en: "Where a row is a session or interview, its hours already include that session or interview's own preparation and wrap-up time.",
+      nl: "Waar een regel een sessie of interview is, zijn de uren al inclusief de bijbehorende voorbereiding en afronding.",
+    },
     columnComplexity: { en: "Complexity", nl: "Complexiteit" },
     columnFinal: { en: "Final", nl: "Uiteindelijk" },
     noLineItems: { en: "No line items in this workstream.", nl: "Geen regels in deze workstream." },

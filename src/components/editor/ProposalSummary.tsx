@@ -417,6 +417,11 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
     const legendBands = (ws.custom ? CUSTOM_ACTIVITY_LEGEND : UNIVERSAL_ACTIVITY_LEGEND).filter((band) =>
       presentBands.has(band)
     );
+    // Only relevant when at least one row here actually folds in its own
+    // Preparation/Wrap-up - a workstream with nothing linked (e.g. a custom
+    // workstream priced purely as Consulting) has nothing for the note to
+    // explain.
+    const hasLinkedGroups = groups.some((g) => g.childItems.length > 0);
     const wTotals = totals.workstreams.find((w) => w.key === ws.key)!;
     const hours = wTotals.hours;
     const retainer = wTotals.retainer;
@@ -594,6 +599,11 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
               </tr>
             </tfoot>
           </table>
+          {hasLinkedGroups && (
+            <p className="border-t border-slate-100 px-3 py-1 text-[10px] text-slate-400 print:text-[11px]">
+              {t(s.finalHoursIncludeNote, locale)}
+            </p>
+          )}
           <PanelLegend
             variant="standard"
             position="bottom"
@@ -779,6 +789,9 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
     content: (
       <SectionCard title={t(s.sessionsOverview, locale)}>
         <SessionsOverviewTable workstreams={enabledWorkstreams} locale={locale} />
+        <p className="border-t border-slate-100 px-3 py-1 text-[10px] text-slate-400 print:text-[11px]">
+          {t(s.finalHoursIncludeNote, locale)}
+        </p>
       </SectionCard>
     ),
   });
