@@ -15,6 +15,8 @@ const complexityTableSchema = z.record(z.string(), complexityTableEntrySchema);
 const phaseSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]).nullable().optional();
 const stageSchema = z.enum(["proposal", "closed_won"]).optional();
 
+const assigneeSchema = z.object({ roleId: z.string().nullable(), personId: z.string().nullable() });
+
 const standardLineItemSchema = z.object({
   id: z.string(),
   activity: z.enum([
@@ -47,6 +49,9 @@ const standardLineItemSchema = z.object({
   occurrenceTopics: z.array(localizedStringSchema.nullable()).nullable().optional(),
   occurrenceEndDates: z.array(z.string().nullable()).nullable().optional(),
   occurrenceParentLinks: z.array(z.number().int().nullable()).nullable().optional(),
+  assignees: z.array(assigneeSchema).optional(),
+  occurrenceAssignees: z.array(z.array(assigneeSchema).nullable()).nullable().optional(),
+  // Deprecated first-version fields - still accepted so a stale pre-deploy tab can't fail validation; rewritten into `assignees` on load.
   assignedRoleId: z.string().nullable().optional(),
   assignedPersonId: z.string().nullable().optional(),
   occurrenceRoleIds: z.array(z.string().nullable()).nullable().optional(),

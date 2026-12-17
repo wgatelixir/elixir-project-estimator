@@ -234,9 +234,12 @@ export function PlanningCalendar({
                   const ref: OccurrenceRef = { wsKey: occ.wsKey, itemId: occ.itemId, occurrenceIndex: occ.occurrenceIndex };
                   const isRange = occ.rangeStart !== occ.rangeEnd;
                   const rangeTitle = isRange ? ` · ${formatPlannedDate(occ.rangeStart, locale)} – ${formatPlannedDate(occ.rangeEnd, locale)}` : "";
-                  const who = personName(team, occ.personId);
-                  const role = roleName(team, occ.roleId);
-                  const assignee = [who, role].filter(Boolean).join(" · ");
+                  const names = occ.assignees.map((a) => personName(team, a.personId) ?? roleName(team, a.roleId)).filter((n): n is string => !!n);
+                  const who = names.length > 0 ? names.join(", ") : null;
+                  const assignee = occ.assignees
+                    .map((a) => [personName(team, a.personId), roleName(team, a.roleId)].filter(Boolean).join(" - "))
+                    .filter(Boolean)
+                    .join(", ");
                   const title = `${t(style.label, locale)}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${assignee ? ` · ${assignee}` : ""}`;
                   return (
                     <div
@@ -253,7 +256,7 @@ export function PlanningCalendar({
                       <span className="min-w-0 whitespace-normal break-words">
                         <span className="font-semibold">{t(style.label, locale)}</span>
                         <span className="block">{occ.topic[locale]}</span>
-                        {(who ?? role) && <span className="block opacity-70">{who ?? role}</span>}
+                        {who && <span className="block opacity-70">{who}</span>}
                       </span>
                       <button
                         onClick={() => onUnschedule(ref)}

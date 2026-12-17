@@ -111,6 +111,10 @@ export const UI_STRINGS = {
     roleTitle: { en: "Which role does this work (from the Team page)?", nl: "Welke rol voert dit uit (uit de Team-pagina)?" },
     personTitle: { en: "Which Elixir person does this work (from the Team page)?", nl: "Welke Elixir-medewerker voert dit uit (uit de Team-pagina)?" },
     manage: { en: "Manage team", nl: "Team beheren" },
+    addPerson: { en: "Add person", nl: "Persoon toevoegen" },
+    removePerson: { en: "Remove this person", nl: "Deze persoon verwijderen" },
+    assignedOf: { en: "{assigned} of {count} people assigned", nl: "{assigned} van {count} personen toegewezen" },
+    fromSession: { en: "From the session:", nl: "Van de sessie:" },
     lineTitle: {
       en: "Default for every occurrence of this line - a single occurrence can be given someone else on the Planning tab.",
       nl: "Standaard voor elke keer dat deze regel plaatsvindt - één keer kan op het tabblad Planning aan iemand anders worden toegewezen.",

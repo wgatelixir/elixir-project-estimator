@@ -259,17 +259,31 @@ hours, price or any total.
   estimations store only ids, so an archived entry keeps showing its name on
   old estimations and just drops out of the pickers. Nothing is seeded; the
   page offers suggested roles as one-click chips.
-- **Per line** (editor, next to Occurrences): a default role + person for
-  every occurrence (`assignedRoleId`, `assignedPersonId` on the line).
-- **Per occurrence** (Planning tab, on each card): role + person for that one
-  occurrence (`occurrenceRoleIds`, `occurrencePersonIds`), overriding the line
-  default - same mechanism as the per-occurrence topic. Not blocked by the
-  "locked once the contract is sent" rule: people are usually picked after
-  signing. Removing/restoring an occurrence moves these along with the others.
-- Picking a person fills in their usual role when no role is set yet.
-- The assignee shows on the calendar chips (name, else role).
-- A linked Preparation/Wrap-up line has its own assignee; it does **not**
-  follow its Session/Interview automatically.
+- **Several people per activity**: a line can need more than one Elixir person
+  (its "people" count), so who does it is a **list**, one row (role + person)
+  per Elixir person - not a single pick. A hint shows "x of n people assigned"
+  against the line's people count.
+- **Per line** (editor, next to Occurrences): the default list for every
+  occurrence (`assignees` on the line).
+- **Per occurrence** (Planning tab, on each card): the list for that one
+  occurrence (`occurrenceAssignees`), overriding the line default - same
+  mechanism as the per-occurrence topic. An empty list on an occurrence means
+  "nobody", on purpose. Not blocked by the "locked once the contract is sent"
+  rule: people are usually picked after signing. Removing/restoring an
+  occurrence moves these along with the others.
+- Picking a person fills in their usual role when the row has no role yet.
+- The assignees show on the calendar chips (names, else roles).
+- **Preparation / Wrap-up choose from the session's people**: a linked
+  Preparation/Wrap-up line does not inherit its Session's people
+  automatically (the person preparing is often only one of them), but offers
+  them as one-click chips ("From the session: Anna, Bob") - click to put that
+  person on the prep/wrap-up, click again to take them off. Anyone else can
+  still be added with the row selects. The chips follow the Session's
+  occurrence the prep is linked to.
+- Estimations saved with the first version (one role + one person per line,
+  `assignedRoleId`/`assignedPersonId`/`occurrenceRoleIds`/`occurrencePersonIds`)
+  are rewritten into the lists on load by `migrateAssignees`
+  (`src/lib/migrateAssignees.ts`); the Zod schema still accepts the old fields.
 
 ### Claude prompts tab (2026-12-17)
 

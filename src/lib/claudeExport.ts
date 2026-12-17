@@ -128,14 +128,19 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
   const occs = allOccurrences(data).filter((o) => !o.linkedTo);
   const scheduled = occs.filter((o) => o.date).sort((a, b) => (a.date! < b.date! ? -1 : a.date! > b.date! ? 1 : 0));
   const unscheduled = occs.length - scheduled.length;
-  if (scheduled.length > 0 || occs.some((o) => o.personId || o.roleId)) {
+  const hasPeople = occs.some((o) => o.assignees.some((a) => a.personId || a.roleId));
+  if (scheduled.length > 0 || hasPeople) {
     out.push("### Planning en team");
     out.push("");
-    const who = (o: (typeof occs)[number]) => {
-      const p = personName(team, o.personId);
-      const r = roleName(team, o.roleId);
-      return [p, r ? `(${r})` : null].filter(Boolean).join(" ");
-    };
+    const who = (o: (typeof occs)[number]) =>
+      o.assignees
+        .map((a) => {
+          const p = personName(team, a.personId);
+          const r = roleName(team, a.roleId);
+          return [p, r ? `(${r})` : null].filter(Boolean).join(" ");
+        })
+        .filter(Boolean)
+        .join(", ");
     for (const o of scheduled) {
       const span = occurrenceSpan(o.date!, o.endDate);
       const when = span.start === span.end ? formatPlannedDate(span.start, locale) : `${formatPlannedDate(span.start, locale)} t/m ${formatPlannedDate(span.end, locale)}`;
@@ -145,22 +150,26 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
     if (unscheduled > 0) out.push(`- Nog niet ingepland: ${unscheduled} onderdeel/onderdelen zonder datum.`);
     out.push("");
 
+    // Counted over every occurrence including linked prep/wrap-up, so the load per person is real; a person is counted once per occurrence.
     const perPerson = new Map<string, { name: string; roles: Set<string>; count: number }>();
     const rolesOnly = new Map<string, number>();
-    for (const o of occs) {
-      const p = personName(team, o.personId);
-      const r = roleName(team, o.roleId);
-      if (p) {
-        const entry = perPerson.get(o.personId!) ?? { name: p, roles: new Set<string>(), count: 0 };
-        if (r) entry.roles.add(r);
-        entry.count += 1;
-        perPerson.set(o.personId!, entry);
-      } else if (r) {
-        rolesOnly.set(r, (rolesOnly.get(r) ?? 0) + 1);
+    const allOccs = allOccurrences(data);
+    for (const o of allOccs) {
+      for (const a of o.assignees) {
+        const p = personName(team, a.personId);
+        const r = roleName(team, a.roleId);
+        if (p && a.personId) {
+          const entry = perPerson.get(a.personId) ?? { name: p, roles: new Set<string>(), count: 0 };
+          if (r) entry.roles.add(r);
+          entry.count += 1;
+          perPerson.set(a.personId, entry);
+        } else if (r) {
+          rolesOnly.set(r, (rolesOnly.get(r) ?? 0) + 1);
+        }
       }
     }
     if (perPerson.size > 0 || rolesOnly.size > 0) {
-      out.push("Team (op basis van de toewijzing per onderdeel):");
+      out.push("Team (op basis van de toewijzing per onderdeel, inclusief voorbereiding en wrap-up):");
       for (const e of perPerson.values()) out.push(`- ${e.name}${e.roles.size ? ` - ${[...e.roles].join(", ")}` : ""}: betrokken bij ${e.count} onderdeel/onderdelen`);
       for (const [r, n] of rolesOnly) out.push(`- Rol ${r} (nog zonder naam): ${n} onderdeel/onderdelen`);
       out.push("");

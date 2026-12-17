@@ -510,9 +510,10 @@ function LineItemGroup({
         <span className="flex items-center gap-1.5" title={`${t(UI_STRINGS.assignee.lineTitle, locale)} ${t(UI_STRINGS.assignee.planningOnly, locale)}`}>
           <AssigneePicker
             team={team}
-            roleId={active.assignedRoleId ?? null}
-            personId={active.assignedPersonId ?? null}
-            onChange={(assignedRoleId, assignedPersonId) => updateItem(active.id, { assignedRoleId, assignedPersonId })}
+            value={active.assignees ?? []}
+            onChange={(assignees) => updateItem(active.id, { assignees })}
+            peopleCount={activePeopleCount}
+            suggestions={active.linkedTo ? (workstream.items.find((it) => it.id === active.linkedTo)?.assignees ?? []) : []}
             locale={locale}
           />
         </span>

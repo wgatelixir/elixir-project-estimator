@@ -106,18 +106,28 @@ export interface StandardLineItem {
    */
   occurrenceParentLinks?: (number | null)[] | null;
   /**
-   * Who does this line, for project planning: a role (TeamRole id) and a
-   * person (TeamMember id), both from the Team page. This is the line's
-   * default for every occurrence; see occurrenceRoleIds/occurrencePersonIds
-   * for a single occurrence done by someone else. Ids only (never names) so
-   * renaming someone on the Team page updates every estimation. Purely a
-   * planning aid - never affects hours, price or any other total.
+   * Who does this line, for project planning: one entry per Elixir person
+   * (a line can need several - see `peopleCount`), each a role (TeamRole id)
+   * and/or a person (TeamMember id) from the Team page. This is the line's
+   * default for every occurrence; `occurrenceAssignees` overrides it for a
+   * single occurrence. Ids only (never names) so renaming someone on the
+   * Team page updates every estimation. Purely a planning aid - never
+   * affects hours, price or any other total.
    */
+  assignees?: Assignee[];
+  /**
+   * Per-occurrence override, same indexing as plannedDates. null/missing at
+   * an index = that occurrence follows `assignees`; an empty array = nobody
+   * on that occurrence, on purpose.
+   */
+  occurrenceAssignees?: (Assignee[] | null)[] | null;
+  /** @deprecated Single role/person fields from the first version of the Team feature; rewritten into `assignees` on load by migrateAssignees and never written. */
   assignedRoleId?: string | null;
+  /** @deprecated See assignedRoleId. */
   assignedPersonId?: string | null;
-  /** Per-occurrence role override, same indexing as plannedDates. null/missing at an index = that occurrence follows `assignedRoleId`. */
+  /** @deprecated See assignedRoleId. */
   occurrenceRoleIds?: (string | null)[] | null;
-  /** Per-occurrence person override, same indexing as plannedDates. null/missing at an index = that occurrence follows `assignedPersonId`. */
+  /** @deprecated See assignedRoleId. */
   occurrencePersonIds?: (string | null)[] | null;
   /**
    * This line's own hourly rate; missing/null = the workstream's rate. Lets a
@@ -450,6 +460,12 @@ export interface EstimationVersionRecord extends EstimationVersionSummary {
 }
 
 /** A role Elixir staffs projects with (maintained on the Team page, stored in the database - see TeamRole in prisma/schema.prisma). */
+/** One Elixir person on an activity: a role and/or a named person (TeamRole / TeamMember ids). Either can be empty while it's still being filled in. */
+export interface Assignee {
+  roleId: string | null;
+  personId: string | null;
+}
+
 export interface TeamRoleRecord {
   id: string;
   name: string;

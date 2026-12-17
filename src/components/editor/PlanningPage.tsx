@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { EstimationState, LineActivityType, Locale, LocalizedString, OpportunityPhase, StandardWorkstream, TeamState } from "@/lib/types";
+import type { Assignee, EstimationState, LineActivityType, Locale, LocalizedString, OpportunityPhase, StandardWorkstream, TeamState } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, CUSTOM_ACTIVITY_LEGEND, classifyActivity, type ActivityBand } from "@/lib/style";
 import {
@@ -19,8 +19,8 @@ import {
   setOccurrenceDate,
   setOccurrenceEndDate,
   setOccurrenceParentLink,
-  setOccurrencePerson,
-  setOccurrenceRole,
+  setOccurrenceAssignees,
+  occurrenceAssignees,
   setOccurrenceTopic,
   shiftOccurrence,
   todayISODate,
@@ -90,7 +90,8 @@ function OccurrenceCard({
   parentOptions,
   onChangeParentLink,
   team,
-  onChangeAssignee,
+  suggestions,
+  onChangeAssignees,
   locked,
   locale,
 }: {
@@ -111,8 +112,10 @@ function OccurrenceCard({
   parentOptions: ParentOccurrenceOption[] | null;
   onChangeParentLink: (parentIndex: number) => void;
   team: TeamState;
+  /** For a linked Preparation/Wrap-up: the people on its Session, offered as a pick-list. Empty for everything else. */
+  suggestions: Assignee[];
   /** Who does this one occurrence - deliberately not blocked by `locked`: the people are usually picked after the deal is signed. */
-  onChangeAssignee: (roleId: string | null, personId: string | null) => void;
+  onChangeAssignees: (next: Assignee[]) => void;
   locked: boolean;
   locale: Locale;
 }) {
@@ -226,7 +229,7 @@ function OccurrenceCard({
         </div>
       )}
       <div className="mt-1.5">
-        <AssigneePicker team={team} roleId={occ.roleId} personId={occ.personId} onChange={onChangeAssignee} locale={locale} compact />
+        <AssigneePicker team={team} value={occ.assignees} onChange={onChangeAssignees} peopleCount={occ.peopleCount} suggestions={suggestions} locale={locale} compact />
       </div>
     </div>
   );
@@ -399,11 +402,18 @@ export function PlanningPage({
     onChangeWorkstream(ref.wsKey, setOccurrenceTopic(ws, ref.itemId, ref.occurrenceIndex, locale, topic));
   }
 
-  function assignOcc(ref: OccurrenceRef, roleId: string | null, personId: string | null) {
+  function assignOcc(ref: OccurrenceRef, list: Assignee[]) {
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
-    const withRole = setOccurrenceRole(ws, ref.itemId, ref.occurrenceIndex, roleId);
-    onChangeWorkstream(ref.wsKey, setOccurrencePerson(withRole, ref.itemId, ref.occurrenceIndex, personId));
+    onChangeWorkstream(ref.wsKey, setOccurrenceAssignees(ws, ref.itemId, ref.occurrenceIndex, list));
+  }
+
+  /** The people on the Session a Preparation/Wrap-up occurrence belongs to - so who prepares or writes up is chosen from them. */
+  function sessionPeople(occ: PlannedOccurrence): Assignee[] {
+    if (!occ.linkedTo) return [];
+    const ws = data.standardWorkstreams.find((w) => w.key === occ.wsKey);
+    const parent = ws?.items.find((it) => it.id === occ.linkedTo);
+    return parent ? occurrenceAssignees(parent, occ.parentOccurrenceIndex ?? 0) : [];
   }
 
   function setEndDate(ref: OccurrenceRef, date: string | null) {
@@ -463,8 +473,7 @@ export function PlanningPage({
       date: occurrenceDate(item, ref.occurrenceIndex),
       endDate: occurrenceEndDate(item, ref.occurrenceIndex),
       parentLinkOverride: item.occurrenceParentLinks?.[ref.occurrenceIndex] ?? null,
-      roleOverride: item.occurrenceRoleIds?.[ref.occurrenceIndex] ?? null,
-      personOverride: item.occurrencePersonIds?.[ref.occurrenceIndex] ?? null,
+      assigneesOverride: item.occurrenceAssignees?.[ref.occurrenceIndex] ?? null,
     };
     setRemovedHistory((prev) => [removed, ...prev].slice(0, MAX_REMOVED_HISTORY));
     onChangeWorkstream(ref.wsKey, removeOccurrence(ws, ref.itemId, ref.occurrenceIndex));
@@ -710,7 +719,8 @@ export function PlanningPage({
                       parentOptions={parentOccurrenceOptions(occ)}
                       onChangeParentLink={(idx) => setParentLink(occ, idx)}
                       team={team}
-                      onChangeAssignee={(roleId, personId) => assignOcc(occ, roleId, personId)}
+                      suggestions={sessionPeople(occ)}
+                      onChangeAssignees={(list) => assignOcc(occ, list)}
                       onAddOccurrence={() => addOcc(occ)}
                       onRemoveOccurrence={() => removeOcc(occ)}
                       onUnschedule={() => {}}
@@ -764,7 +774,8 @@ export function PlanningPage({
                       parentOptions={parentOccurrenceOptions(occ)}
                       onChangeParentLink={(idx) => setParentLink(occ, idx)}
                       team={team}
-                      onChangeAssignee={(roleId, personId) => assignOcc(occ, roleId, personId)}
+                      suggestions={sessionPeople(occ)}
+                      onChangeAssignees={(list) => assignOcc(occ, list)}
                       onAddOccurrence={() => addOcc(occ)}
                       onRemoveOccurrence={() => removeOcc(occ)}
                       onUnschedule={() => assign(occ, null)}

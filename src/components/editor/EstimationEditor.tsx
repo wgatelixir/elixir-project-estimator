@@ -21,6 +21,7 @@ import { createDefaultHubSpotLicenseState } from "@/lib/hubspotPricing";
 import { DEFAULT_SERVICE_RATE } from "@/lib/templates";
 import { migrateLegacyLocaleFields } from "@/lib/migrateLegacyLocale";
 import { migrateActivityTypes } from "@/lib/migrateActivityTypes";
+import { migrateAssignees } from "@/lib/migrateAssignees";
 import { isLegacyTemplate, upgradeToCurrentTemplate } from "@/lib/upgradeTemplate";
 import { backfillTemplateLinks } from "@/lib/lineLinks";
 import { refreshTemplateComments } from "@/lib/templateComments";
@@ -81,7 +82,7 @@ const CLAUDE_TAB_ID = "claude_prompts";
 // / "English" anyway.
 function normalizeEstimationState(data: EstimationState): EstimationState {
   return {
-    ...refreshTemplateComments(backfillTemplateLinks(migrateLegacyLocaleFields(migrateActivityTypes(data)))),
+    ...refreshTemplateComments(backfillTemplateLinks(migrateLegacyLocaleFields(migrateActivityTypes(migrateAssignees(data))))),
     hubspotLicense: data.hubspotLicense ?? createDefaultHubSpotLicenseState(),
     locale: data.locale ?? "en",
     serviceRate: data.serviceRate ?? DEFAULT_SERVICE_RATE,
