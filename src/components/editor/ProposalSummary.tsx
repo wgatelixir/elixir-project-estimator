@@ -8,6 +8,8 @@ import {
   resolvePhase,
   resolveLinePhase,
   lineItemFinalEffort,
+  lineItemOccurrences,
+  lineItemPeopleCount,
   lineItemPrice,
   lineItemRate,
   thirdPartyLineItemHours,
@@ -83,6 +85,30 @@ function PhasePill({ phase, locale }: { phase: ProjectPhase | null; locale: Loca
     <span className="mt-0.5 inline-flex w-fit items-center whitespace-nowrap rounded bg-brand-indigo/10 px-1.5 py-0.5 text-[10px] font-medium text-brand-indigo print:text-[11px]">
       {phase === null ? t(s.phaseNotApplicable, locale) : `${t(s.phase, locale)} ${phase}`}
     </span>
+  );
+}
+
+/**
+ * How many people and how many times this row's own total was actually
+ * multiplied by - same "×2 people ×3 occurrences" wording the editor's own
+ * WorkstreamPanel shows under a line's hours, so a client can see why the
+ * Final/Amount figure is what it is rather than just the end result. Hidden
+ * entirely at the default of 1/1 (true for most lines), same as the editor.
+ */
+function PeopleOccurrencesHint({ peopleCount, occurrences, locale }: { peopleCount: number; occurrences: number; locale: Locale }) {
+  const w = UI_STRINGS.workstreamPanel;
+  if (peopleCount <= 1 && occurrences <= 1) return null;
+  const parts = [
+    peopleCount > 1 ? `×${peopleCount} ${t(w.columnPeopleCount, locale).toLowerCase()}` : null,
+    occurrences > 1 ? `×${occurrences} ${t(w.columnOccurrences, locale).toLowerCase()}` : null,
+  ].filter(Boolean);
+  return (
+    <div
+      className="text-[10px] tabular-nums text-slate-400 print:text-[11px]"
+      title={`${t(w.peopleCountTitle, locale)} ${t(w.occurrencesTitle, locale)}`}
+    >
+      {parts.join(" ")}
+    </div>
   );
 }
 
@@ -469,6 +495,12 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
                 // A single effective rate only makes sense to show when there's
                 // nothing else in the group that might carry a different one.
                 const singleRate = childItems.length === 0 ? lineItemRate(main, ws) : null;
+                // The session/interview's own people/occurrences count - not
+                // summed across the group, since these describe the booking
+                // itself (how many people attend, how many times it runs),
+                // not something that compounds across its own prep/wrap-up.
+                const mainPeopleCount = lineItemPeopleCount(main);
+                const mainOccurrences = lineItemOccurrences(main);
                 return (
                   <tr key={main.id} className={`${activityStyle.rowBg} print:break-inside-avoid`}>
                     <td className="px-3 py-1">
@@ -504,6 +536,7 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
                         </td>
                         <td className="px-3 py-1 text-right tabular-nums font-medium text-brand-ink">
                           {formatCurrency(combinedPrice, locale)}
+                          <PeopleOccurrencesHint peopleCount={mainPeopleCount} occurrences={mainOccurrences} locale={locale} />
                         </td>
                       </>
                     ) : (
@@ -514,6 +547,7 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
                         </td>
                         <td className="px-3 py-1 text-right tabular-nums font-medium text-brand-ink">
                           {formatHours(combinedFinal, locale)}
+                          <PeopleOccurrencesHint peopleCount={mainPeopleCount} occurrences={mainOccurrences} locale={locale} />
                         </td>
                       </>
                     )}
