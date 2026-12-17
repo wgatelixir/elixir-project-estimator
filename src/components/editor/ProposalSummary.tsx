@@ -46,7 +46,13 @@ interface Meta {
 // Fixed column widths so every table of a given shape lines up with every
 // other table of that shape, down the whole page - not just internally
 // consistent within its own SectionCard.
-const WORKSTREAM_COLS = ["12%", "42%", "9%", "19%", "18%"];
+// People/Occurrences carry more client-facing weight than the template's own
+// "Standard" baseline hours (how many Elixir people are involved, how many
+// times a session/interview runs) - shown as their own columns instead, and
+// the Std column dropped. Two separate widths since the two table shapes no
+// longer have the same column count once Std only ever applied to one of them.
+const WORKSTREAM_COLS_STANDARD = ["12%", "40%", "10%", "9%", "15%", "14%"];
+const WORKSTREAM_COLS_CUSTOM = ["12%", "30%", "10%", "9%", "10%", "12%", "17%"];
 const THIRD_PARTY_COLS = ["10%", "24%", "16%", "16%", "20%", "14%"];
 const ELIXIRSYNC_COLS = ["75%", "25%"];
 
@@ -85,30 +91,6 @@ function PhasePill({ phase, locale }: { phase: ProjectPhase | null; locale: Loca
     <span className="mt-0.5 inline-flex w-fit items-center whitespace-nowrap rounded bg-brand-indigo/10 px-1.5 py-0.5 text-[10px] font-medium text-brand-indigo print:text-[11px]">
       {phase === null ? t(s.phaseNotApplicable, locale) : `${t(s.phase, locale)} ${phase}`}
     </span>
-  );
-}
-
-/**
- * How many people and how many times this row's own total was actually
- * multiplied by - same "×2 people ×3 occurrences" wording the editor's own
- * WorkstreamPanel shows under a line's hours, so a client can see why the
- * Final/Amount figure is what it is rather than just the end result. Hidden
- * entirely at the default of 1/1 (true for most lines), same as the editor.
- */
-function PeopleOccurrencesHint({ peopleCount, occurrences, locale }: { peopleCount: number; occurrences: number; locale: Locale }) {
-  const w = UI_STRINGS.workstreamPanel;
-  if (peopleCount <= 1 && occurrences <= 1) return null;
-  const parts = [
-    peopleCount > 1 ? `×${peopleCount} ${t(w.columnPeopleCount, locale).toLowerCase()}` : null,
-    occurrences > 1 ? `×${occurrences} ${t(w.columnOccurrences, locale).toLowerCase()}` : null,
-  ].filter(Boolean);
-  return (
-    <div
-      className="text-[10px] tabular-nums text-slate-400 print:text-[11px]"
-      title={`${t(w.peopleCountTitle, locale)} ${t(w.occurrencesTitle, locale)}`}
-    >
-      {parts.join(" ")}
-    </div>
   );
 }
 
@@ -451,11 +433,13 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
           subtitle={`${phasePrefix(ws.phase)}${typePrefix}${retainerPrefix}${formatHours(hours, locale)} · ${formatCurrency(wTotals.price, locale)}`}
         >
           <table className="w-full table-fixed text-left">
-            <ColGroup widths={WORKSTREAM_COLS} />
+            <ColGroup widths={ws.custom ? WORKSTREAM_COLS_CUSTOM : WORKSTREAM_COLS_STANDARD} />
             <thead className="border-b border-slate-200 text-[10px] uppercase tracking-wide text-slate-400 print:text-[11px]">
               <tr>
                 <th className="truncate px-3 py-1 font-medium">{t(s.columnActivity, locale)}</th>
                 <th className="truncate px-3 py-1 font-medium">{t(s.columnTopic, locale)}</th>
+                <th className="truncate px-3 py-1 text-right font-medium">{t(UI_STRINGS.workstreamPanel.columnPeopleCount, locale)}</th>
+                <th className="truncate px-3 py-1 text-right font-medium">{t(s.columnOccurrencesShort, locale)}</th>
                 {ws.custom ? (
                   <>
                     <th className="truncate px-3 py-1 text-right font-medium">{t(UI_STRINGS.workstreamPanel.columnHours, locale)}</th>
@@ -467,7 +451,6 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
                   </>
                 ) : (
                   <>
-                    <th className="truncate px-3 py-1 text-right font-medium">{t(s.columnStd, locale)}</th>
                     <th className="truncate px-3 py-1 font-medium">{t(s.columnComplexity, locale)}</th>
                     <th className="truncate px-3 py-1 text-right font-medium">
                       {t(s.columnFinal, locale)}
@@ -489,7 +472,6 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
                 // Setup/build work) renders exactly as before.
                 const groupItems = [main, ...childItems];
                 const activityStyle = ACTIVITY_STYLES[classifyActivity(main.activity)];
-                const combinedStandard = groupItems.reduce((sum, it) => sum + it.standardEffort, 0);
                 const combinedFinal = groupItems.reduce((sum, it) => sum + lineItemFinalEffort(it, ws), 0);
                 const combinedPrice = groupItems.reduce((sum, it) => sum + lineItemPrice(it, ws), 0);
                 // A single effective rate only makes sense to show when there's
@@ -525,6 +507,8 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
                         <PhasePill phase={resolveLinePhase(main.phase, wTotals.phase)} locale={locale} />
                       )}
                     </td>
+                    <td className="px-3 py-1 text-right tabular-nums text-slate-600">{mainPeopleCount}</td>
+                    <td className="px-3 py-1 text-right tabular-nums text-slate-600">{mainOccurrences}</td>
                     {ws.custom ? (
                       // Client-specific lines are priced per line (own rate possible), so show hours, rate and amount.
                       <>
@@ -536,18 +520,15 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
                         </td>
                         <td className="px-3 py-1 text-right tabular-nums font-medium text-brand-ink">
                           {formatCurrency(combinedPrice, locale)}
-                          <PeopleOccurrencesHint peopleCount={mainPeopleCount} occurrences={mainOccurrences} locale={locale} />
                         </td>
                       </>
                     ) : (
                       <>
-                        <td className="px-3 py-1 text-right tabular-nums text-slate-600">{combinedStandard}</td>
                         <td className="px-3 py-1">
                           <ComplexityPill level={main.complexity} />
                         </td>
                         <td className="px-3 py-1 text-right tabular-nums font-medium text-brand-ink">
                           {formatHours(combinedFinal, locale)}
-                          <PeopleOccurrencesHint peopleCount={mainPeopleCount} occurrences={mainOccurrences} locale={locale} />
                         </td>
                       </>
                     )}

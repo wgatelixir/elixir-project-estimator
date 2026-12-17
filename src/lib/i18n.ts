@@ -536,6 +536,7 @@ export const UI_STRINGS = {
     columnActivity: { en: "Activity", nl: "Activiteit" },
     columnTopic: { en: "Topic", nl: "Onderwerp" },
     columnStd: { en: "Std", nl: "Std" },
+    columnOccurrencesShort: { en: "Times", nl: "Keer" },
     columnComplexity: { en: "Complexity", nl: "Complexiteit" },
     columnFinal: { en: "Final", nl: "Uiteindelijk" },
     noLineItems: { en: "No line items in this workstream.", nl: "Geen regels in deze workstream." },
