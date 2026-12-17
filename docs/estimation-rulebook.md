@@ -287,8 +287,8 @@ hours, price or any total.
 
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 
-A "Staffing" (Bezetting) tab, shown next to Planning (so only while Planning
-is on for the estimation), adds up the hours per role and per person from the
+A "Staffing" (Bezetting) tab, always shown (not tied to the Planning toggle:
+the split per role/person needs no dates), adds up the hours per role and per person from the
 assignments above - `computeCapacity` in `src/lib/capacity.ts`. Read-only;
 nothing feeds back into any total.
 

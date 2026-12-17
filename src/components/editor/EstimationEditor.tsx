@@ -162,11 +162,10 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
             ? [{ id: HUBSPOT_LICENSE_TAB_ID, label: t(UI_STRINGS.editor.tabHubspotLicense, locale), icon: Receipt }]
             : []),
           ...(data.planningEnabled
-            ? [
-                { id: PLANNING_TAB_ID, label: t(UI_STRINGS.editor.tabPlanning, locale), icon: Calendar },
-                { id: CAPACITY_TAB_ID, label: t(UI_STRINGS.editor.tabCapacity, locale), icon: Users },
-              ]
+            ? [{ id: PLANNING_TAB_ID, label: t(UI_STRINGS.editor.tabPlanning, locale), icon: Calendar }]
             : []),
+          // Not tied to Planning: the split per role/person needs no dates (hours without a date just show as "No date yet").
+          { id: CAPACITY_TAB_ID, label: t(UI_STRINGS.editor.tabCapacity, locale), icon: Users },
         ],
       },
       {
@@ -596,7 +595,7 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
                   locale={locale}
                 />
               )}
-              {activeTab === CAPACITY_TAB_ID && data.planningEnabled && <CapacityPanel data={data} team={team} locale={locale} />}
+              {activeTab === CAPACITY_TAB_ID && <CapacityPanel data={data} team={team} locale={locale} />}
               {activeTab === CLAUDE_TAB_ID && (
                 <ClaudePromptsPanel
                   data={data}
