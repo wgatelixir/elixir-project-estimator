@@ -150,6 +150,12 @@ export function PipelineBoard({ estimations }: { estimations: EstimationSummary[
 
   const byPhase = new Map<string, EstimationSummary[]>(OPPORTUNITY_PHASES.map((p) => [p, []]));
   for (const e of items) byPhase.get(e.opportunityPhase)?.push(e);
+  const isWon = (e: EstimationSummary) => e.opportunityPhase === "CLOSED_WON" || e.closedWon;
+  const forecastedDeals = items.filter((e) => e.opportunityPhase === "FORECASTED" && !isWon(e));
+  const wonDeals = items.filter(isWon);
+  const forecast = [...forecastedDeals, ...wonDeals];
+  const forecastedTotal = forecastedDeals.reduce((sum, e) => sum + e.totalPrice, 0);
+  const wonTotal = wonDeals.reduce((sum, e) => sum + e.totalPrice, 0);
   const previewEstimation = items.find((e) => e.id === previewId) ?? null;
 
   return (
@@ -237,7 +243,17 @@ export function PipelineBoard({ estimations }: { estimations: EstimationSummary[
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-end gap-1.5 text-sm">
+      {/* Forecast = deals that count in the sales forecast: Forecasted (very likely, not signed yet) plus what is already won. Closed lost and everything earlier is left out. */}
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
+        <span className="text-slate-500" title="Forecasted + Closed won">
+          Forecast ({forecast.length})
+        </span>
+        <span className="text-xs text-slate-400">
+          Forecasted {formatCurrency(forecastedTotal)} + Closed won {formatCurrency(wonTotal)}
+        </span>
+        <span className="font-bold text-teal-700">{formatCurrency(forecastedTotal + wonTotal)}</span>
+      </div>
+      <div className="mt-1 flex items-center justify-end gap-1.5 text-sm">
         <span className="text-slate-500">Total pipeline ({items.length})</span>
         <span className="font-bold text-brand-indigo">
           {formatCurrency(items.reduce((sum, e) => sum + e.totalPrice, 0))}
