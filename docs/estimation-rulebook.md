@@ -331,10 +331,10 @@ Closed Won flag) and dragging a deal to it on the pipeline board does not set
 the Closed Won flag - it is not signed. No win percentage per phase either
 (not needed yet); the app has none for any phase. The dashboard board shows a total
 per phase column, a **Forecast** line and one "Total pipeline" over every deal
-(Closed lost included). Forecast = deals in phase Forecasted plus deals that
+except Closed lost (changed 2026-12-21; a deal flagged Closed Won stays in). Forecast = deals in phase Forecasted plus deals that
 are won (phase Closed won, or the Closed Won flag), each counted once, with
 the two parts shown next to it; Closed lost and the earlier phases are left
-out (`PipelineBoard.tsx`). It is not shown on the List view.
+out (`PipelineBoard.tsx`). Neither line is shown on the List view.
 
 ### Claude prompts tab (2026-12-17)
 

@@ -154,6 +154,8 @@ export function PipelineBoard({ estimations }: { estimations: EstimationSummary[
   const forecastedDeals = items.filter((e) => e.opportunityPhase === "FORECASTED" && !isWon(e));
   const wonDeals = items.filter(isWon);
   const forecast = [...forecastedDeals, ...wonDeals];
+  // Closed lost is no longer pipeline. A deal flagged Closed Won stays in even if its phase says lost - the flag wins, same as in the forecast above.
+  const openItems = items.filter((e) => e.opportunityPhase !== "CLOSED_LOST" || e.closedWon);
   const forecastedTotal = forecastedDeals.reduce((sum, e) => sum + e.totalPrice, 0);
   const wonTotal = wonDeals.reduce((sum, e) => sum + e.totalPrice, 0);
   const previewEstimation = items.find((e) => e.id === previewId) ?? null;
@@ -254,10 +256,10 @@ export function PipelineBoard({ estimations }: { estimations: EstimationSummary[
         <span className="font-bold text-teal-700">{formatCurrency(forecastedTotal + wonTotal)}</span>
       </div>
       <div className="mt-1 flex items-center justify-end gap-1.5 text-sm">
-        <span className="text-slate-500">Total pipeline ({items.length})</span>
-        <span className="font-bold text-brand-indigo">
-          {formatCurrency(items.reduce((sum, e) => sum + e.totalPrice, 0))}
+        <span className="text-slate-500" title="Excluding Closed lost">
+          Total pipeline ({openItems.length})
         </span>
+        <span className="font-bold text-brand-indigo">{formatCurrency(openItems.reduce((sum, e) => sum + e.totalPrice, 0))}</span>
       </div>
 
       {previewEstimation && (
