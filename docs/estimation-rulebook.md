@@ -323,11 +323,16 @@ label "Forecasted" in both languages (`OPPORTUNITY_PHASE_STYLES`). The phases
 are still a fixed list in code, not editable in the app: adding one means the
 Prisma enum, `types.ts`, `style.ts` and the Zod enum in `validation.ts`.
 
-The app has no win percentage per phase, so Forecasted carries none. It has
-no special behaviour either: it does not lock the Planning tab (only "Contract
-sent", "Closed won" or the Closed Won flag do) and dragging a deal to it on
-the pipeline board does not set the Closed Won flag. Change that here if
-Forecasted should mean "signed, awaiting closure".
+**Meaning** (decided 2026-12-21): the chance of winning is very high, but
+there is no signature yet. The sales owner counts these deals in their own
+forecast. Hence no behaviour is attached: it does not lock the Planning tab
+(that is for after a contract is out: "Contract sent", "Closed won" or the
+Closed Won flag) and dragging a deal to it on the pipeline board does not set
+the Closed Won flag - it is not signed. No win percentage per phase either
+(not needed yet); the app has none for any phase. The dashboard shows a total
+per phase column and one "Total pipeline" over every deal (Closed lost
+included); there is no forecast figure there, so Forecasted deals are simply
+visible as their own column.
 
 ### Claude prompts tab (2026-12-17)
 
