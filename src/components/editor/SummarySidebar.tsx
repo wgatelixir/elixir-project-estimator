@@ -16,10 +16,13 @@ interface SummarySidebarProps {
   onOpenProposal: () => void;
   /** Downloads the in-scope workstreams, lines, hours and rates for import into other software. */
   onExport: (format: "xlsx" | "json") => void;
+  /** Downloads the estimator -> Projects hand-off. `blockedReason` set = the button is disabled and shows it as its tooltip. */
+  onHandoff: () => void;
+  handoffBlockedReason: string | null;
   locale?: Locale;
 }
 
-export function SummarySidebar({ totals, onOpenProposal, onExport, locale = "en" }: SummarySidebarProps) {
+export function SummarySidebar({ totals, onOpenProposal, onExport, onHandoff, handoffBlockedReason, locale = "en" }: SummarySidebarProps) {
   const s = UI_STRINGS.summarySidebar;
   const { groups: phaseGroups, showPhases } = groupByPhase(totals);
   const byStage = totalsByStage(totals);
@@ -147,6 +150,15 @@ export function SummarySidebar({ totals, onOpenProposal, onExport, locale = "en"
                 </button>
               ))}
             </div>
+            <button
+              onClick={onHandoff}
+              disabled={handoffBlockedReason !== null}
+              title={handoffBlockedReason ?? t(s.handoffTitle, locale)}
+              className="btn btn-sm btn-ghost mt-2 w-full border-slate-200 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <FileJson {...iconProps} />
+              {t(s.handoffButton, locale)}
+            </button>
           </>
         )}
       </div>

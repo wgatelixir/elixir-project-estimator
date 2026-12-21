@@ -17,17 +17,12 @@ import type {
 } from "@/lib/types";
 import { computeEstimationTotals } from "@/lib/calculations";
 import { formatCurrency, formatHours } from "@/lib/format";
-import { createDefaultHubSpotLicenseState } from "@/lib/hubspotPricing";
-import { DEFAULT_SERVICE_RATE } from "@/lib/templates";
-import { migrateLegacyLocaleFields } from "@/lib/migrateLegacyLocale";
-import { migrateActivityTypes } from "@/lib/migrateActivityTypes";
-import { migrateAssignees } from "@/lib/migrateAssignees";
 import { isLegacyTemplate, upgradeToCurrentTemplate } from "@/lib/upgradeTemplate";
-import { backfillTemplateLinks } from "@/lib/lineLinks";
-import { refreshTemplateComments } from "@/lib/templateComments";
+import { normalizeEstimationState } from "@/lib/normalizeEstimation";
 import { FEATURES } from "@/lib/features";
 import { buildEstimationExport, exportFileBaseName } from "@/lib/export/model";
 import { estimationToJson, estimationToXlsx } from "@/lib/export/exportEstimation";
+import { isHandoffPhase } from "@/lib/export/handoff";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { TopBar } from "./TopBar";
 import { SummarySidebar } from "./SummarySidebar";
@@ -75,22 +70,6 @@ const PLANNING_TAB_ID = "planning";
 const PROPOSAL_TAB_ID = "proposal_summary";
 const CLAUDE_TAB_ID = "claude_prompts";
 const CAPACITY_TAB_ID = "capacity";
-
-// Migrates topic/label/comment fields saved before bilingual support
-// existed (see migrateLegacyLocale.ts for why that needs a real template
-// lookup, not just string-duplication), rewrites pre-merge activity
-// literals (see migrateActivityTypes.ts), and backfills `hubspotLicense` /
-// `locale` for estimations saved before those fields existed - rather than
-// requiring another DB migration for fields that default to "not included"
-// / "English" anyway.
-function normalizeEstimationState(data: EstimationState): EstimationState {
-  return {
-    ...refreshTemplateComments(backfillTemplateLinks(migrateLegacyLocaleFields(migrateActivityTypes(migrateAssignees(data))))),
-    hubspotLicense: data.hubspotLicense ?? createDefaultHubSpotLicenseState(),
-    locale: data.locale ?? "en",
-    serviceRate: data.serviceRate ?? DEFAULT_SERVICE_RATE,
-  };
-}
 
 interface Meta {
   clientName: string;
@@ -426,6 +405,35 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // The hand-off is built server-side from the last SAVED version (so its
+  // version number matches its content) and only for Forecasted / Closed Won;
+  // the button mirrors both rules, the route enforces them.
+  const handoffBlockedReason = dirty
+    ? t(UI_STRINGS.summarySidebar.handoffUnsaved, locale)
+    : !isHandoffPhase(meta.opportunityPhase)
+      ? t(UI_STRINGS.summarySidebar.handoffWrongPhase, locale)
+      : null;
+
+  async function handleHandoff() {
+    try {
+      const res = await fetch(`/api/estimations/${initial.id}/handoff`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error ?? `HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "project-handoff.json";
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      window.alert(`${t(UI_STRINGS.summarySidebar.handoffFailed, locale)}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   function updateLocale(next: Locale) {
     setData((prev) => ({ ...prev, locale: next }));
     markDirty();
@@ -550,7 +558,7 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
           <div className="space-y-4 print:hidden lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
             <EditorNav groups={navGroups} active={activeTab} onChange={setActiveTab} />
-            <SummarySidebar totals={totals} onOpenProposal={() => setActiveTab(PROPOSAL_TAB_ID)} onExport={handleExport} locale={locale} />
+            <SummarySidebar totals={totals} onOpenProposal={() => setActiveTab(PROPOSAL_TAB_ID)} onExport={handleExport} onHandoff={handleHandoff} handoffBlockedReason={handoffBlockedReason} locale={locale} />
           </div>
           <div className="min-w-0">
             {/* Floats in once there's something unsaved and the top bar (with its own Save) has scrolled away. */}
