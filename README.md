@@ -110,6 +110,33 @@ workstreams and included lines.
   sheet still adds up to the grand total, and an importer that ignores the
   retainer fields still gets the right amounts.
 
+### Hand-off to the finance dashboard (Projects tab)
+
+The sidebar also has **Send to Projects (JSON)**. Unlike the general export above,
+this file has a fixed schema (`format: "elixir-project-handoff"`, see
+`src/lib/export/handoff.ts` for the TypeScript interface) and is meant to be
+imported - never re-typed - into the dashboard's Projects tab:
+
+- **Only in phase Forecasted or Closed Won.** The button is disabled otherwise,
+  and `GET /api/estimations/:id/handoff` answers `409` (`PHASE_NOT_ELIGIBLE`) -
+  the route is where it's enforced, the button only mirrors it.
+- **Built from the last saved version**, not from what's on screen, so `version`
+  (v1, v2, ... in the version list) always matches the file's content. The button
+  is disabled while there are unsaved changes. Restoring an older version creates
+  a new, higher number, so `version` only ever goes up.
+- **`estimateId`** is the estimation's id and **`workstreams[].id`** is the
+  workstream's stable key: the dashboard matches on these, never on names, so
+  renaming a workstream here does not create a "new" one there.
+- Per workstream: `hours`, `rate`, `pmHours`, `pmRate`, `budget` / `pmBudget` /
+  `totalBudget` (EUR), `stage`, `billing` (+ `retainer` figures) and `planning`
+  (`start`/`end` = earliest/latest planned date, null while nothing is scheduled;
+  `plannedSlots` of `totalSlots`). Project-level `planning`, `rates` and `budget`
+  come alongside. Numbers come from the same model as the Excel/JSON export.
+- Bump `HANDOFF_SCHEMA_VERSION` on any breaking change, and update the dashboard.
+
+`npm run verify-handoff` checks the file on a fabricated estimation (phase gate,
+stable IDs, planning, reconciliation with the editor totals).
+
 **Excel** (`.xlsx`, written by `src/lib/export/xlsx.ts`; no formulas, no merged
 cells, no totals rows in the data sheets):
 

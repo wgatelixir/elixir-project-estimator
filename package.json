@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint",
     "db:migrate": "prisma migrate dev",
-    "verify-totals": "tsx scripts/verify-totals.ts"
+    "verify-totals": "tsx scripts/verify-totals.ts",
+    "verify-handoff": "tsx scripts/verify-handoff.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",

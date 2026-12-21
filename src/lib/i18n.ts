@@ -579,6 +579,20 @@ export const UI_STRINGS = {
       en: "Download the included workstreams and lines with hours and rates, for import into other software. Exports what's on screen, including unsaved changes.",
       nl: "Download de opgenomen workstreams en regels met uren en tarieven, om te importeren in andere software. Exporteert wat je op het scherm ziet, inclusief niet-opgeslagen wijzigingen.",
     },
+    handoffButton: { en: "Send to Projects (JSON)", nl: "Naar Projects (JSON)" },
+    handoffTitle: {
+      en: "Download the hand-off file for the finance dashboard's Projects tab: the last saved version, with a fixed schema (estimate ID, version, workstream IDs, hours, rates, planning, budget). Only available when the phase is Forecasted or Closed Won.",
+      nl: "Download het overdrachtsbestand voor het tabblad Projects in het financiële dashboard: de laatst opgeslagen versie, met een vast schema (estimate-ID, versie, workstream-ID's, uren, tarieven, planning, budget). Alleen beschikbaar bij de fase Forecasted of Closed Won.",
+    },
+    handoffWrongPhase: {
+      en: "Not available: set the phase to Forecasted or Closed Won (and save) first.",
+      nl: "Niet beschikbaar: zet de fase eerst op Forecasted of Closed Won (en sla op).",
+    },
+    handoffUnsaved: {
+      en: "Save your changes first: the hand-off contains the last saved version, not what is on screen.",
+      nl: "Sla je wijzigingen eerst op: het overdrachtsbestand bevat de laatst opgeslagen versie, niet wat je op het scherm ziet.",
+    },
+    handoffFailed: { en: "The hand-off could not be created", nl: "Het overdrachtsbestand kon niet worden gemaakt" },
     complexityGuide: { en: "Complexity guide", nl: "Complexiteitsgids" },
   },
   rateHint: {
