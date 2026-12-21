@@ -192,6 +192,7 @@ export const estimationMetaSchema = z.object({
       "PROPOSAL_SENT",
       "DECISION_MAKER_BOUGHT_IN",
       "CONTRACT_SENT",
+      "FORECASTED",
       "CLOSED_WON",
       "CLOSED_LOST",
     ])

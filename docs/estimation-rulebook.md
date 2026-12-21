@@ -313,6 +313,22 @@ nothing feeds back into any total.
   (no occurrences or assignees).
 - The same figures go into the Claude data block (section "Bezetting").
 
+### Opportunity phase "Forecasted" (2026-12-21)
+
+A new opportunity phase **Forecasted** sits between "Contract sent" and
+"Closed won" (order = `OPPORTUNITY_PHASES` in `src/lib/types.ts`; the
+Postgres enum got the value `BEFORE 'CLOSED_WON'` in migration
+`20261221090000_add_forecasted_phase`, so its own order matches). Teal badge,
+label "Forecasted" in both languages (`OPPORTUNITY_PHASE_STYLES`). The phases
+are still a fixed list in code, not editable in the app: adding one means the
+Prisma enum, `types.ts`, `style.ts` and the Zod enum in `validation.ts`.
+
+The app has no win percentage per phase, so Forecasted carries none. It has
+no special behaviour either: it does not lock the Planning tab (only "Contract
+sent", "Closed won" or the Closed Won flag do) and dragging a deal to it on
+the pipeline board does not set the Closed Won flag. Change that here if
+Forecasted should mean "signed, awaiting closure".
+
 ### Claude prompts tab (2026-12-17)
 
 An editor tab (nav item "Claude prompts") with three ticking prompts - **SOW**,

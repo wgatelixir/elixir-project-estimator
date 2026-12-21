@@ -397,6 +397,7 @@ export type OpportunityPhase =
   | "PROPOSAL_SENT"
   | "DECISION_MAKER_BOUGHT_IN"
   | "CONTRACT_SENT"
+  | "FORECASTED"
   | "CLOSED_WON"
   | "CLOSED_LOST";
 
@@ -406,6 +407,7 @@ export const OPPORTUNITY_PHASES: OpportunityPhase[] = [
   "PROPOSAL_SENT",
   "DECISION_MAKER_BOUGHT_IN",
   "CONTRACT_SENT",
+  "FORECASTED",
   "CLOSED_WON",
   "CLOSED_LOST",
 ];

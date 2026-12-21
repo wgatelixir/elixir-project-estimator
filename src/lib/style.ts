@@ -288,6 +288,15 @@ export const OPPORTUNITY_PHASE_STYLES: Record<OpportunityPhase, OpportunityPhase
     label: { en: "Contract sent", nl: "Contract verstuurd" },
     description: { en: "The contract is out for signature.", nl: "Het contract ligt klaar voor ondertekening." },
   },
+  FORECASTED: {
+    badge: "bg-teal-50 text-teal-700 border border-teal-200",
+    dot: "bg-teal-400",
+    label: { en: "Forecasted", nl: "Forecasted" },
+    description: {
+      en: "Expected to close - counted in the forecast, not signed yet.",
+      nl: "Verwacht te sluiten - opgenomen in de forecast, nog niet getekend.",
+    },
+  },
   CLOSED_WON: {
     badge: "bg-emerald-50 text-emerald-700 border border-emerald-200",
     dot: "bg-emerald-500",
