@@ -31,7 +31,7 @@ import {
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { CUSTOM_WORKSTREAM_TYPE_LABELS } from "@/lib/customWorkstreams";
 import { groupLinkedLines } from "@/lib/lineLinks";
-import { addDaysISO, allOccurrences, occurrenceSpan, parseISODate, toISODate, type PlannedOccurrence } from "@/lib/planning";
+import { allOccurrences, chipDays, parseISODate, toISODate, type PlannedOccurrence } from "@/lib/planning";
 import { BAR_COLORS } from "./PlanningGantt";
 import { PanelLegend } from "./Legend";
 import { LineItemNote } from "./LineItemNote";
@@ -241,19 +241,14 @@ function ProposalCalendar({
   const weekdays = t(UI_STRINGS.planningPage.weekdaysShort, locale).split(",");
 
   // A multi-day occurrence (an end date set) shows up on every day of its
-  // range, same convention - and same safety cap - as the editor's own
-  // PlanningCalendar.
-  const MAX_SPAN_DAYS = 90;
+  // range, and a block of more than 8 hours per person on each day of its
+  // parts - same convention as the editor's own PlanningCalendar (chipDays).
   const byDate = new Map<string, { topic: string; wsKey: string }[]>();
   for (const occ of occurrences) {
-    if (!occ.date) continue;
-    const span = occurrenceSpan(occ.date, occ.endDate);
-    let d = span.start;
-    for (let i = 0; i < MAX_SPAN_DAYS && d <= span.end; i++) {
-      const list = byDate.get(d) ?? [];
+    for (const c of chipDays(occ)) {
+      const list = byDate.get(c.day) ?? [];
       list.push({ topic: occ.topic[locale], wsKey: occ.wsKey });
-      byDate.set(d, list);
-      d = addDaysISO(d, 1);
+      byDate.set(c.day, list);
     }
   }
 

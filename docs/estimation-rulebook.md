@@ -552,9 +552,12 @@ lets the parts follow it again. Rules decided here, not confirmed with the team:
   over the range's weekdays as before.
 - **Retainer workstreams are never split** (their hours are a monthly figure, not a day's work).
 - The split follows the *hours per person*; a second person is not a second day.
-- Only the calendars, the overbooking checks and the occupancy use the parts. The Gantt chart, the
-  client-facing Planning overview and the Claude data block still know only the occurrence's own date
-  (and end date): a 12 h block ends on its second day in the calendar, but not in those.
+- The calendars, the overbooking checks, the occupancy, the Gantt chart, the client-facing Planning
+  overview and the Claude data block all use the parts (updated 2026-12-22). The Gantt bar of an
+  occurrence runs from its first to its last day (`occurrenceFootprint` in `src/lib/planning.ts`; a part
+  dragged away leaves a gap, but the bar stays one block). The Planning overview shows the topic on
+  each day of the parts, like a range. The Claude data block lists the separate days
+  ("15 Dec 2026 + 16 Dec 2026"), or "t/m" for a range with an end date. Hours are not shown there.
 - Hours and prices never change; the Staffing tab's monthly figures still use the start date.
 
 **Planning from the dashboard.** Chips on the dashboard calendar can be dragged to another day

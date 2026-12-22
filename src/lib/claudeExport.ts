@@ -10,7 +10,7 @@
 // see groupLinkedLines): "one all-inclusive session", not its internals.
 
 import { effectiveProjectManagers } from "./defaultRoles";
-import { allOccurrences, occurrenceSpan, formatPlannedDate, formatMonthLabel } from "./planning";
+import { allOccurrences, chipDays, formatPlannedDate, formatMonthLabel } from "./planning";
 import { buildEstimationExport, type ExportLine, type ExportMeta } from "./export/model";
 import { formatCurrency, formatHours, formatPercent } from "./format";
 import { personName, roleName } from "./teamUtils";
@@ -153,8 +153,18 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
         .filter(Boolean)
         .join(", ");
     for (const o of scheduled) {
-      const span = occurrenceSpan(o.date!, o.endDate);
-      const when = span.start === span.end ? formatPlannedDate(span.start, locale) : `${formatPlannedDate(span.start, locale)} t/m ${formatPlannedDate(span.end, locale)}`;
+      // The days the occurrence occupies: its range, or - for a block of more than 8 hours per person - the days of its parts.
+      const days = chipDays(o).map((c) => c.day).sort();
+      const start = days[0] ?? o.date!;
+      const end = days[days.length - 1] ?? o.date!;
+      const consecutive = o.endDate !== null && o.endDate !== o.date;
+      const when =
+        start === end
+          ? formatPlannedDate(start, locale)
+          : consecutive
+            ? `${formatPlannedDate(start, locale)} t/m ${formatPlannedDate(end, locale)}`
+            : // split block: name the separate days, which need not be consecutive once a part was moved
+              days.map((d) => formatPlannedDate(d, locale)).join(" + ");
       const w = who(o);
       out.push(`- ${when}: ${o.topic[locale] || o.topic.en} (${o.wsLabel[locale] || o.wsLabel.en})${w ? ` - ${w}` : ""}`);
     }

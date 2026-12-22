@@ -308,6 +308,21 @@ export function occurrenceSpan(date: string, endDate: string | null): { start: s
 }
 
 /**
+ * First to last day an occurrence occupies: its own date/end date, widened to the days of its parts when
+ * it is a block of more than 8 hours per person split over days (see occurrenceParts). A part dragged
+ * away leaves a gap in between, but the span still runs from the first to the last day. Null = no date.
+ * Used by the Gantt chart, the client-facing Planning overview and the Claude data block, so all three
+ * end a 12 h block on its second day, like the calendars.
+ */
+export function occurrenceFootprint(item: StandardLineItem, ws: StandardWorkstream, index: number): { start: string; end: string } | null {
+  const date = occurrenceDate(item, index);
+  if (!date) return null;
+  const span = occurrenceSpan(date, occurrenceEndDate(item, index));
+  const days = [span.start, span.end, ...occurrenceParts(item, ws, index).map((p) => p.date)].sort();
+  return { start: days[0], end: days[days.length - 1] };
+}
+
+/**
  * Sets one occurrence's end date, independent of its own start date and of
  * every other occurrence's end date. `date: null` clears it back to a
  * single-day occurrence.
@@ -733,13 +748,12 @@ function blockOrderPriority(activity: LineActivityType): -1 | 0 | 1 {
   return 0;
 }
 
-function itemSpan(item: StandardLineItem): { start: string; end: string } | null {
+function itemSpan(item: StandardLineItem, ws: StandardWorkstream): { start: string; end: string } | null {
   const spans: { start: string; end: string }[] = [];
   const count = lineItemOccurrences(item);
   for (let i = 0; i < count; i++) {
-    const date = occurrenceDate(item, i);
-    if (!date) continue;
-    spans.push(occurrenceSpan(date, occurrenceEndDate(item, i)));
+    const span = occurrenceFootprint(item, ws, i);
+    if (span) spans.push(span);
   }
   if (spans.length === 0) return null;
   const starts = spans.map((s) => s.start).sort();
@@ -796,9 +810,9 @@ export function lineGanttRows(ws: StandardWorkstream): WorkstreamChildRow[] {
 
     for (let ri = 0; ri < rootCount; ri++) {
       const blocks: GanttBlock[] = [];
-      const rootDate = occurrenceDate(root, ri);
-      if (rootDate) {
-        blocks.push({ itemId: root.id, occurrenceIndex: ri, activity: root.activity, ...occurrenceSpan(rootDate, occurrenceEndDate(root, ri)) });
+      const rootSpan = occurrenceFootprint(root, ws, ri);
+      if (rootSpan) {
+        blocks.push({ itemId: root.id, occurrenceIndex: ri, activity: root.activity, ...rootSpan });
       }
       consumed.add(slotKey(root.id, ri));
 
@@ -807,9 +821,9 @@ export function lineGanttRows(ws: StandardWorkstream): WorkstreamChildRow[] {
         for (let ci = 0; ci < childCount; ci++) {
           if (occurrenceParentLink(child, ci) !== ri) continue;
           consumed.add(slotKey(child.id, ci));
-          const childDate = occurrenceDate(child, ci);
-          if (!childDate) continue;
-          blocks.push({ itemId: child.id, occurrenceIndex: ci, activity: child.activity, ...occurrenceSpan(childDate, occurrenceEndDate(child, ci)) });
+          const childSpan = occurrenceFootprint(child, ws, ci);
+          if (!childSpan) continue;
+          blocks.push({ itemId: child.id, occurrenceIndex: ci, activity: child.activity, ...childSpan });
         }
       }
 
@@ -837,9 +851,8 @@ export function lineGanttRows(ws: StandardWorkstream): WorkstreamChildRow[] {
     const occRows: LineGanttRow[] = [];
     for (let i = 0; i < count; i++) {
       if (consumed.has(slotKey(item.id, i))) continue;
-      const date = occurrenceDate(item, i);
-      if (!date) continue;
-      const span = occurrenceSpan(date, occurrenceEndDate(item, i));
+      const span = occurrenceFootprint(item, ws, i);
+      if (!span) continue;
       occRows.push({
         kind: "line",
         itemId: slotKey(item.id, i),
@@ -907,7 +920,7 @@ export function phaseGanttRanges(data: EstimationState): PhaseGanttRange[] {
       if (!item.enabled) continue;
       const phase = resolveLinePhase(item.phase, wsPhase);
       if (phase == null) continue;
-      const span = itemSpan(item);
+      const span = itemSpan(item, ws);
       if (!span) continue;
       const existing = byPhase.get(phase);
       if (!existing) byPhase.set(phase, { ...span });
