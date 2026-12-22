@@ -555,16 +555,23 @@ occurrence's own date, every next part on the next working day (`occurrenceParts
 follow); dragging part 1 moves the whole block, moved parts included. Setting the start date by hand
 lets the parts follow it again. Rules decided here, not confirmed with the team:
 
-- **An end date wins**: an occurrence with an end date (a range) is not split - its hours are spread
-  over the range's weekdays as before.
+- **A start-end range is a window, one block per working day** (changed 2026-12-22; before, a range was drawn as one
+  continuous bar on every day including Saturday and Sunday, with the whole block's hours on each day, and could not
+  be taken apart): an occurrence with an end date has its hours spread evenly over the working days in that window -
+  never a weekend or public holiday - as one block per day (40 h over Fri 8 - Wed 20 Jan = 9 blocks of 4.4 h, the last
+  one takes the rounding), shown "1/9" ... "9/9". Each block after the first can be dragged to another day on its own
+  (`occurrencePartDates`, also after the window; the other blocks stay where they are - unlike a split block without end date,
+  where later blocks follow the moved one); dragging the first block moves the whole window with its blocks. A range
+  still follows the end date: change it to get more or fewer blocks. The Staffing hours, overbooking checks and
+  occupancy all use these blocks, so they agree with the calendar.
 - **Retainer workstreams are never split** (their hours are a monthly figure, not a day's work).
 - The split follows the *hours per person*; a second person is not a second day.
 - The calendars, the overbooking checks, the occupancy, the Gantt chart, the client-facing Planning
   overview and the Claude data block all use the parts (updated 2026-12-22). The Gantt bar of an
   occurrence runs from its first to its last day (`occurrenceFootprint` in `src/lib/planning.ts`; a part
   dragged away leaves a gap, but the bar stays one block). The Planning overview shows the topic on
-  each day of the parts, like a range. The Claude data block lists the separate days
-  ("15 Dec 2026 + 16 Dec 2026"), or "t/m" for a range with an end date. Hours are not shown there.
+  each day of the parts. The Claude data block lists the separate days
+  ("15 Dec 2026 + 16 Dec 2026"), or "t/m" when they are one working day after the other. Hours are not shown there.
 - Hours and prices never change; the Staffing tab's monthly figures still use the start date.
 
 **Planning from the dashboard.** Chips on the dashboard calendar can be dragged to another day

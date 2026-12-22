@@ -229,7 +229,22 @@ export function occurrenceParts(item: StandardLineItem, ws: StandardWorkstream, 
   const date = occurrenceDate(item, index);
   if (!date) return [];
   const hours = Math.max(0, occurrenceSlotHours(item, ws));
-  const splittable = workstreamMonths(ws) === 1 && !occurrenceEndDate(item, index);
+  const endDate = occurrenceEndDate(item, index);
+  // A start-end range is a WINDOW (2026-12-22): its hours are spread evenly over the working days in it - never a
+  // Saturday, Sunday or public holiday - as one part per day, each of which can be moved on its own like the parts of a split block.
+  if (endDate && endDate !== date) {
+    const days = workDays(date, endDate);
+    const n = days.length;
+    const each = round1(hours / n);
+    const overrides = item.occurrencePartDates?.[index] ?? [];
+    return days.map((day, k) => ({
+      date: k === 0 ? day : (overrides[k - 1] ?? day),
+      hours: k < n - 1 ? each : round1(Math.max(0, hours - each * (n - 1))),
+      partIndex: k,
+      partCount: n,
+    }));
+  }
+  const splittable = workstreamMonths(ws) === 1;
   const count = splittable ? Math.max(1, Math.ceil(hours / HOURS_PER_DAY - 1e-9)) : 1;
   if (count === 1) return [{ date, hours: round1(hours), partIndex: 0, partCount: 1 }];
   const overrides = item.occurrencePartDates?.[index] ?? [];
@@ -243,16 +258,10 @@ export function occurrenceParts(item: StandardLineItem, ws: StandardWorkstream, 
   return parts;
 }
 
-/** Hours (per person) on each day an occurrence occupies: its parts, or - for a range - spread evenly over the range's weekdays (`workDays`). Basis of the overbooking checks. */
+/** Hours (per person) on each day an occurrence occupies: its parts (a range's hours are one part per working day, see occurrenceParts). Basis of the overbooking checks. */
 export function occurrenceDayHours(item: StandardLineItem, ws: StandardWorkstream, index: number): { day: string; hours: number }[] {
   const date = occurrenceDate(item, index);
   if (!date) return [];
-  const endDate = occurrenceEndDate(item, index);
-  if (endDate && endDate !== date) {
-    const days = workDays(date, endDate);
-    const hours = Math.max(0, occurrenceSlotHours(item, ws));
-    return days.map((day) => ({ day, hours: hours / days.length }));
-  }
   const parts = occurrenceParts(item, ws, index);
   // A retainer's monthly hours are not a day's work - they sit on the start day, like before.
   return parts.map((p) => ({ day: p.date, hours: p.hours }));
@@ -264,17 +273,12 @@ export interface ChipDay {
   hours: number;
   partIndex: number;
   partCount: number;
-  /** True for a day of a start-end range (the whole block's hours, shown on every day of it). */
-  range: boolean;
 }
 
-/** The days an occurrence is drawn on, for either calendar: its range day by day, or its parts. */
-export function chipDays(o: { date: string | null; endDate: string | null; parts: OccurrencePart[]; slotHours: number }): ChipDay[] {
+/** The days an occurrence is drawn on, for either calendar: one chip per part (a range is one part per working day - never a weekend). */
+export function chipDays(o: { date: string | null; parts: OccurrencePart[] }): ChipDay[] {
   if (!o.date) return [];
-  if (o.endDate && o.endDate !== o.date) {
-    return occurrenceDays(o.date, o.endDate).map((day) => ({ day, hours: round1(o.slotHours), partIndex: 0, partCount: 1, range: true }));
-  }
-  return o.parts.map((p) => ({ day: p.date, hours: p.hours, partIndex: p.partIndex, partCount: p.partCount, range: false }));
+  return o.parts.map((p) => ({ day: p.date, hours: p.hours, partIndex: p.partIndex, partCount: p.partCount }));
 }
 
 /**
@@ -289,13 +293,14 @@ export function setOccurrencePartDate(ws: StandardWorkstream, lineId: string, in
   if (!item || partIndex < 1) return ws;
   const parts = occurrenceParts(item, ws, index);
   if (partIndex >= parts.length) return ws;
+  const isRange = !!occurrenceEndDate(item, index) && occurrenceEndDate(item, index) !== occurrenceDate(item, index);
   // Freeze the current dates of parts 2..n, change the one that moved, and let the unmoved ones after it keep following it.
   const dates: string[] = [];
   let previous = parts[0].date;
   for (let k = 1; k < parts.length; k++) {
     const explicit = item.occurrencePartDates?.[index]?.[k - 1];
     if (k === partIndex) dates.push(date);
-    else if (k > partIndex && !explicit) dates.push(nextWorkday(dates[k - 2] ?? previous));
+    else if (!isRange && k > partIndex && !explicit) dates.push(nextWorkday(dates[k - 2] ?? previous));
     else dates.push(parts[k].date);
     previous = dates[k - 1];
   }

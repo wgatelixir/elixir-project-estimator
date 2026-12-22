@@ -77,8 +77,8 @@ export function hoursExplanation(hours: number, people: number, slotHours: numbe
   if (partCount > 1) {
     lines.push(
       nl
-        ? `Deze activiteit is ${r(slotHours)} uur per persoon en is verdeeld in blokken van maximaal 8 uur: dit is deel ${partIndex + 1} van ${partCount}.`
-        : `This activity is ${r(slotHours)} h per person, split into blocks of at most 8 h: this is part ${partIndex + 1} of ${partCount}.`
+        ? `Deze activiteit is ${r(slotHours)} uur per persoon, verdeeld over ${partCount} dagen (nooit in het weekend): dit is dag ${partIndex + 1} van ${partCount}. Elke dag kun je los verslepen.`
+        : `This activity is ${r(slotHours)} h per person, spread over ${partCount} days (never on a weekend): this is day ${partIndex + 1} of ${partCount}. Each day can be dragged on its own.`
     );
   }
   lines.push(nl ? "Uren per persoon = standaardinspanning + complexiteit." : "Hours per person = standard effort + complexity.");
@@ -447,7 +447,7 @@ export function PlanningCalendar({
                   const title = `${clash ? "⚠ " : ""}${t(style.label, locale)} ${hoursLabel(occ.chipHours, occ.peopleCount)}${partTitle}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${assignee ? ` · ${assignee}` : ""}\n${hoursExplanation(occ.chipHours, occ.peopleCount, occ.slotHours, occ.partIndex, occ.partCount, locale)}`;
                   return (
                     <div
-                      key={`${occ.itemId}-${occ.occurrenceIndex}-${occ.rangeStart}`}
+                      key={`${occ.itemId}-${occ.occurrenceIndex}-${occ.rangeStart}-${occ.partIndex}`}
                       draggable
                       onDragStart={(e) => {
                         const payload: DragPayload = { ref, fromDate: occ.cellDate, partIndex: occ.partIndex };

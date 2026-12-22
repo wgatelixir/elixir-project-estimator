@@ -10,7 +10,7 @@
 // see groupLinkedLines): "one all-inclusive session", not its internals.
 
 import { effectiveProjectManagers } from "./defaultRoles";
-import { allOccurrences, chipDays, formatPlannedDate, formatMonthLabel } from "./planning";
+import { allOccurrences, chipDays, formatPlannedDate, formatMonthLabel, nextWorkday } from "./planning";
 import { buildEstimationExport, type ExportLine, type ExportMeta } from "./export/model";
 import { formatCurrency, formatHours, formatPercent } from "./format";
 import { personName, roleName } from "./teamUtils";
@@ -157,7 +157,8 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
       const days = chipDays(o).map((c) => c.day).sort();
       const start = days[0] ?? o.date!;
       const end = days[days.length - 1] ?? o.date!;
-      const consecutive = o.endDate !== null && o.endDate !== o.date;
+      // "t/m" only when the days are one working day after the other; once a part was moved away the separate days are named.
+      const consecutive = days.length > 2 && days.every((d, i) => i === 0 || d === nextWorkday(days[i - 1]));
       const when =
         start === end
           ? formatPlannedDate(start, locale)
