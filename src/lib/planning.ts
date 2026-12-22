@@ -4,7 +4,7 @@
 // A planned date is always a plain "YYYY-MM-DD" calendar date, never a
 // timestamp, so it can't shift a day depending on the viewer's time zone.
 
-import { lineItemOccurrences, lineItemPeopleCount, resolveLinePhase, resolvePhase } from "./calculations";
+import { lineItemComplexityHours, lineItemOccurrences, lineItemPeopleCount, resolveLinePhase, resolvePhase, workstreamMonths } from "./calculations";
 import { setLineOccurrences } from "./lineLinks";
 import type { Assignee, EstimationState, LineActivityType, Locale, LocalizedString, ProjectPhase, StandardLineItem, StandardWorkstream } from "./types";
 
@@ -178,6 +178,130 @@ export function workDays(date: string, endDate: string | null): string[] {
   return weekdays.length > 0 ? weekdays : days;
 }
 
+/** A person with more than this many hours on one day is overbooked, and a longer block is split into parts of at most this many hours. A heuristic, not a roster: Team has no capacity field. */
+export const HOURS_PER_DAY = 8;
+
+/** The next Monday-Friday after `date`. */
+export function nextWorkday(date: string): string {
+  let d = addDaysISO(date, 1);
+  for (let i = 0; i < 3; i++) {
+    const wd = parseISODate(d).getUTCDay();
+    if (wd !== 0 && wd !== 6) break;
+    d = addDaysISO(d, 1);
+  }
+  return d;
+}
+
+/** One calendar block of an occurrence: up to HOURS_PER_DAY hours (per person) on one day. */
+export interface OccurrencePart {
+  date: string;
+  hours: number;
+  /** 0-based; part 0 sits on the occurrence's own date. */
+  partIndex: number;
+  partCount: number;
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Hours one person spends on one occurrence of this line: (standard effort + complexity) x months on a retainer - the same slot as the Staffing tab. */
+export function occurrenceSlotHours(item: StandardLineItem, ws: StandardWorkstream): number {
+  return (item.standardEffort + lineItemComplexityHours(item, ws)) * workstreamMonths(ws);
+}
+
+/**
+ * The calendar blocks of a dated occurrence without an end date: one block of
+ * its hours (per person) on its day, or - when that is more than HOURS_PER_DAY
+ * - parts of at most HOURS_PER_DAY hours, the first on the occurrence's own
+ * date and each next one on the next working day unless it was moved to
+ * another day (`occurrencePartDates`). Retainer lines are never split (their
+ * hours are a monthly figure, not one block), and an occurrence with an end
+ * date is a range instead (see chipDays). Undated = no blocks.
+ */
+export function occurrenceParts(item: StandardLineItem, ws: StandardWorkstream, index: number): OccurrencePart[] {
+  const date = occurrenceDate(item, index);
+  if (!date) return [];
+  const hours = Math.max(0, occurrenceSlotHours(item, ws));
+  const splittable = workstreamMonths(ws) === 1 && !occurrenceEndDate(item, index);
+  const count = splittable ? Math.max(1, Math.ceil(hours / HOURS_PER_DAY - 1e-9)) : 1;
+  if (count === 1) return [{ date, hours: round1(hours), partIndex: 0, partCount: 1 }];
+  const overrides = item.occurrencePartDates?.[index] ?? [];
+  const parts: OccurrencePart[] = [];
+  let previous = date;
+  for (let k = 0; k < count; k++) {
+    const d = k === 0 ? date : (overrides[k - 1] ?? nextWorkday(previous));
+    parts.push({ date: d, hours: round1(k < count - 1 ? HOURS_PER_DAY : hours - HOURS_PER_DAY * (count - 1)), partIndex: k, partCount: count });
+    previous = d;
+  }
+  return parts;
+}
+
+/** Hours (per person) on each day an occurrence occupies: its parts, or - for a range - spread evenly over the range's weekdays (`workDays`). Basis of the overbooking checks. */
+export function occurrenceDayHours(item: StandardLineItem, ws: StandardWorkstream, index: number): { day: string; hours: number }[] {
+  const date = occurrenceDate(item, index);
+  if (!date) return [];
+  const endDate = occurrenceEndDate(item, index);
+  if (endDate && endDate !== date) {
+    const days = workDays(date, endDate);
+    const hours = Math.max(0, occurrenceSlotHours(item, ws));
+    return days.map((day) => ({ day, hours: hours / days.length }));
+  }
+  const parts = occurrenceParts(item, ws, index);
+  // A retainer's monthly hours are not a day's work - they sit on the start day, like before.
+  return parts.map((p) => ({ day: p.date, hours: p.hours }));
+}
+
+/** One chip on one calendar day. */
+export interface ChipDay {
+  day: string;
+  hours: number;
+  partIndex: number;
+  partCount: number;
+  /** True for a day of a start-end range (the whole block's hours, shown on every day of it). */
+  range: boolean;
+}
+
+/** The days an occurrence is drawn on, for either calendar: its range day by day, or its parts. */
+export function chipDays(o: { date: string | null; endDate: string | null; parts: OccurrencePart[]; slotHours: number }): ChipDay[] {
+  if (!o.date) return [];
+  if (o.endDate && o.endDate !== o.date) {
+    return occurrenceDays(o.date, o.endDate).map((day) => ({ day, hours: round1(o.slotHours), partIndex: 0, partCount: 1, range: true }));
+  }
+  return o.parts.map((p) => ({ day: p.date, hours: p.hours, partIndex: p.partIndex, partCount: p.partCount, range: false }));
+}
+
+/**
+ * Moves one CONTINUATION part (not the first) of a split occurrence to another
+ * day; later parts that were not moved themselves follow it. Does nothing for
+ * an occurrence that is not split. The first part is moved with
+ * shiftOccurrence, which takes the whole block along.
+ */
+export function setOccurrencePartDate(ws: StandardWorkstream, lineId: string, index: number, partIndex: number, date: string): StandardWorkstream {
+  const item = ws.items.find((it) => it.id === lineId);
+  if (!item || partIndex < 1) return ws;
+  const parts = occurrenceParts(item, ws, index);
+  if (partIndex >= parts.length) return ws;
+  // Freeze the current dates of parts 2..n, change the one that moved, and let the unmoved ones after it keep following it.
+  const dates: string[] = [];
+  let previous = parts[0].date;
+  for (let k = 1; k < parts.length; k++) {
+    const explicit = item.occurrencePartDates?.[index]?.[k - 1];
+    if (k === partIndex) dates.push(date);
+    else if (k > partIndex && !explicit) dates.push(nextWorkday(dates[k - 2] ?? previous));
+    else dates.push(parts[k].date);
+    previous = dates[k - 1];
+  }
+  return {
+    ...ws,
+    items: ws.items.map((it) => {
+      if (it.id !== lineId) return it;
+      const all = [...(it.occurrencePartDates ?? [])];
+      while (all.length <= index) all.push(null);
+      all[index] = dates;
+      return { ...it, occurrencePartDates: all };
+    }),
+  };
+}
+
 export function occurrenceSpan(date: string, endDate: string | null): { start: string; end: string } {
   if (!endDate || endDate === date) return { start: date, end: date };
   return endDate > date ? { start: date, end: endDate } : { start: endDate, end: date };
@@ -273,10 +397,12 @@ export function setOccurrenceDate(
       const months = [...(item.plannedMonths ?? [])];
       while (months.length <= index) months.push(null);
       months[index] = date !== null ? null : previous ? previous.slice(0, 7) : months[index];
-      if (date !== null) return { ...item, plannedDates: dates, plannedMonths: months };
+      // A new start date (or none) lets the continuation parts of a split block follow it again.
+      const partDates = item.occurrencePartDates ? item.occurrencePartDates.map((p, i) => (i === index ? null : p)) : item.occurrencePartDates;
+      if (date !== null) return { ...item, plannedDates: dates, plannedMonths: months, occurrencePartDates: partDates };
       const endDates = [...(item.occurrenceEndDates ?? [])];
       if (endDates.length > index) endDates[index] = null;
-      return { ...item, plannedDates: dates, plannedMonths: months, occurrenceEndDates: endDates.length ? endDates : item.occurrenceEndDates };
+      return { ...item, plannedDates: dates, plannedMonths: months, occurrenceEndDates: endDates.length ? endDates : item.occurrenceEndDates, occurrencePartDates: partDates };
     }),
   };
 }
@@ -312,6 +438,20 @@ export function shiftOccurrence(ws: StandardWorkstream, lineId: string, index: n
   let next = setOccurrenceDate(ws, lineId, index, addDaysISO(oldStart, deltaDays));
   const oldEnd = occurrenceEndDate(item, index);
   if (oldEnd) next = setOccurrenceEndDate(next, lineId, index, addDaysISO(oldEnd, deltaDays));
+  // Moving a block moves its parts with it - including the ones that were placed on a day of their own.
+  const parts = item.occurrencePartDates?.[index];
+  if (parts && parts.length > 0) {
+    next = {
+      ...next,
+      items: next.items.map((it) => {
+        if (it.id !== lineId) return it;
+        const all = [...(it.occurrencePartDates ?? [])];
+        while (all.length <= index) all.push(null);
+        all[index] = parts.map((d) => addDaysISO(d, deltaDays));
+        return { ...it, occurrencePartDates: all };
+      }),
+    };
+  }
   return next;
 }
 
@@ -354,6 +494,8 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
   parentLinks.splice(occurrenceIndex, 1);
   const assignees = [...(item.occurrenceAssignees ?? [])];
   assignees.splice(occurrenceIndex, 1);
+  const partDates = [...(item.occurrencePartDates ?? [])];
+  partDates.splice(occurrenceIndex, 1);
   const withSlotRemoved: StandardWorkstream = {
     ...ws,
     items: ws.items.map((it) =>
@@ -366,6 +508,7 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
             occurrenceEndDates: endDates,
             occurrenceParentLinks: parentLinks,
             occurrenceAssignees: assignees,
+            occurrencePartDates: partDates,
           }
         : it
     ),
@@ -385,6 +528,8 @@ export interface RemovedOccurrenceData {
   parentLinkOverride: number | null;
   /** The occurrence's own role/person override, if it had one - null restores it back to following the line's default. */
   assigneesOverride: Assignee[] | null;
+  /** The dates it had moved its continuation parts to, if any - null/missing restores them back to following on the next working days. */
+  partDatesOverride?: string[] | null;
 }
 
 /**
@@ -427,6 +572,10 @@ export function restoreOccurrence(ws: StandardWorkstream, itemId: string, atInde
   while (assignees.length < count) assignees.push(null);
   assignees.splice(insertAt, 0, removed.assigneesOverride);
 
+  const partDates = [...(item.occurrencePartDates ?? [])];
+  while (partDates.length < count) partDates.push(null);
+  partDates.splice(insertAt, 0, removed.partDatesOverride ?? null);
+
   const withSlotRestored: StandardWorkstream = {
     ...ws,
     items: ws.items.map((it) =>
@@ -439,6 +588,7 @@ export function restoreOccurrence(ws: StandardWorkstream, itemId: string, atInde
             occurrenceEndDates: endDates,
             occurrenceParentLinks: parentLinks,
             occurrenceAssignees: assignees,
+            occurrencePartDates: partDates,
           }
         : it
     ),
@@ -469,6 +619,12 @@ export interface PlannedOccurrence {
   assignees: Assignee[];
   /** How many Elixir people this line calls for (lineItemPeopleCount) - the assignee list can be shorter while it's still being filled in. */
   peopleCount: number;
+  /** Hours one person spends on this occurrence (see occurrenceSlotHours). */
+  slotHours: number;
+  /** Its calendar blocks (empty while undated or with an end date - see occurrenceParts). */
+  parts: OccurrencePart[];
+  /** Hours per person on each day it occupies - what the overbooking checks add up. */
+  dayHours: { day: string; hours: number }[];
 }
 
 /**
@@ -500,6 +656,9 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
           parentOccurrenceIndex: item.linkedTo ? occurrenceParentLink(item, i) : null,
           assignees: occurrenceAssignees(item, i),
           peopleCount: lineItemPeopleCount(item),
+          slotHours: round1(occurrenceSlotHours(item, ws)),
+          parts: occurrenceParts(item, ws, i),
+          dayHours: occurrenceDayHours(item, ws, i),
         });
       }
     }

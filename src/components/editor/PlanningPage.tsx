@@ -16,6 +16,7 @@ import {
   phaseGanttRanges,
   removeOccurrence,
   restoreOccurrence,
+  setOccurrencePartDate,
   monthBounds,
   scheduleOccurrenceOn,
   setOccurrenceDate,
@@ -35,7 +36,7 @@ import {
 import { AssigneePicker } from "./AssigneePicker";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
-import { findConflicts, findOverloads, matchesPeopleFilter, slotHoursByLine, type OtherOccurrence } from "@/lib/otherPlanning";
+import { findConflicts, findOverloads, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
 import { personName } from "@/lib/teamUtils";
 import { PlanningGantt } from "./PlanningGantt";
 import { Calendar, CalendarOff, TriangleAlert, ChevronDown, ChevronUp, Link2, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
@@ -384,7 +385,7 @@ export function PlanningPage({
   }, [estimationId, othersReload]);
   const shownOthers = useMemo(() => (showOthers ? others : []), [showOthers, others]);
   const conflicts = useMemo(() => findConflicts(occurrences, shownOthers), [occurrences, shownOthers]);
-  const overloads = useMemo(() => findOverloads(occurrences, slotHoursByLine(data), shownOthers), [occurrences, data, shownOthers]);
+  const overloads = useMemo(() => findOverloads(occurrences, shownOthers), [occurrences, shownOthers]);
   // Which people/role of the other proposals to draw ("" = everyone). Warnings above always use the full list.
   const [othersFilter, setOthersFilter] = useState("");
   const visibleOthers = useMemo(() => shownOthers.filter((o) => matchesPeopleFilter(o, othersFilter, team)), [shownOthers, othersFilter, team]);
@@ -582,6 +583,13 @@ export function PlanningPage({
     onChangeWorkstream(ref.wsKey, shiftOccurrence(ws, ref.itemId, ref.occurrenceIndex, deltaDays));
   }
 
+  /** Dragging a continuation part (the 2nd, 3rd... day of a block of more than 8 hours) to another day moves only that part. */
+  function movePart(ref: OccurrenceRef, partIndex: number, date: string) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(ref.wsKey, setOccurrencePartDate(ws, ref.itemId, ref.occurrenceIndex, partIndex, date));
+  }
+
   function addOcc(ref: OccurrenceRef) {
     if (locked) return;
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
@@ -606,6 +614,7 @@ export function PlanningPage({
       month: item.plannedMonths?.[ref.occurrenceIndex] ?? null,
       parentLinkOverride: item.occurrenceParentLinks?.[ref.occurrenceIndex] ?? null,
       assigneesOverride: item.occurrenceAssignees?.[ref.occurrenceIndex] ?? null,
+      partDatesOverride: item.occurrencePartDates?.[ref.occurrenceIndex] ?? null,
     };
     setRemovedHistory((prev) => [removed, ...prev].slice(0, MAX_REMOVED_HISTORY));
     onChangeWorkstream(ref.wsKey, removeOccurrence(ws, ref.itemId, ref.occurrenceIndex));
@@ -1032,6 +1041,7 @@ export function PlanningPage({
             onUnschedule={(ref) => unscheduleFully(ref)}
             onReschedule={(ref, date) => reschedule(ref, date)}
             onSchedule={(ref, date) => scheduleOn(ref, date)}
+            onMovePart={(ref, partIndex, date) => movePart(ref, partIndex, date)}
             others={visibleOthers}
             conflicts={conflicts}
             overloads={overloads}

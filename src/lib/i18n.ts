@@ -140,6 +140,7 @@ export const UI_STRINGS = {
       nl: "Er zijn nog geen rollen of personen - voeg ze eerst toe op de Team-pagina.",
     },
     warningsTitle: { en: "Check", nl: "Let op" },
+    thisProposal: { en: "This proposal", nl: "Dit proposal" },
     overbooked: {
       en: "{name} has {hours} planned on {date} (more than {limit} on one day; the hours of a multi-day block are spread over its weekdays).",
       nl: "{name} heeft {hours} gepland op {date} (meer dan {limit} op één dag; de uren van een meerdaags blok worden over de werkdagen verdeeld).",
@@ -247,6 +248,10 @@ export const UI_STRINGS = {
     monthPickerNone: { en: "– month –", nl: "– maand –" },
     monthPickerClearTitle: { en: "Clear the planned month", nl: "Geplande maand wissen" },
     noSessionsThisMonth: { en: "No sessions scheduled this month.", nl: "Geen sessies gepland deze maand." },
+    partTitle: {
+      en: "part {k} of {n}: a block of more than 8 hours is split over days - drag this part to move only it",
+      nl: "deel {k} van {n}: een blok van meer dan 8 uur wordt over dagen gesplitst - sleep dit deel om alleen dit deel te verplaatsen",
+    },
     othersToggle: { en: "Show planning of other proposals", nl: "Planning van andere proposals tonen" },
     othersHint: {
       en: "Dashed grey blocks are scheduled in other estimations (not Closed lost, Planning switched on). They are tentative: an early-phase proposal may never happen. A person named on both gets an amber warning.",

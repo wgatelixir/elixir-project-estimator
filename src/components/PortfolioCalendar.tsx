@@ -5,15 +5,11 @@ import type { EstimationSummary, TeamState } from "@/lib/types";
 import { UI_STRINGS, t } from "@/lib/i18n";
 import { personName, roleName } from "@/lib/teamUtils";
 import { ACTIVITY_STYLES, OPPORTUNITY_PHASE_STYLES, classifyActivity } from "@/lib/style";
-import { formatPlannedDate } from "@/lib/planning";
-import {
-  findOverloads,
-  findPortfolioConflicts,
-  matchesPeopleFilter,
-  occurrenceDays,
-  type OtherOccurrence,
-} from "@/lib/otherPlanning";
-import { buildMonthGrid } from "@/components/editor/PlanningCalendar";
+import { chipDays, formatPlannedDate, parseISODate, type ChipDay } from "@/lib/planning";
+import { findOverloads, findPortfolioConflicts, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
+import type { PlanningOccurrenceRequest } from "@/lib/planningOps";
+import { buildMonthGrid, hoursLabel } from "@/components/editor/PlanningCalendar";
+import { OccupancyPanel } from "@/components/OccupancyPanel";
 import { ChevronLeft, ChevronRight, TriangleAlert, iconProps } from "@/components/ui/icons";
 
 /** One colour per proposal, picked from its id so it stays the same between visits. Static class names (Tailwind needs them spelled out). */
@@ -34,12 +30,26 @@ function proposalColor(id: string) {
 }
 
 const MAX_PER_DAY = 4;
+const DRAG_MIME = "application/x-portfolio-occurrence";
+
+/** What is carried while a chip is dragged: which occurrence, which part of a split block, and from which day (null = from the strip/tray, not on a day yet). */
+interface DragPayload {
+  estimationId: string;
+  wsKey: string;
+  itemId: string;
+  occurrenceIndex: number;
+  partIndex: number;
+  fromDate: string | null;
+}
 
 /**
  * Dashboard calendar: the planning of every estimation (Planning switched on, not Closed lost) in one month
  * grid, one colour per proposal, so overlap is visible at a glance - plus the same double-booking and
  * more-than-8-hours-a-day warnings as on an estimation's own Planning tab, now across the whole portfolio.
- * Read-only; follows the dashboard search (`estimations` is the already-filtered list).
+ * Chips can be dragged to another day to plan them from here: a block of more than 8 hours is split over
+ * days and each continuation part moves on its own; "Plan from" lists the occurrences of one proposal that
+ * have no date yet, to drop on a day. Only dates change. Follows the dashboard search (`estimations` is the
+ * already-filtered list).
  */
 export function PortfolioCalendar({ estimations }: { estimations: EstimationSummary[] }) {
   const s = UI_STRINGS.planningPage;
@@ -51,11 +61,16 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
   const [team, setTeam] = useState<TeamState>({ roles: [], members: [] });
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [filter, setFilter] = useState("");
+  const [planFrom, setPlanFrom] = useState("");
+  const [dragOver, setDragOver] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [opError, setOpError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      fetch("/api/planning/others").then((r) => (r.ok ? (r.json() as Promise<OtherOccurrence[]>) : Promise.reject(new Error(String(r.status))))),
+      fetch("/api/planning/others?unscheduled=1").then((r) => (r.ok ? (r.json() as Promise<OtherOccurrence[]>) : Promise.reject(new Error(String(r.status))))),
       fetch("/api/team").then((r) => (r.ok ? (r.json() as Promise<TeamState>) : Promise.reject(new Error(String(r.status))))),
     ])
       .then(([occ, tm]) => {
@@ -70,7 +85,37 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reload]);
+
+  /** Sends one planning change and reloads; the server applies the same functions as the Planning tab. */
+  async function send(req: PlanningOccurrenceRequest) {
+    setSaving(true);
+    setOpError(null);
+    try {
+      const r = await fetch("/api/planning/occurrence", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });
+      if (!r.ok) throw new Error(String(r.status));
+      setReload((n) => n + 1);
+    } catch {
+      setOpError("Could not save the change.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleDrop(e: React.DragEvent, date: string) {
+    e.preventDefault();
+    setDragOver(null);
+    const raw = e.dataTransfer.getData(DRAG_MIME);
+    if (!raw || saving) return;
+    const p = JSON.parse(raw) as DragPayload;
+    const base = { estimationId: p.estimationId, wsKey: p.wsKey, itemId: p.itemId, occurrenceIndex: p.occurrenceIndex };
+    if (p.fromDate === null) void send({ ...base, op: "schedule", date });
+    else if (p.partIndex > 0) void send({ ...base, op: "movePart", partIndex: p.partIndex, date });
+    else {
+      const deltaDays = Math.round((parseISODate(date).getTime() - parseISODate(p.fromDate).getTime()) / 86_400_000);
+      if (deltaDays !== 0) void send({ ...base, op: "shift", deltaDays });
+    }
+  }
 
   // Follows the dashboard search: only the proposals in the (already filtered) list.
   const inList = useMemo(() => new Set(estimations.map((e) => e.id)), [estimations]);
@@ -79,19 +124,22 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
 
   // Warnings always use everything in the list, not just the filtered blocks.
   const conflicts = useMemo(() => findPortfolioConflicts(occurrences), [occurrences]);
-  const overloads = useMemo(() => findOverloads([], new Map(), occurrences), [occurrences]);
+  const overloads = useMemo(() => findOverloads([], occurrences), [occurrences]);
 
+  const occupancies = useMemo(() => occurrences.map((o) => ({ label: o.clientName, assignees: o.assignees, dayHours: o.dayHours })), [occurrences]);
   const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
   const cells = buildMonthGrid(year, month);
-  const byDate = new Map<string, OtherOccurrence[]>();
+  const byDate = new Map<string, { o: OtherOccurrence; c: ChipDay }[]>();
   const monthOnly: OtherOccurrence[] = [];
   for (const o of visible) {
     if (!o.date) {
       if (o.month === monthKey) monthOnly.push(o);
       continue;
     }
-    for (const d of occurrenceDays(o.date, o.endDate)) byDate.set(d, [...(byDate.get(d) ?? []), o]);
+    for (const c of chipDays(o)) byDate.set(c.day, [...(byDate.get(c.day) ?? []), { o, c }]);
   }
+  // Nothing planned at all yet, for the proposal chosen under "Plan from".
+  const tray = planFrom ? occurrences.filter((o) => o.estimationId === planFrom && !o.date && !o.month) : [];
   const conflictedOccs = new Set(conflicts.flatMap((c) => c.items));
   const overloadsByDay = new Map<string, typeof overloads>();
   for (const o of overloads) overloadsByDay.set(o.day, [...(overloadsByDay.get(o.day) ?? []), o]);
@@ -101,7 +149,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
   // Legend: the proposals that have something in this month.
   const proposalsThisMonth = [
     ...new Map(
-      visible.filter((o) => o.month === monthKey || (o.date && occurrenceDays(o.date, o.endDate).some((d) => d.startsWith(monthKey)))).map((o) => [o.estimationId, o])
+      visible.filter((o) => o.month === monthKey || chipDays(o).some((c) => c.day.startsWith(monthKey))).map((o) => [o.estimationId, o])
     ).values(),
   ];
 
@@ -117,15 +165,29 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
     ]
       .filter(Boolean)
       .join(" · ");
-  function chip(o: OtherOccurrence, key: string) {
+  function chip(o: OtherOccurrence, key: string, c?: ChipDay) {
     const style = ACTIVITY_STYLES[classifyActivity(o.activity)];
     const clash = conflictedOccs.has(o);
     const names = who(o);
+    const hours = c?.hours ?? o.slotHours;
     return (
       <a
         key={key}
         href={`/estimations/${o.estimationId}`}
-        title={title(o)}
+        draggable
+        onDragStart={(e) => {
+          const payload: DragPayload = {
+            estimationId: o.estimationId,
+            wsKey: o.wsKey,
+            itemId: o.itemId,
+            occurrenceIndex: o.occurrenceIndex,
+            partIndex: c?.partIndex ?? 0,
+            fromDate: c ? c.day : null,
+          };
+          e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload));
+          e.dataTransfer.effectAllowed = "move";
+        }}
+        title={`${title(o)} · ${hoursLabel(hours, o.peopleCount)}${c && c.partCount > 1 ? ` · part ${c.partIndex + 1}/${c.partCount} (a block over 8 h is split over days; drag a part to move only it)` : ""}`}
         className={`flex items-start gap-1 rounded border px-1 py-0.5 text-[10px] leading-snug hover:brightness-95 ${proposalColor(o.estimationId)} ${
           clash ? "ring-2 ring-amber-500" : ""
         }`}
@@ -137,7 +199,8 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
             {o.clientName}
           </span>
           <span className="block">
-            {t(style.label, locale)} · {o.topic[locale]}
+            {t(style.label, locale)} <span data-testid="chip-hours">{hoursLabel(hours, o.peopleCount)}</span>
+            {c && c.partCount > 1 ? ` · ${c.partIndex + 1}/${c.partCount}` : ""} · {o.topic[locale]}
           </span>
           {names.length > 0 && <span className="block opacity-70">{names.join(", ")}</span>}
         </span>
@@ -154,6 +217,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
   }
 
   return (
+    <div className="space-y-4">
     <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600">
         <label className="flex items-center gap-1.5">
@@ -227,8 +291,14 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
           return (
             <div
               key={cell.date}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(cell.date);
+              }}
+              onDragLeave={() => setDragOver((d) => (d === cell.date ? null : d))}
+              onDrop={(e) => handleDrop(e, cell.date)}
               className={`min-h-[84px] p-1 ${
-                over.length > 0 ? "bg-amber-50 ring-1 ring-inset ring-amber-400" : cell.isToday ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40" : cell.inMonth ? "bg-white" : "bg-slate-50/60"
+                dragOver === cell.date ? "bg-brand-indigo/10" : over.length > 0 ? "bg-amber-50 ring-1 ring-inset ring-amber-400" : cell.isToday ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40" : cell.inMonth ? "bg-white" : "bg-slate-50/60"
               }`}
             >
               <div className="flex items-start justify-between gap-1">
@@ -245,9 +315,9 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
                 <div className={`text-[11px] ${cell.isToday ? "font-bold text-brand-crimson" : cell.inMonth ? "text-slate-500" : "text-slate-300"}`}>{Number(cell.date.slice(8, 10))}</div>
               </div>
               <div className="mt-0.5 space-y-0.5">
-                {day.slice(0, MAX_PER_DAY).map((o, i) => chip(o, `${o.estimationId}-${i}-${o.topic.en}-${o.date}`))}
+                {day.slice(0, MAX_PER_DAY).map(({ o, c }, i) => chip(o, `${o.estimationId}-${i}-${o.topic.en}-${c.day}-${c.partIndex}`, c))}
                 {day.length > MAX_PER_DAY && (
-                  <div className="px-1 text-[10px] text-slate-500" title={day.map(title).join("\n")}>
+                  <div className="px-1 text-[10px] text-slate-500" title={day.map(({ o }) => title(o)).join("\n")}>
                     +{day.length - MAX_PER_DAY} more
                   </div>
                 )}
@@ -259,7 +329,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
 
       {monthOnly.length > 0 && (
         <div className="mt-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-2">
-          <div className="mb-1.5 text-[11px] font-semibold text-slate-600">Planned in this month, no exact date yet</div>
+          <div className="mb-1.5 text-[11px] font-semibold text-slate-600">Planned in this month, no exact date yet - drag onto a day</div>
           <div className="flex flex-wrap gap-1.5">
             {monthOnly.map((o, i) => (
               <div key={`m-${o.estimationId}-${i}`} className="max-w-[260px]">
@@ -269,6 +339,35 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
           </div>
         </div>
       )}
+
+      <div className="mt-3 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 p-2" data-testid="portfolio-tray">
+        <label className="flex flex-wrap items-center gap-2 text-[11px] text-amber-900">
+          <span className="font-semibold">Plan from:</span>
+          <select value={planFrom} onChange={(e) => setPlanFrom(e.target.value)} className="rounded border border-amber-300 bg-white px-1 py-0.5 text-xs" data-testid="portfolio-plan-from">
+            <option value="">- choose a proposal -</option>
+            {estimations.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.clientName}
+                {e.projectName ? ` - ${e.projectName}` : ""}
+              </option>
+            ))}
+          </select>
+          <span className="text-amber-800/70">
+            Lists the activities of that proposal that have no date or month yet (Planning must be switched on in it); drag one onto a day. Dates only - hours and price never change.
+          </span>
+        </label>
+        {planFrom && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {tray.length === 0 ? <span className="text-[11px] text-slate-500">Nothing left to plan for this proposal.</span> : null}
+            {tray.map((o, i) => (
+              <div key={`t-${o.itemId}-${o.occurrenceIndex}-${i}`} className="max-w-[260px]">
+                {chip(o, `tc-${o.itemId}-${o.occurrenceIndex}`)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {(saving || opError) && <p className={`mt-2 text-xs ${opError ? "text-red-600" : "text-slate-400"}`}>{opError ?? "Saving…"}</p>}
 
       {status === "ready" && proposalsThisMonth.length === 0 && <p className="mt-2 text-xs text-slate-400">Nothing planned this month.</p>}
       {proposalsThisMonth.length > 0 && (
@@ -282,6 +381,12 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
           ))}
         </div>
       )}
+    </div>
+    <OccupancyPanel
+      items={occupancies}
+      team={team}
+      locale="en"
+    />
     </div>
   );
 }

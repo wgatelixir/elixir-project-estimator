@@ -14,6 +14,8 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: NextRequest) {
   const exclude = request.nextUrl.searchParams.get("exclude");
+  // The dashboard calendar also needs the occurrences that have neither date nor month, to plan them from there.
+  const includeUnscheduled = request.nextUrl.searchParams.get("unscheduled") === "1";
   const [rows, team] = await Promise.all([
     prisma.estimation.findMany({
       where: {
@@ -26,6 +28,6 @@ export async function GET(request: NextRequest) {
     loadTeam(),
   ]);
 
-  const occurrences: OtherOccurrence[] = rows.flatMap((row) => flattenOtherPlanning(row, row.data as unknown as EstimationState, team));
+  const occurrences: OtherOccurrence[] = rows.flatMap((row) => flattenOtherPlanning(row, row.data as unknown as EstimationState, team, includeUnscheduled));
   return NextResponse.json(occurrences);
 }

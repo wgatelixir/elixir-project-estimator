@@ -1,12 +1,14 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { EstimationState, Locale, TeamState } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { formatHours } from "@/lib/format";
 import { computeCapacity, HOURS_PER_DAY, type CapacityRow } from "@/lib/capacity";
-import { formatMonthLabel, formatPlannedDate } from "@/lib/planning";
+import { allOccurrences, formatMonthLabel, formatPlannedDate } from "@/lib/planning";
+import type { OtherOccurrence } from "@/lib/otherPlanning";
+import { OccupancyPanel } from "@/components/OccupancyPanel";
 import { personName, roleName } from "@/lib/teamUtils";
 import { ACTIVITY_STYLES, classifyActivity } from "@/lib/style";
 import { GroupCard } from "./GroupCard";
@@ -18,9 +20,31 @@ import { ChevronDown, ChevronRight, iconProps } from "@/components/ui/icons";
  * are worked out. Read-only: assigning people happens on the Planning tab or
  * in the activity's own editor; this just shows what that adds up to.
  */
-export function CapacityPanel({ data, team, locale }: { data: EstimationState; team: TeamState; locale: Locale }) {
+export function CapacityPanel({ estimationId, data, team, locale }: { estimationId: string; data: EstimationState; team: TeamState; locale: Locale }) {
   const s = UI_STRINGS.capacityPanel;
   const report = useMemo(() => computeCapacity(data, team), [data, team]);
+
+  // Occupancy per person counts this proposal and every other one, so a person's week is the whole week.
+  const [others, setOthers] = useState<OtherOccurrence[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/planning/others?exclude=${encodeURIComponent(estimationId)}`)
+      .then((r) => (r.ok ? (r.json() as Promise<OtherOccurrence[]>) : []))
+      .then((list) => {
+        if (!cancelled) setOthers(list);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [estimationId]);
+  const occupancyItems = useMemo(
+    () => [
+      ...allOccurrences(data).map((o) => ({ label: t(UI_STRINGS.capacityPanel.thisProposal, locale), assignees: o.assignees, dayHours: o.dayHours })),
+      ...others.map((o) => ({ label: o.clientName, assignees: o.assignees, dayHours: o.dayHours })),
+    ],
+    [data, others, locale]
+  );
   const hrs = (n: number) => formatHours(Math.round(n * 100) / 100, locale);
   const empty = report.persons.length === 0 && report.roles.length === 0;
   const noTeam = team.roles.length === 0 && team.members.length === 0;
@@ -111,6 +135,7 @@ export function CapacityPanel({ data, team, locale }: { data: EstimationState; t
           />
         </>
       )}
+      <OccupancyPanel items={occupancyItems} team={team} locale={locale} />
       <p className="px-1 text-xs text-slate-500">{t(s.footnote, locale)}</p>
     </div>
   );

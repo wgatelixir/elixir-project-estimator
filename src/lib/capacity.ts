@@ -22,11 +22,11 @@
 
 import { computeEstimationTotals, lineItemComplexityHours, lineItemOccurrences, lineItemPeopleCount, workstreamMonths } from "./calculations";
 import { effectiveProjectManagers } from "./defaultRoles";
-import { occurrenceAssignees, occurrenceDate, occurrenceEndDate, occurrencePlannedMonth, occurrenceTopic, workDays } from "./planning";
+import { HOURS_PER_DAY, occurrenceAssignees, occurrenceDate, occurrenceDayHours, occurrenceEndDate, occurrencePlannedMonth, occurrenceTopic } from "./planning";
+
+export { HOURS_PER_DAY };
 import type { EstimationState, LineActivityType, LocalizedString, TeamState } from "./types";
 
-/** A person with more than this many hours starting on one day is flagged as overbooked. A heuristic, not a roster: Team has no capacity field. */
-export const HOURS_PER_DAY = 8;
 
 export interface CapacityDetail {
   wsLabel: LocalizedString;
@@ -145,11 +145,10 @@ export function computeCapacity(data: EstimationState, team: TeamState): Capacit
           add(a.personId ? rowFor(persons, a.personId) : noName, slotHours, detail);
           add(roleId ? rowFor(roles, roleId) : noRole, slotHours, detail);
           if (a.personId && detail.date) {
-            // Spread over the weekdays of the range, like the double-booking check on the Planning calendar.
-            const days = workDays(detail.date, detail.endDate);
-            for (const day of days) {
+            // The hours of each calendar block (a block over 8 hours is split over days) or, for a range, spread over its weekdays - same as the Planning calendar.
+            for (const { day, hours } of occurrenceDayHours(item, ws, i)) {
               const key = `${a.personId}|${day}`;
-              dayLoad.set(key, (dayLoad.get(key) ?? 0) + slotHours / days.length);
+              dayLoad.set(key, (dayLoad.get(key) ?? 0) + hours);
             }
           }
         }

@@ -90,6 +90,16 @@ export interface StandardLineItem {
    */
   occurrenceEndDates?: (string | null)[] | null;
   /**
+   * Per-occurrence dates of the CONTINUATION parts of a block that is longer than a
+   * working day (more than 8 hours per person, see occurrenceParts in planning.ts),
+   * same indexing as plannedDates. Entry k-1 is the date of part k (k = 2, 3, ...);
+   * the first part is the occurrence's own date. Missing/null = the parts simply
+   * follow on the next working days. Only set once someone moves a part to another
+   * day; ignored while the occurrence has an end date (a range spreads its hours
+   * over the range instead).
+   */
+  occurrencePartDates?: (string[] | null)[] | null;
+  /**
    * Per-occurrence planned month ("YYYY-MM"), same indexing as plannedDates -
    * for an occurrence that is known to happen "in January 2027" but has no
    * date yet. It only matters while that occurrence's plannedDates entry is

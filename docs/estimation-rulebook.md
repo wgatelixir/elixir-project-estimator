@@ -534,6 +534,48 @@ tab) are tinted amber with "Name 12h" in the cell. The dashboard is English-only
 is too (topics are shown in English). Same limits as the Planning overlay: tentative data, only
 what is saved, only named people, no real availability.
 
+### Blocks over 8 hours are split; planning from the dashboard; occupancy (2026-12-22)
+
+**Hours on the blocks.** Every calendar block (Planning tab and dashboard) shows the hours **per
+person** of that occurrence - "6h", or "2×6h" when the line needs two people. Hours =
+standard effort + complexity (`occurrenceSlotHours`, the Staffing tab's slot).
+
+**Splitting.** A dated occurrence needing more than 8 hours (`HOURS_PER_DAY`) per person is split into
+parts of at most 8 hours (12 h = 8 h + 4 h, shown "8h · 1/2" and "4h · 2/2"): part 1 sits on the
+occurrence's own date, every next part on the next working day (`occurrenceParts` in
+`src/lib/planning.ts`). A continuation part can be dragged to another date on its own
+(`occurrencePartDates` on the line, per occurrence: the dates of parts 2, 3...; empty = they simply
+follow); dragging part 1 moves the whole block, moved parts included. Setting the start date by hand
+lets the parts follow it again. Rules decided here, not confirmed with the team:
+
+- **An end date wins**: an occurrence with an end date (a range) is not split - its hours are spread
+  over the range's weekdays as before.
+- **Retainer workstreams are never split** (their hours are a monthly figure, not a day's work).
+- The split follows the *hours per person*; a second person is not a second day.
+- Only the calendars, the overbooking checks and the occupancy use the parts. The Gantt chart, the
+  client-facing Planning overview and the Claude data block still know only the occurrence's own date
+  (and end date): a 12 h block ends on its second day in the calendar, but not in those.
+- Hours and prices never change; the Staffing tab's monthly figures still use the start date.
+
+**Planning from the dashboard.** Chips on the dashboard calendar can be dragged to another day
+(`PATCH /api/planning/occurrence`, `src/lib/planningOps.ts`): a block, a continuation part, or - under
+"Plan from" (pick a proposal) - an occurrence that has no date or month yet. The server applies the same
+functions as the Planning tab (`shiftOccurrence`, `scheduleOccurrenceOn`, `setOccurrencePartDate`) to
+that estimation's stored data, leaves a version snapshot like every save, and changes dates only. Works
+for estimations with Planning switched on, and also for ones past "Contract sent" (dates may always
+move; only the number of occurrences is locked). Caveat: an estimation someone has open in the editor
+keeps its own copy until it is reloaded, and that person's next save would overwrite the change - there
+is no conflict detection.
+
+**Occupancy (bezettingsgraad).** Per named person, hours planned per **day, week or month** as a share
+of capacity (`src/lib/occupancy.ts`, `OccupancyPanel.tsx`): 8 h per weekday, 40 h per week, a month =
+its weekdays x 8. It sits under the dashboard calendar (all proposals) and on the Staffing tab (this
+proposal plus the others, tooltip = which proposal the hours come from). Colours: sky < 50%, green
+50-90%, amber 90-100%, red > 100% (or any hours in a weekend day). Day view = the month, week view =
+the weeks touching it, month view = six months from it. Same limits as before: Team has no availability
+field (part-time, leave, public holidays are not taken off - add a per-person capacity there if this
+needs to be exact), only named people count, and only occurrences with a date.
+
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 
 A "Staffing" (Bezetting) tab, always shown (not tied to the Planning toggle:

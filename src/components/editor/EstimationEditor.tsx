@@ -599,7 +599,7 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
                   locale={locale}
                 />
               )}
-              {activeTab === CAPACITY_TAB_ID && <CapacityPanel data={data} team={team} locale={locale} />}
+              {activeTab === CAPACITY_TAB_ID && <CapacityPanel estimationId={initial.id} data={data} team={team} locale={locale} />}
               {activeTab === CLAUDE_TAB_ID && (
                 <ClaudePromptsPanel
                   data={data}

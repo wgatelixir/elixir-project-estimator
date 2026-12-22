@@ -6,7 +6,7 @@ import { personName, roleName } from "@/lib/teamUtils";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, CUSTOM_ACTIVITY_LEGEND, classifyActivity, type ActivityBand } from "@/lib/style";
 import {
-  addDaysISO,
+  chipDays,
   formatPlannedDate,
   occurrenceSpan,
   parseISODate,
@@ -15,7 +15,7 @@ import {
   type OccurrenceRef,
   type PlannedOccurrence,
 } from "@/lib/planning";
-import { occurrenceDays, type DayOverload, type OtherOccurrence, type PlanningConflict } from "@/lib/otherPlanning";
+import type { DayOverload, OtherOccurrence, PlanningConflict } from "@/lib/otherPlanning";
 import { OPPORTUNITY_PHASE_STYLES } from "@/lib/style";
 import { TriangleAlert, ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
 
@@ -45,10 +45,20 @@ export function buildMonthGrid(year: number, month: number): DayCell[] {
 
 const DRAG_MIME = "application/x-planning-occurrence";
 
+/** "6h" per person, or "2×6h" when the line needs two people. */
+export function hoursLabel(hours: number, people: number): string {
+  const h = `${Math.round(hours * 10) / 10}h`;
+  return people > 1 ? `${people}×${h}` : h;
+}
+
 /** One occurrence's chip on one day of the month grid - carries its own normalized range (so a multi-day Setup block renders identically on every day it covers) and which specific day this instance sits on, for dragging. */
 interface CalendarChip extends PlannedOccurrence {
   rangeStart: string;
   rangeEnd: string;
+  /** Hours (per person) shown on this chip, and which part of a block that is longer than a day it is (0-based; partCount 1 = not split). */
+  chipHours: number;
+  partIndex: number;
+  partCount: number;
   /** The day this chip instance is rendered on - the anchor for a drag, since it can differ from the occurrence's own start date (`date`) for a multi-day range. */
   cellDate: string;
 }
@@ -56,6 +66,8 @@ interface CalendarChip extends PlannedOccurrence {
 /** A drag-and-drop payload: which occurrence, and which day of it was actually grabbed (not necessarily the occurrence's own start - see CalendarChip.cellDate) - so the drop handler can shift the whole range by the same offset instead of always treating the drop target as the new start. */
 interface DragPayload {
   ref: OccurrenceRef;
+  /** Which part of a split block was grabbed; 0 (or missing) = the first part / the block itself, which moves the whole block. */
+  partIndex?: number;
   /** null when the dragged chip comes from the "planned in this month, no date yet" strip - dropping it on a day then schedules it there instead of shifting it. */
   fromDate: string | null;
 }
@@ -75,6 +87,7 @@ export function PlanningCalendar({
   onUnschedule,
   onReschedule,
   onSchedule,
+  onMovePart,
   others = [],
   conflicts = [],
   overloads = [],
@@ -90,6 +103,8 @@ export function PlanningCalendar({
   onReschedule: (occurrence: OccurrenceRef, deltaDays: number) => void;
   /** An occurrence that so far only had a month is dropped on a specific day. */
   onSchedule: (occurrence: OccurrenceRef, date: string) => void;
+  /** A continuation part (2nd, 3rd... day of a block over 8 hours) is dropped on another day: only that part moves. */
+  onMovePart?: (occurrence: OccurrenceRef, partIndex: number, date: string) => void;
   /** Occurrences of the other estimations, drawn read-only under this one's own (empty = overlay off). */
   others?: OtherOccurrence[];
   /** Same person named here and in another estimation on the same day (see findConflicts). */
@@ -126,29 +141,24 @@ export function PlanningCalendar({
   const presentBands = new Set(occurrences.filter((o) => o.date).map((o) => classifyActivity(o.activity)));
   const availableBands = CUSTOM_ACTIVITY_LEGEND.filter((band) => presentBands.has(band));
 
-  // A Setup/Preparation occurrence with an end date set (see
-  // occurrenceSpan) shows up on every day of its range, not just its start
-  // date - a "Monday through Friday" setup block reads as a block spanning
-  // those days, not a single chip on the Monday. A safety cap keeps a
-  // mis-entered end date (e.g. a year in the future) from rendering
-  // thousands of chips.
-  const MAX_SPAN_DAYS = 90;
+  // A Setup/Preparation occurrence with an end date set shows up on every day of its range (a
+  // "Monday through Friday" block reads as a block, not a chip on the Monday); one without an end date
+  // that needs more than 8 hours per person is split in parts of at most 8 hours, one chip per day
+  // (see chipDays / occurrenceParts).
   const byDate = new Map<string, CalendarChip[]>();
   for (const occ of occurrences) {
     if (!occ.date) continue;
     if (!matchesFilter(occ.activity)) continue;
-    const span = occurrenceSpan(occ.date, occ.endDate);
-    let d = span.start;
-    for (let i = 0; i < MAX_SPAN_DAYS && d <= span.end; i++) {
-      const list = byDate.get(d) ?? [];
-      list.push({ ...occ, rangeStart: span.start, rangeEnd: span.end, cellDate: d });
-      byDate.set(d, list);
-      d = addDaysISO(d, 1);
+    const range = occurrenceSpan(occ.date, occ.endDate);
+    for (const c of chipDays(occ)) {
+      const list = byDate.get(c.day) ?? [];
+      list.push({ ...occ, rangeStart: range.start, rangeEnd: range.end, cellDate: c.day, chipHours: c.hours, partIndex: c.partIndex, partCount: c.partCount });
+      byDate.set(c.day, list);
     }
   }
 
   // Other estimations: the same day-by-day expansion, read-only.
-  const otherByDate = new Map<string, OtherOccurrence[]>();
+  const otherByDate = new Map<string, { o: OtherOccurrence; c: ReturnType<typeof chipDays>[number] }[]>();
   const otherMonthOnly: OtherOccurrence[] = [];
   for (const occ of others) {
     if (!matchesFilter(occ.activity)) continue;
@@ -156,10 +166,10 @@ export function PlanningCalendar({
       if (occ.month === `${year}-${String(month + 1).padStart(2, "0")}`) otherMonthOnly.push(occ);
       continue;
     }
-    for (const d of occurrenceDays(occ.date, occ.endDate)) {
-      const list = otherByDate.get(d) ?? [];
-      list.push(occ);
-      otherByDate.set(d, list);
+    for (const c of chipDays(occ)) {
+      const list = otherByDate.get(c.day) ?? [];
+      list.push({ o: occ, c });
+      otherByDate.set(c.day, list);
     }
   }
   const overloadsByDay = new Map<string, DayOverload[]>();
@@ -184,7 +194,7 @@ export function PlanningCalendar({
     ]
       .filter(Boolean)
       .join(" · ");
-  function otherChip(o: OtherOccurrence, key: string) {
+  function otherChip(o: OtherOccurrence, key: string, c?: ReturnType<typeof chipDays>[number]) {
     const style = ACTIVITY_STYLES[classifyActivity(o.activity)];
     const clash = conflictedOthers.has(o);
     const who = peopleNames(o);
@@ -203,7 +213,8 @@ export function PlanningCalendar({
         <span className="min-w-0 whitespace-normal break-words">
           <span className="font-semibold">{o.clientName}</span>
           <span className="block">
-            {t(style.label, locale)} · {o.topic[locale]}
+            {t(style.label, locale)} {hoursLabel(c?.hours ?? o.slotHours, o.peopleCount)}
+            {c && c.partCount > 1 ? ` · ${c.partIndex + 1}/${c.partCount}` : ""} · {o.topic[locale]}
           </span>
           {who.length > 0 && <span className="block opacity-70">{who.join(", ")}</span>}
         </span>
@@ -229,9 +240,13 @@ export function PlanningCalendar({
     setDragOverDate(null);
     const raw = e.dataTransfer.getData(DRAG_MIME);
     if (!raw) return;
-    const { ref, fromDate } = JSON.parse(raw) as DragPayload;
+    const { ref, fromDate, partIndex } = JSON.parse(raw) as DragPayload;
     if (fromDate === null) {
       onSchedule(ref, date);
+      return;
+    }
+    if (partIndex && partIndex > 0 && onMovePart) {
+      onMovePart(ref, partIndex, date);
       return;
     }
     const deltaDays = Math.round((parseISODate(date).getTime() - parseISODate(fromDate).getTime()) / (24 * 60 * 60 * 1000));
@@ -348,13 +363,14 @@ export function PlanningCalendar({
                     .filter(Boolean)
                     .join(", ");
                   const clash = conflictedOwn.has(`${occ.itemId}|${occ.occurrenceIndex}|${occ.cellDate}`);
-                  const title = `${clash ? "⚠ " : ""}${t(style.label, locale)}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${assignee ? ` · ${assignee}` : ""}`;
+                  const partTitle = occ.partCount > 1 ? ` · ${t(s.partTitle, locale).replace("{k}", String(occ.partIndex + 1)).replace("{n}", String(occ.partCount))}` : "";
+                  const title = `${clash ? "⚠ " : ""}${t(style.label, locale)} ${hoursLabel(occ.chipHours, occ.peopleCount)}${partTitle}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${assignee ? ` · ${assignee}` : ""}`;
                   return (
                     <div
                       key={`${occ.itemId}-${occ.occurrenceIndex}-${occ.rangeStart}`}
                       draggable
                       onDragStart={(e) => {
-                        const payload: DragPayload = { ref, fromDate: occ.cellDate };
+                        const payload: DragPayload = { ref, fromDate: occ.cellDate, partIndex: occ.partIndex };
                         e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload));
                         e.dataTransfer.effectAllowed = "move";
                       }}
@@ -367,25 +383,31 @@ export function PlanningCalendar({
                         <span className="font-semibold">
                           {clash && <TriangleAlert size={10} className="mr-0.5 inline text-amber-600" />}
                           {t(style.label, locale)}
+                          <span className="ml-1 font-normal opacity-80" data-testid="chip-hours">
+                            {hoursLabel(occ.chipHours, occ.peopleCount)}
+                            {occ.partCount > 1 && ` · ${occ.partIndex + 1}/${occ.partCount}`}
+                          </span>
                         </span>
                         <span className="block">{occ.topic[locale]}</span>
                         {who && <span className="block opacity-70">{who}</span>}
                       </span>
-                      <button
-                        onClick={() => onUnschedule(ref)}
-                        title={t(s.clearDateTitle, locale)}
-                        className="flex-shrink-0 opacity-0 group-hover:opacity-100"
-                      >
-                        <X size={10} />
-                      </button>
+                      {occ.partIndex === 0 && (
+                        <button
+                          onClick={() => onUnschedule(ref)}
+                          title={t(s.clearDateTitle, locale)}
+                          className="flex-shrink-0 opacity-0 group-hover:opacity-100"
+                        >
+                          <X size={10} />
+                        </button>
+                      )}
                     </div>
                   );
                 })}
-                {(otherByDate.get(cell.date) ?? []).slice(0, MAX_OTHERS_PER_DAY).map((o, i) => otherChip(o, `o-${o.estimationId}-${i}-${o.topic.en}`))}
+                {(otherByDate.get(cell.date) ?? []).slice(0, MAX_OTHERS_PER_DAY).map(({ o, c }, i) => otherChip(o, `o-${o.estimationId}-${i}-${o.topic.en}`, c))}
                 {(otherByDate.get(cell.date)?.length ?? 0) > MAX_OTHERS_PER_DAY && (
                   <div
                     className="px-1 text-[10px] text-slate-500"
-                    title={(otherByDate.get(cell.date) ?? []).map(otherTitle).join("\n")}
+                    title={(otherByDate.get(cell.date) ?? []).map(({ o }) => otherTitle(o)).join("\n")}
                   >
                     {t(s.othersMore, locale).replace("{n}", String((otherByDate.get(cell.date)?.length ?? 0) - MAX_OTHERS_PER_DAY))}
                   </div>

@@ -1,81 +1,91 @@
 // Planning of the OTHER estimations, shown next to this one's own planning so
-// nobody books the same day twice. Read-only, planning aid only: nothing here
-// changes hours or price.
+// nobody books the same day twice. Planning aid only: nothing here changes
+// hours or price.
 //
-// The server flattens every other estimation into a list of dated occurrences
-// (`flattenOtherPlanning`), the Planning tab fetches that list once and
-// overlays it on the calendar, and `findConflicts` marks where the same named
-// person is booked in both.
+// The server flattens every estimation into a list of occurrences
+// (`flattenOtherPlanning`); the Planning tab overlays the other estimations on
+// its calendar and the dashboard calendar shows (and lets you plan) all of
+// them. `findConflicts` / `findOverloads` / `findPortfolioConflicts` mark where
+// the same named person is booked twice or for more than a day's hours.
 
-import { HOURS_PER_DAY } from "./capacity";
-import { lineItemComplexityHours, workstreamMonths } from "./calculations";
-import { allOccurrences, occurrenceDays, workDays, type PlannedOccurrence } from "./planning";
-
-export { occurrenceDays };
+import { HOURS_PER_DAY, allOccurrences, occurrenceDays, type OccurrencePart, type PlannedOccurrence } from "./planning";
 import { applyDefaultRoles } from "./defaultRoles";
 import { migrateActivityTypes } from "./migrateActivityTypes";
 import { migrateAssignees } from "./migrateAssignees";
 import type { Assignee, EstimationState, LineActivityType, LocalizedString, OpportunityPhase, TeamState } from "./types";
 
-/** One dated (or month-only) occurrence of another estimation. */
+export { occurrenceDays };
+
+/** One occurrence of an estimation, with enough to draw it, find it again in its estimation and add up its hours. */
 export interface OtherOccurrence {
   estimationId: string;
   clientName: string;
   projectName: string | null;
   opportunityPhase: OpportunityPhase;
   closedWon: boolean;
+  wsKey: string;
   wsLabel: LocalizedString;
+  itemId: string;
+  occurrenceIndex: number;
   topic: LocalizedString;
   activity: LineActivityType;
-  /** Start date, "YYYY-MM-DD"; null while only a month is planned. */
+  /** Start date, "YYYY-MM-DD"; null while only a month is planned (or nothing yet). */
   date: string | null;
   endDate: string | null;
-  /** "YYYY-MM": the date's own month, else the planned month. */
-  month: string;
+  /** "YYYY-MM": the date's own month, else the planned month; null = not planned at all yet. */
+  month: string | null;
   assignees: Assignee[];
+  peopleCount: number;
   /** Hours one person spends on this occurrence: (standard effort + complexity) x months - the same slot as the Staffing tab. */
-  hours: number;
+  slotHours: number;
+  /** Its calendar blocks: a block of more than 8 hours is split over days (see occurrenceParts). */
+  parts: OccurrencePart[];
+  /** Hours per person on each day it occupies. */
+  dayHours: { day: string; hours: number }[];
 }
 
-/** Hours per person for each occurrence slot of a line, keyed "wsKey|itemId" (the same for every occurrence of the line). */
-export function slotHoursByLine(data: EstimationState): Map<string, number> {
-  const map = new Map<string, number>();
-  for (const ws of data.standardWorkstreams) {
-    const months = workstreamMonths(ws);
-    for (const item of ws.items) map.set(`${ws.key}|${item.id}`, (item.standardEffort + lineItemComplexityHours(item, ws)) * months);
-  }
-  return map;
-}
-
+/**
+ * Every occurrence of one estimation. Occurrences with neither a date nor a
+ * month are left out unless `includeUnscheduled` - the dashboard calendar needs
+ * them to plan them from there.
+ */
 export function flattenOtherPlanning(
   row: { id: string; clientName: string; projectName: string | null; opportunityPhase: OpportunityPhase; closedWon: boolean },
   rawData: EstimationState,
-  team: TeamState
+  team: TeamState,
+  includeUnscheduled = false
 ): OtherOccurrence[] {
   // Same soft migrations the editor runs on open, so an estimation that was never re-saved reads the same here as in its own editor.
   const data = applyDefaultRoles(migrateActivityTypes(migrateAssignees(rawData)), team);
   const result: OtherOccurrence[] = [];
-  const hoursByLine = slotHoursByLine(data);
   for (const occ of allOccurrences(data)) {
-    if (!occ.month) continue; // neither a date nor a month: nothing to show
+    if (!occ.month && !includeUnscheduled) continue;
     result.push({
       estimationId: row.id,
       clientName: row.clientName,
       projectName: row.projectName,
       opportunityPhase: row.opportunityPhase,
       closedWon: row.closedWon,
+      wsKey: occ.wsKey,
       wsLabel: occ.wsLabel,
+      itemId: occ.itemId,
+      occurrenceIndex: occ.occurrenceIndex,
       topic: occ.topic,
       activity: occ.activity,
       date: occ.date,
       endDate: occ.endDate,
       month: occ.month,
       assignees: occ.assignees.filter((a) => a.roleId || a.personId),
-      hours: hoursByLine.get(`${occ.wsKey}|${occ.itemId}`) ?? 0,
+      peopleCount: occ.peopleCount,
+      slotHours: occ.slotHours,
+      parts: occ.parts,
+      dayHours: occ.dayHours,
     });
   }
   return result;
 }
+
+const peopleOf = (list: { personId: string | null }[]) => [...new Set(list.map((a) => a.personId).filter((p): p is string => !!p))];
 
 export interface PlanningConflict {
   day: string;
@@ -93,24 +103,17 @@ export interface PlanningConflict {
 export function findConflicts(own: PlannedOccurrence[], others: OtherOccurrence[]): PlanningConflict[] {
   const othersByDayPerson = new Map<string, OtherOccurrence[]>();
   for (const o of others) {
-    if (!o.date) continue;
-    const people = new Set(o.assignees.map((a) => a.personId).filter((p): p is string => !!p));
-    if (people.size === 0) continue;
-    for (const day of occurrenceDays(o.date, o.endDate)) {
-      for (const p of people) {
+    for (const p of peopleOf(o.assignees)) {
+      for (const { day } of o.dayHours) {
         const key = `${day}|${p}`;
-        const list = othersByDayPerson.get(key) ?? [];
-        list.push(o);
-        othersByDayPerson.set(key, list);
+        othersByDayPerson.set(key, [...(othersByDayPerson.get(key) ?? []), o]);
       }
     }
   }
   const conflicts: PlanningConflict[] = [];
   for (const occ of own) {
-    if (!occ.date) continue;
-    const people = new Set(occ.assignees.map((a) => a.personId).filter((p): p is string => !!p));
-    for (const day of occurrenceDays(occ.date, occ.endDate)) {
-      for (const p of people) {
+    for (const p of peopleOf(occ.assignees)) {
+      for (const { day } of occ.dayHours) {
         for (const other of othersByDayPerson.get(`${day}|${p}`) ?? []) {
           conflicts.push({
             day,
@@ -135,38 +138,30 @@ export interface DayOverload {
 
 /**
  * Days on which a named person has more than HOURS_PER_DAY hours across this
- * estimation and the others together. Each occurrence's hours (per person)
- * are spread evenly over the weekdays of its range (`workDays`) - a one-day
- * session sits on its day - so a two-day setup block counts half on each day,
- * the same way as on the Staffing tab. Rule of thumb, not a roster: Team has no
- * availability field. With no other estimations this is the Staffing tab's own
- * overbooking list.
+ * estimation and the others together. Each occurrence's hours (per person) sit
+ * on the days of its calendar blocks - a block over 8 hours is split over
+ * days - or, for a start-end range, are spread over the range's weekdays
+ * (`occurrenceDayHours`), the same as on the Staffing tab. Rule of thumb, not a
+ * roster: Team has no availability field.
  */
-export function findOverloads(own: PlannedOccurrence[], ownHours: Map<string, number>, others: OtherOccurrence[]): DayOverload[] {
+export function findOverloads(own: PlannedOccurrence[], others: OtherOccurrence[]): DayOverload[] {
   const load = new Map<string, DayOverload>();
-  function spread(personIds: string[], date: string, endDate: string | null, hours: number, client: string | null) {
-    if (hours <= 0 || personIds.length === 0) return;
-    const target = workDays(date, endDate);
-    const perDay = hours / target.length;
-    for (const day of target) {
+  function add(personIds: string[], dayHours: { day: string; hours: number }[], client: string | null) {
+    for (const { day, hours } of dayHours) {
+      if (hours <= 0) continue;
       for (const personId of personIds) {
         const key = `${day}|${personId}`;
         const entry = load.get(key) ?? { day, personId, totalHours: 0, parts: [] };
-        entry.totalHours += perDay;
+        entry.totalHours += hours;
         const part = entry.parts.find((p) => p.client === client);
-        if (part) part.hours += perDay;
-        else entry.parts.push({ client, hours: perDay });
+        if (part) part.hours += hours;
+        else entry.parts.push({ client, hours });
         load.set(key, entry);
       }
     }
   }
-  const people = (list: { personId: string | null }[]) => [...new Set(list.map((a) => a.personId).filter((p): p is string => !!p))];
-  for (const occ of own) {
-    if (occ.date) spread(people(occ.assignees), occ.date, occ.endDate, ownHours.get(`${occ.wsKey}|${occ.itemId}`) ?? 0, null);
-  }
-  for (const o of others) {
-    if (o.date) spread(people(o.assignees), o.date, o.endDate, o.hours, o.clientName);
-  }
+  for (const occ of own) add(peopleOf(occ.assignees), occ.dayHours, null);
+  for (const o of others) add(peopleOf(o.assignees), o.dayHours, o.clientName);
   return [...load.values()]
     .filter((e) => e.totalHours > HOURS_PER_DAY + 1e-9)
     .map((e) => ({ ...e, totalHours: Math.round(e.totalHours * 10) / 10, parts: e.parts.map((p) => ({ ...p, hours: Math.round(p.hours * 10) / 10 })) }))
@@ -204,13 +199,12 @@ export interface PortfolioConflict {
 export function findPortfolioConflicts(all: OtherOccurrence[]): PortfolioConflict[] {
   const byKey = new Map<string, PortfolioConflict>();
   for (const o of all) {
-    if (!o.date) continue;
-    const people = new Set(o.assignees.map((a) => a.personId).filter((p): p is string => !!p));
-    for (const day of occurrenceDays(o.date, o.endDate)) {
+    const people = peopleOf(o.assignees);
+    for (const { day } of o.dayHours) {
       for (const personId of people) {
         const key = `${day}|${personId}`;
         const entry = byKey.get(key) ?? { day, personId, items: [] };
-        entry.items.push(o);
+        if (!entry.items.includes(o)) entry.items.push(o);
         byKey.set(key, entry);
       }
     }
