@@ -432,6 +432,29 @@ Who plays which role is chosen once per estimation, and the activities pick it u
 - **Unscheduling** (Planning): the unschedule button and the calendar chip's "x" now
   clear the date and the month.
 
+**All workstreams (2026-12-22).** The rules now cover every template workstream, not only
+Assessment & Scoping and Sales Implementation. Assessment & Scoping and Sales are as stated
+above; the rest are **proposals** (nothing was said about them), to be corrected in
+`DEFAULT_ROLE_RULES`:
+
+- Technical Assessment: everything technical consultant.
+- Data Migration: everything technical consultant (its Risk Buffer lines are left without).
+- Service and Marketing Implementation: same pattern as Sales - kick-off preparation by the
+  project manager; workshops technical consultant; validation sessions consultant + technical
+  consultant; key user training consultant; the final check-in technical consultant (Marketing: the
+  "Overall & Campaign Check-in Session"); Admin user training not set.
+- CMS Implementation: training consultant, all other lines technical consultant; kick-off not set.
+- DealHub Implementation: everything technical consultant; kick-off not set.
+- Every standalone Setup line in every template workstream: technical consultant.
+
+The same two lines with People = 1 but two people named (validation sessions in Service and
+Marketing) are flagged on the Staffing tab, as for Sales.
+
+**Year picker (2026-12-22).** The year select on an unscheduled occurrence is available from
+the start and shows the current year, so a month and a year can be chosen in either order;
+the year used to be greyed out until a month was picked. Choosing a month without touching the
+year uses the year shown.
+
 ### Project manager named on the estimation (2026-12-22)
 
 Project management is charged as a percentage of the hours, not as a line, so

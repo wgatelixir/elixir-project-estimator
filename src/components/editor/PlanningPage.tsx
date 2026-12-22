@@ -53,22 +53,22 @@ function includesToday(occ: PlannedOccurrence, todayIso: string): boolean {
 function MonthPicker({ value, onChange, locale }: { value: string | null; onChange: (month: string | null) => void; locale: Locale }) {
   const s = UI_STRINGS.planningPage;
   // Everything is relative to today, never a fixed year: the list starts at the current year (a planned month in the past makes no sense for new planning) and an already saved year stays selectable.
-  const now = new Date();
-  const nowYear = now.getUTCFullYear();
-  const nowMonth = now.getUTCMonth() + 1;
-  const [selYear, selMonth] = value ? value.split("-") : ["", ""];
+  const nowYear = new Date().getUTCFullYear();
+  // The year is shown (and can be changed) from the start, before a month is picked: it starts at the current year and is kept while a month is chosen.
+  const [pendingYear, setPendingYear] = useState(String(nowYear));
+  const [valueYear, selMonth] = value ? value.split("-") : ["", ""];
+  const selYear = valueYear || pendingYear;
   const years = new Set<number>();
   for (let y = nowYear; y <= nowYear + 4; y++) years.add(y);
-  if (selYear) years.add(Number(selYear));
+  years.add(Number(selYear));
   const monthName = (m: number) =>
     new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", { month: "long", timeZone: "UTC" });
   const pad = (n: number) => String(n).padStart(2, "0");
 
   function change(nextYear: string, nextMonth: string) {
+    setPendingYear(nextYear);
     if (!nextMonth) return onChange(null);
-    // No year chosen yet: this year, or next year when that month has already passed this year.
-    const defaultYear = Number(nextMonth) < nowMonth ? nowYear + 1 : nowYear;
-    onChange(`${nextYear || String(defaultYear)}-${nextMonth}`);
+    onChange(`${nextYear}-${nextMonth}`);
   }
 
   return (
@@ -88,12 +88,11 @@ function MonthPicker({ value, onChange, locale }: { value: string | null; onChan
         ))}
       </select>
       <select
-        value={selYear || String(nowYear)}
+        value={selYear}
         onChange={(e) => change(e.target.value, selMonth)}
-        disabled={!selMonth}
         title={t(s.monthPickerYearTitle, locale)}
         aria-label={t(s.monthPickerYearTitle, locale)}
-        className="rounded border border-slate-300 bg-white px-1 py-1 text-xs disabled:opacity-50"
+        className="rounded border border-slate-300 bg-white px-1 py-1 text-xs"
       >
         {[...years].sort().map((y) => (
           <option key={y} value={y}>

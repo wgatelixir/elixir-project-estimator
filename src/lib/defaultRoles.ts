@@ -16,8 +16,8 @@
 //     (`assigneesAuto`); editing the line's people by hand clears that flag for good.
 //     Per-occurrence overrides (`occurrenceAssignees`) are never touched.
 //
-// Only Assessment & Scoping and Sales Implementation have rules so far; the other
-// workstreams follow. To change who does what, edit DEFAULT_ROLE_RULES below.
+// Every template workstream has rules (Assessment & Scoping and Sales as stated; the others
+// follow the same pattern and are proposals). To change who does what, edit DEFAULT_ROLE_RULES below.
 
 import type { Assignee, EstimationState, StandardLineItem, StandardWorkstream, TeamRoleRecord, TeamState } from "./types";
 
@@ -52,47 +52,113 @@ interface RoleRule {
   scope: "all" | "prepWrapup";
 }
 
-const interview = (n: number, slug: string, roles: RoleKey[]): RoleRule => ({
-  wsKey: "business_assessment",
-  rootId: `business_assessment-${n}-${slug}`,
-  roles,
-  scope: "all",
-});
-const sales = (n: number, slug: string, roles: RoleKey[], scope: RoleRule["scope"] = "all"): RoleRule => ({
-  wsKey: "sales_implementation",
-  rootId: `sales_implementation-${n}-${slug}`,
+const C: RoleKey = "consultant";
+const T: RoleKey = "technical_consultant";
+const PM: RoleKey = "project_manager";
+
+/** One rule; the workstream key is the part of the id before its line number. */
+const rule = (rootId: string, roles: RoleKey[], scope: RoleRule["scope"] = "all"): RoleRule => ({
+  wsKey: rootId.split(/-\d+-/)[0],
+  rootId,
   roles,
   scope,
 });
 
 export const DEFAULT_ROLE_RULES: RoleRule[] = [
-  // 1. Interviews: preparation and wrap-up by the consultant (the interview itself too - a proposal, not stated).
-  interview(1, "strategy-interview", ["consultant"]),
-  interview(2, "marketing-interview", ["consultant"]),
-  interview(3, "sales-interview", ["consultant"]),
-  interview(4, "service-interview", ["consultant"]),
-  // 2. Data/IT interview: technical consultant.
-  interview(5, "datait-interview-reverse-demo", ["technical_consultant"]),
-  // 3. Solution design: always consultant and technical consultant.
-  interview(6, "fit-gap-analysis-solution-design", ["consultant", "technical_consultant"]),
-  // 4. Sales kick-off: the preparation is always the project manager's (the workshop itself is not set).
-  sales(1, "sales-kick-off-workshop", ["project_manager"], "prepWrapup"),
-  // 5. Lead management workshop; 6. deal management, account & activity, permissions & dashboards workshops.
-  sales(2, "sales-workshop-1", ["technical_consultant"]),
-  sales(3, "sales-workshop-2", ["technical_consultant"]),
-  sales(4, "sales-workshop-3", ["technical_consultant"]),
-  sales(5, "sales-workshop-4", ["technical_consultant"]),
-  // 7. Sales validation: two people, consultant and technical consultant.
-  sales(6, "sales-validation-session-1", ["consultant", "technical_consultant"]),
-  sales(7, "sales-validation-session-2", ["consultant", "technical_consultant"]),
-  // 8. Key user training: consultant (Admin user training is not set).
-  sales(8, "key-user-training", ["consultant"]),
-  // 9. Final check-in: technical consultant.
-  sales(10, "final-checkin-session-before-go-live", ["technical_consultant"]),
+  // ---- Assessment & Scoping. Interviews: consultant (preparation and wrap-up as stated; the interview itself too - a proposal).
+  rule("business_assessment-1-strategy-interview", [C]),
+  rule("business_assessment-2-marketing-interview", [C]),
+  rule("business_assessment-3-sales-interview", [C]),
+  rule("business_assessment-4-service-interview", [C]),
+  rule("business_assessment-5-datait-interview-reverse-demo", [T]),
+  rule("business_assessment-6-fit-gap-analysis-solution-design", [C, T]), // solution design: always both
+
+  // ---- Technical Assessment. Proposal, same pattern: all technical consultant.
+  rule("technical_assessment-1-understanding-situation-processes", [T]),
+  rule("technical_assessment-2-best-practice-integration-flow", [T]),
+  rule("technical_assessment-3-adapted-integration-flow", [T]),
+  rule("technical_assessment-4-data-mapping-i", [T]),
+  rule("technical_assessment-5-data-mapping-ii", [T]),
+  rule("technical_assessment-6-functional-requirements", [T]),
+
+  // ---- Data Migration. Proposal: technical consultant (the Setup lines follow the Setup rule below).
+  rule("data_migration-1-best-practices-customer-input", [T]),
+  rule("data_migration-2-data-mapping-i", [T]),
+  rule("data_migration-3-migration-checkin-i", [T]),
+  rule("data_migration-4-migration-checkin-ii", [T]),
+  rule("data_migration-5-test-load-alignment-validation", [T]),
+  rule("data_migration-6-prod-load-alignment-validation", [T]),
+
+  // ---- Sales / Service / Marketing Implementation: same pattern.
+  // Kick-off: only the preparation is the project manager's (the workshop itself is not set).
+  rule("sales_implementation-1-sales-kick-off-workshop", [PM], "prepWrapup"),
+  rule("service_implementation-1-service-kick-off-workshop", [PM], "prepWrapup"),
+  rule("marketing_implementation-1-marketing-kick-off-session", [PM], "prepWrapup"),
+  // Process / permission / dashboard workshops: technical consultant.
+  rule("sales_implementation-2-sales-workshop-1", [T]),
+  rule("sales_implementation-3-sales-workshop-2", [T]),
+  rule("sales_implementation-4-sales-workshop-3", [T]),
+  rule("sales_implementation-5-sales-workshop-4", [T]),
+  rule("service_implementation-2-service-workshop-1", [T]),
+  rule("service_implementation-3-service-workshop-2", [T]),
+  rule("service_implementation-4-service-workshop-3", [T]),
+  rule("service_implementation-5-service-workshop-4", [T]),
+  rule("marketing_implementation-2-marketing-workshop-1", [T]),
+  rule("marketing_implementation-3-marketing-workshop-2", [T]),
+  rule("marketing_implementation-4-marketing-workshop-3", [T]),
+  rule("marketing_implementation-5-marketing-workshop-4", [T]),
+  rule("marketing_implementation-6-marketing-workshop-5", [T]),
+  rule("marketing_implementation-7-marketing-workshop-6", [T]),
+  rule("marketing_implementation-8-marketing-workshop-7", [T]),
+  // Validation sessions: two people, consultant and technical consultant.
+  rule("sales_implementation-6-sales-validation-session-1", [C, T]),
+  rule("sales_implementation-7-sales-validation-session-2", [C, T]),
+  rule("service_implementation-6-service-validation-session-1", [C, T]),
+  rule("service_implementation-7-service-validation-session-2", [C, T]),
+  rule("marketing_implementation-9-marketing-validation-session-1", [C, T]),
+  // Key user training: consultant (Admin user training is not set).
+  rule("sales_implementation-8-key-user-training", [C]),
+  rule("service_implementation-8-key-user-training", [C]),
+  rule("marketing_implementation-19-key-user-training", [C]), // a preparation line without a session of its own
+  // Final check-in: technical consultant.
+  rule("sales_implementation-10-final-checkin-session-before-go-live", [T]),
+  rule("service_implementation-10-final-checkin-session-before-go-live", [T]),
+  rule("marketing_implementation-10-marketing-validation-session-2", [T]), // "Overall & Campaign Check-in Session"
+
+  // ---- CMS Implementation. Proposal: training by the consultant, everything else technical (the kick-off is not set).
+  rule("cms_implementation-2-setup-future-branding", [T]),
+  rule("cms_implementation-3-page-template-review", [T]),
+  rule("cms_implementation-4-cms-training-i", [C]),
+  rule("cms_implementation-5-cms-training-ii", [C]),
+  rule("cms_implementation-6-migration-session-i", [T]),
+  rule("cms_implementation-7-migration-session-ii", [T]),
+  rule("cms_implementation-8-setup-checkin-fine-tuning-alignment-i", [T]),
+  rule("cms_implementation-9-setup-checkin-fine-tuning-alignment-ii", [T]),
+
+  // ---- DealHub Implementation. Proposal: all technical consultant (the kick-off is not set).
+  rule("dealhub_implementation-2-setup-analysis-reverse-demo", [T]),
+  rule("dealhub_implementation-3-playbook-setup", [T]),
+  rule("dealhub_implementation-4-product-setup", [T]),
+  rule("dealhub_implementation-5-pricing-discount-setup", [T]),
+  rule("dealhub_implementation-6-pricing-discount-rule-setup", [T]),
+  rule("dealhub_implementation-7-data-migration-alignment", [T]),
+  rule("dealhub_implementation-8-dealroom-setup", [T]),
+  rule("dealhub_implementation-9-setup-checkin-session-i", [T]),
+  rule("dealhub_implementation-10-setup-checkin-session-ii", [T]),
+  rule("dealhub_implementation-11-final-wrap-up-before-training", [T]),
 ];
 
-/** 10. Setup: always the technical consultant - every standalone Setup line in these workstreams (a Setup line linked to a session follows that session's rule). */
-const SETUP_WORKSTREAMS = ["sales_implementation"];
+/** Setup: always the technical consultant - every standalone Setup line in the template workstreams (a Setup line linked to a session follows that session's rule). */
+const SETUP_WORKSTREAMS = [
+  "business_assessment",
+  "technical_assessment",
+  "data_migration",
+  "sales_implementation",
+  "service_implementation",
+  "marketing_implementation",
+  "cms_implementation",
+  "dealhub_implementation",
+];
 
 /** The role types that should do `item`, or null when no rule covers it. */
 export function defaultRoleKeys(ws: StandardWorkstream, item: StandardLineItem): RoleKey[] | null {
