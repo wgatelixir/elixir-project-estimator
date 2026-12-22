@@ -9,6 +9,7 @@
 // (their linked Preparation/Wrap-up/Setup lines add into the parent's row,
 // see groupLinkedLines): "one all-inclusive session", not its internals.
 
+import { effectiveProjectManagers } from "./defaultRoles";
 import { allOccurrences, occurrenceSpan, formatPlannedDate, formatMonthLabel } from "./planning";
 import { buildEstimationExport, type ExportLine, type ExportMeta } from "./export/model";
 import { formatCurrency, formatHours, formatPercent } from "./format";
@@ -67,8 +68,7 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
   const out: string[] = [];
 
   // The project manager(s): PM is a percentage of the hours, not a line, so it's named on the estimation itself.
-  const pmNames = (data.projectManagers ?? [])
-    .filter((a) => a.personId || a.roleId)
+  const pmNames = effectiveProjectManagers(data, team)
     .map((a) => {
       const p = personName(team, a.personId);
       const r = roleName(team, a.roleId) ?? roleName(team, team.members.find((m) => m.id === a.personId)?.roleId);

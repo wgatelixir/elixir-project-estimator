@@ -125,6 +125,8 @@ export interface StandardLineItem {
    * affects hours, price or any other total.
    */
   assignees?: Assignee[];
+  /** True while `assignees` still holds the defaults from src/lib/defaultRoles.ts (role per activity + the person playing it on this project); editing the people by hand sets it to false for good. */
+  assigneesAuto?: boolean | null;
   /**
    * Per-occurrence override, same indexing as plannedDates. null/missing at
    * an index = that occurrence follows `assignees`; an empty array = nobody
@@ -404,6 +406,12 @@ export interface EstimationState {
    * price. Missing/empty = nobody named yet.
    */
   projectManagers?: Assignee[];
+  /**
+   * The project team: who plays each Team role on this estimation (TeamRole id ->
+   * TeamMember id, null/missing = not chosen yet). The default roles per activity
+   * (src/lib/defaultRoles.ts) are filled with these people. Planning aid only.
+   */
+  roleCast?: Record<string, string | null>;
 }
 
 export type EstimationStatus = "DRAFT" | "FINAL";

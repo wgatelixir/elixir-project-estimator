@@ -511,7 +511,7 @@ function LineItemGroup({
           <AssigneePicker
             team={team}
             value={active.assignees ?? []}
-            onChange={(assignees) => updateItem(active.id, { assignees })}
+            onChange={(assignees) => updateItem(active.id, { assignees, assigneesAuto: false })}
             peopleCount={activePeopleCount}
             suggestions={active.linkedTo ? (workstream.items.find((it) => it.id === active.linkedTo)?.assignees ?? []) : []}
             locale={locale}

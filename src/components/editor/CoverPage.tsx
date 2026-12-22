@@ -21,6 +21,7 @@ import { t, UI_STRINGS } from "@/lib/i18n";
 import { RateHint } from "./RateHint";
 import { GroupCard } from "./GroupCard";
 import { RatesCard } from "./RatesCard";
+import { ProjectTeamCard } from "./ProjectTeamCard";
 import { FEATURES } from "@/lib/features";
 import {
   CUSTOM_WORKSTREAM_TYPES,
@@ -298,7 +299,7 @@ interface CoverPageProps {
   onChangeHubSpotLicense: (next: HubSpotLicenseState) => void;
   onAddWorkstream: (ws: StandardWorkstream) => void;
   onRemoveWorkstream: (key: string) => void;
-  onChangePm: (next: Partial<Pick<EstimationState, "pmRate" | "pmPercent" | "projectManagers">>) => void;
+  onChangePm: (next: Partial<Pick<EstimationState, "pmRate" | "pmPercent" | "projectManagers" | "roleCast">>) => void;
   onApplyServiceRate: (rate: number) => void;
   team: TeamState;
   onChangePlanningEnabled: (enabled: boolean) => void;
@@ -560,6 +561,8 @@ export function CoverPage({
         onChangeProjectManagers={(projectManagers) => onChangePm({ projectManagers })}
         onChangeServiceRate={onApplyServiceRate}
       />
+
+      <ProjectTeamCard team={team} roleCast={data.roleCast ?? {}} onChange={(roleCast) => onChangePm({ roleCast })} locale={locale} />
 
       <GroupCard title={t(s.foundationTitle, locale)} description={t(s.foundationDescription, locale)} tone="indigo">
         <ColumnHeader locale={locale} />

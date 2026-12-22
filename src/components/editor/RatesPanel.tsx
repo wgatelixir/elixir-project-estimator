@@ -15,6 +15,7 @@ import { FOUNDATION_KEYS, HUB_KEYS } from "@/lib/workstreamGroups";
 import { isCustomWorkstream } from "@/lib/customWorkstreams";
 import { GroupCard } from "./GroupCard";
 import { RatesCard } from "./RatesCard";
+import { ProjectTeamCard } from "./ProjectTeamCard";
 import { RateHint } from "./RateHint";
 
 function RateRow({
@@ -75,7 +76,7 @@ export function RatesPanel({
   onChangeWorkstream: (key: string, next: StandardWorkstream) => void;
   onChangeThirdParty: (next: ThirdPartyIntegrationState) => void;
   onChangeElixirSync: (next: ElixirSyncIntegrationState) => void;
-  onChangePm: (next: Partial<Pick<EstimationState, "pmRate" | "pmPercent" | "projectManagers">>) => void;
+  onChangePm: (next: Partial<Pick<EstimationState, "pmRate" | "pmPercent" | "projectManagers" | "roleCast">>) => void;
   onApplyServiceRate: (rate: number) => void;
   team: TeamState;
   locale: Locale;
@@ -103,6 +104,8 @@ export function RatesPanel({
         onChangeProjectManagers={(projectManagers) => onChangePm({ projectManagers })}
         onChangeServiceRate={onApplyServiceRate}
       />
+
+      <ProjectTeamCard team={team} roleCast={data.roleCast ?? {}} onChange={(roleCast) => onChangePm({ roleCast })} locale={locale} />
 
       <GroupCard title={t(s.foundationTitle, locale)} tone="indigo">
         <div className="divide-y divide-slate-100 p-1.5">

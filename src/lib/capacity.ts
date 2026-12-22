@@ -21,6 +21,7 @@
 // Pure planning aid: nothing here feeds back into any hours or price.
 
 import { computeEstimationTotals, lineItemComplexityHours, lineItemOccurrences, lineItemPeopleCount, workstreamMonths } from "./calculations";
+import { effectiveProjectManagers } from "./defaultRoles";
 import { occurrenceAssignees, occurrenceDate, occurrenceEndDate, occurrencePlannedMonth, occurrenceTopic } from "./planning";
 import type { EstimationState, LineActivityType, LocalizedString, TeamState } from "./types";
 
@@ -172,7 +173,7 @@ export function computeCapacity(data: EstimationState, team: TeamState): Capacit
   const totals = computeEstimationTotals(data);
   const pmPercentHours = totals.workstreams.filter((w) => w.enabled).reduce((sum, w) => sum + w.pmHours, 0);
 
-  const pms = (data.projectManagers ?? []).filter((a) => a.personId || a.roleId);
+  const pms = effectiveProjectManagers(data, team);
 
   const overbooked = [...dayLoad.entries()]
     .filter(([, hours]) => hours > HOURS_PER_DAY)

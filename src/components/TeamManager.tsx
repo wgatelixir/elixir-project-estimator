@@ -5,7 +5,8 @@ import { Plus, Trash2, RefreshCw, iconProps } from "@/components/ui/icons";
 import type { TeamMemberRecord, TeamRoleRecord, TeamState } from "@/lib/types";
 
 // One-click starting points for an empty list - not seeded into the database, so nobody is stuck with roles they never asked for.
-const SUGGESTED_ROLES = ["Project manager", "Solution consultant", "Technical consultant", "Data migration specialist", "Developer"];
+// The default roles per activity (src/lib/defaultRoles.ts) find their role by these names: "Consultant" or "Solution consultant", "Technical consultant", "Project manager", "Account manager".
+const SUGGESTED_ROLES = ["Account manager", "Project manager", "Consultant", "Technical consultant", "Data migration specialist", "Developer"];
 
 const field = "rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand-indigo focus:outline-none";
 

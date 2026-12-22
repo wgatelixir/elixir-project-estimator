@@ -243,7 +243,7 @@ function OccurrenceCard({
               type="button"
               onClick={onUnschedule}
               disabled={locked}
-              title={locked ? t(s.lockedTitle, locale) : t(occ.date ? s.clearDateTitle : s.monthPickerClearTitle, locale)}
+              title={locked ? t(s.lockedTitle, locale) : t(s.clearDateTitle, locale)}
               className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
             >
               <CalendarOff {...iconProps} size={14} />
@@ -483,6 +483,14 @@ export function PlanningPage({
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
     onChangeWorkstream(ref.wsKey, scheduleOccurrenceOn(ws, ref.itemId, ref.occurrenceIndex, date));
+  }
+
+  /** Takes an occurrence off the planning completely: clears its date and also the month the date leaves behind. */
+  function unscheduleFully(ref: OccurrenceRef) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    const cleared = setOccurrenceMonth(setOccurrenceDate(ws, ref.itemId, ref.occurrenceIndex, null), ref.itemId, ref.occurrenceIndex, null);
+    onChangeWorkstream(ref.wsKey, cleared);
   }
 
   function renameTopic(ref: OccurrenceRef, topic: string) {
@@ -870,7 +878,7 @@ export function PlanningPage({
                       onChangeAssignees={(list) => assignOcc(occ, list)}
                       onAddOccurrence={() => addOcc(occ)}
                       onRemoveOccurrence={() => removeOcc(occ)}
-                      onUnschedule={() => (occ.date ? assign(occ, null) : assignMonth(occ, null))}
+                      onUnschedule={() => unscheduleFully(occ)}
                       locked={locked}
                       locale={locale}
                     />
@@ -890,7 +898,7 @@ export function PlanningPage({
             occurrences={occurrences}
             onPrevMonth={prevMonth}
             onNextMonth={nextMonth}
-            onUnschedule={(ref) => assign(ref, null)}
+            onUnschedule={(ref) => unscheduleFully(ref)}
             onReschedule={(ref, date) => reschedule(ref, date)}
             onSchedule={(ref, date) => scheduleOn(ref, date)}
             team={team}

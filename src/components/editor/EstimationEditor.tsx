@@ -22,6 +22,7 @@ import { DEFAULT_SERVICE_RATE } from "@/lib/templates";
 import { migrateLegacyLocaleFields } from "@/lib/migrateLegacyLocale";
 import { migrateActivityTypes } from "@/lib/migrateActivityTypes";
 import { migrateAssignees } from "@/lib/migrateAssignees";
+import { applyDefaultRoles } from "@/lib/defaultRoles";
 import { isLegacyTemplate, upgradeToCurrentTemplate } from "@/lib/upgradeTemplate";
 import { backfillTemplateLinks } from "@/lib/lineLinks";
 import { refreshTemplateComments } from "@/lib/templateComments";
@@ -83,9 +84,9 @@ const CAPACITY_TAB_ID = "capacity";
 // `locale` for estimations saved before those fields existed - rather than
 // requiring another DB migration for fields that default to "not included"
 // / "English" anyway.
-function normalizeEstimationState(data: EstimationState): EstimationState {
+function normalizeEstimationState(data: EstimationState, team: TeamState): EstimationState {
   return {
-    ...refreshTemplateComments(backfillTemplateLinks(migrateLegacyLocaleFields(migrateActivityTypes(migrateAssignees(data))))),
+    ...applyDefaultRoles(refreshTemplateComments(backfillTemplateLinks(migrateLegacyLocaleFields(migrateActivityTypes(migrateAssignees(data))))), team),
     hubspotLicense: data.hubspotLicense ?? createDefaultHubSpotLicenseState(),
     locale: data.locale ?? "en",
     serviceRate: data.serviceRate ?? DEFAULT_SERVICE_RATE,
@@ -118,7 +119,7 @@ function metaFromRecord(r: EstimationRecord): Meta {
 export function EstimationEditor({ initial, team }: { initial: EstimationRecord; team: TeamState }) {
   const router = useRouter();
   const [meta, setMeta] = useState<Meta>(metaFromRecord(initial));
-  const [data, setData] = useState<EstimationState>(() => normalizeEstimationState(initial.data));
+  const [data, setData] = useState<EstimationState>(() => normalizeEstimationState(initial.data, team));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string>(initial.updatedAt);
@@ -335,8 +336,9 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
     markDirty();
   }
 
-  function updatePm(next: Partial<Pick<EstimationState, "pmRate" | "pmPercent" | "projectManagers">>) {
-    setData((prev) => ({ ...prev, ...next }));
+  function updatePm(next: Partial<Pick<EstimationState, "pmRate" | "pmPercent" | "projectManagers" | "roleCast">>) {
+    // A changed project team re-fills the default people on the lines that still carry defaults.
+    setData((prev) => applyDefaultRoles({ ...prev, ...next }, team));
     markDirty();
   }
 

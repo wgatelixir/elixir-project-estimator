@@ -373,6 +373,49 @@ never changes hours or price.
   and the card's start/end fields are controlled inputs that follow the data
   (checked in the browser: both fields show the new dates right after a drag).
 
+### Project team and default roles per activity (2026-12-22)
+
+Who plays which role is chosen once per estimation, and the activities pick it up.
+
+- **Project team card** (Cover and Rates tabs, under the rates; `ProjectTeamCard.tsx`):
+  one row per (non-archived) Team role, with a select for the person who plays it on
+  this project (`EstimationState.roleCast`, TeamRole id -> TeamMember id). Anyone can
+  play any role; people whose usual role it is are listed first.
+- **Default role per activity** (`src/lib/defaultRoles.ts`, `DEFAULT_ROLE_RULES`): a rule
+  per session/interview names the role *type* (consultant, technical consultant,
+  project manager) and is applied to the line and its linked Preparation/Wrap-up/Setup
+  lines. Role types are matched to Team roles **by name** (Consultant or Solution
+  consultant; Technical consultant; Project manager; Account manager) - rename a role
+  and its rules stop applying. The Team page suggests these names.
+- **Rules so far** (Assessment & Scoping and Sales Implementation only; the other
+  workstreams follow): interviews (strategy, marketing, sales, service) -> consultant;
+  Data/IT interview -> technical consultant; Fit Gap Analysis & Solution Design ->
+  consultant + technical consultant; Sales kick-off -> only its preparation, project
+  manager; lead management, deal management, account & activity, permissions &
+  dashboards workshops -> technical consultant; sales validation sessions ->
+  consultant + technical consultant; key user training -> consultant; final check-in ->
+  technical consultant; every standalone Setup line in Sales Implementation ->
+  technical consultant. Not set (on purpose, nothing was said): Admin user training,
+  the Sales kick-off workshop itself. For interviews the rule also covers the
+  interview itself, not only its preparation and wrap-up: a proposal, change it in the
+  rules if it should not.
+- **How it is applied**: `applyDefaultRoles` writes the people into each line's own
+  `assignees` (role always, person once the project team names one) when an estimation
+  is opened and whenever the project team changes. It only touches a line that was
+  never assigned by hand (`assignees` missing) or still carries the defaults
+  (`assigneesAuto`); editing a line's people by hand clears that flag for good, and
+  per-occurrence overrides are never touched. Nothing happens for a role that does not
+  exist on the Team page yet.
+- Two people on a line with People = 1 (Solution design, sales validation) are flagged
+  on the Staffing tab as "more people named than the People field": the hours of the
+  second person are not in the estimation's budget. Raising People to 2 would change
+  hours and price, so that is left to a decision, not done by the defaults.
+- **Project manager**: the picker on the Rates card still wins; when it is empty, the
+  person who plays "Project manager" in the project team is named (Claude data block,
+  Staffing tab).
+- **Unscheduling** (Planning): the unschedule button and the calendar chip's "x" now
+  clear the date and the month.
+
 ### Project manager named on the estimation (2026-12-22)
 
 Project management is charged as a percentage of the hours, not as a line, so

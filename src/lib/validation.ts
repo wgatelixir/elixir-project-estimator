@@ -51,6 +51,7 @@ const standardLineItemSchema = z.object({
   plannedMonths: z.array(z.string().nullable()).nullable().optional(),
   occurrenceParentLinks: z.array(z.number().int().nullable()).nullable().optional(),
   assignees: z.array(assigneeSchema).optional(),
+  assigneesAuto: z.boolean().nullable().optional(),
   occurrenceAssignees: z.array(z.array(assigneeSchema).nullable()).nullable().optional(),
   // Deprecated first-version fields - still accepted so a stale pre-deploy tab can't fail validation; rewritten into `assignees` on load.
   assignedRoleId: z.string().nullable().optional(),
@@ -174,6 +175,7 @@ export const estimationStateSchema = z.object({
   activeTab: z.string().optional(),
   ganttExpandedKeys: z.array(z.string()).optional(),
   projectManagers: z.array(assigneeSchema).optional(),
+  roleCast: z.record(z.string(), z.string().nullable()).optional(),
   claudePrompts: z
     .object({
       selected: z.record(z.string(), z.boolean()),
