@@ -8,7 +8,7 @@ import { ACTIVITY_STYLES, OPPORTUNITY_PHASE_STYLES, classifyActivity } from "@/l
 import { chipDays, formatPlannedDate, parseISODate, type ChipDay } from "@/lib/planning";
 import { findOverloads, findPortfolioConflicts, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
 import type { PlanningOccurrenceRequest } from "@/lib/planningOps";
-import { buildMonthGrid, hoursLabel } from "@/components/editor/PlanningCalendar";
+import { buildMonthGrid, hoursLabel, hoursNumber } from "@/components/editor/PlanningCalendar";
 import { OccupancyPanel } from "@/components/OccupancyPanel";
 import { ChevronLeft, ChevronRight, TriangleAlert, iconProps } from "@/components/ui/icons";
 
@@ -193,16 +193,19 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
         }`}
       >
         <span className={`mt-[3px] h-1.5 w-1.5 flex-shrink-0 rounded-full ${OPPORTUNITY_PHASE_STYLES[o.opportunityPhase].dot}`} />
-        <span className="min-w-0 whitespace-normal break-words">
+        <span className="min-w-0 flex-1 whitespace-normal break-words">
           <span className="font-semibold">
             {clash && <TriangleAlert size={10} className="mr-0.5 inline text-amber-600" />}
             {o.clientName}
           </span>
           <span className="block">
-            {t(style.label, locale)} <span data-testid="chip-hours">{hoursLabel(hours, o.peopleCount)}</span>
+            {t(style.label, locale)}
             {c && c.partCount > 1 ? ` · ${c.partIndex + 1}/${c.partCount}` : ""} · {o.topic[locale]}
           </span>
           {names.length > 0 && <span className="block opacity-70">{names.join(", ")}</span>}
+          <span className="block text-right text-[11px] font-bold tabular-nums leading-none" data-testid="chip-hours">
+            {hoursNumber(hours, o.peopleCount)}
+          </span>
         </span>
       </a>
     );
@@ -243,7 +246,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
         {status === "loading" && <span className="text-slate-400">Loading planning…</span>}
         {status === "error" && <span className="text-red-600">Could not load the planning.</span>}
         <span className="text-slate-400">
-          Planning of every estimation with Planning switched on (not Closed lost). Same colour = same proposal; the dot is its opportunity phase. Tentative: early-phase proposals may never happen.
+          Planning of every estimation with Planning switched on (not Closed lost). Same colour = same proposal; the dot is its opportunity phase. Tentative: early-phase proposals may never happen. The number at the bottom right of a block is its hours per person.
         </span>
       </div>
 

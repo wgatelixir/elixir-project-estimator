@@ -45,6 +45,12 @@ export function buildMonthGrid(year: number, month: number): DayCell[] {
 
 const DRAG_MIME = "application/x-planning-occurrence";
 
+/** The hours number on a block's bottom right: "6" per person, or "2×6" when the line needs two people. */
+export function hoursNumber(hours: number, people: number): string {
+  const h = String(Math.round(hours * 10) / 10);
+  return people > 1 ? `${people}×${h}` : h;
+}
+
 /** "6h" per person, or "2×6h" when the line needs two people. */
 export function hoursLabel(hours: number, people: number): string {
   const h = `${Math.round(hours * 10) / 10}h`;
@@ -210,13 +216,16 @@ export function PlanningCalendar({
         }`}
       >
         <span className={`mt-[3px] h-1.5 w-1.5 flex-shrink-0 rounded-full ${OPPORTUNITY_PHASE_STYLES[o.opportunityPhase].dot}`} />
-        <span className="min-w-0 whitespace-normal break-words">
+        <span className="min-w-0 flex-1 whitespace-normal break-words">
           <span className="font-semibold">{o.clientName}</span>
           <span className="block">
-            {t(style.label, locale)} {hoursLabel(c?.hours ?? o.slotHours, o.peopleCount)}
+            {t(style.label, locale)}
             {c && c.partCount > 1 ? ` · ${c.partIndex + 1}/${c.partCount}` : ""} · {o.topic[locale]}
           </span>
           {who.length > 0 && <span className="block opacity-70">{who.join(", ")}</span>}
+          <span className="block text-right text-[11px] font-bold tabular-nums leading-none" data-testid="chip-hours">
+            {hoursNumber(c?.hours ?? o.slotHours, o.peopleCount)}
+          </span>
         </span>
       </a>
     );
@@ -379,17 +388,17 @@ export function PlanningCalendar({
                       }`}
                       title={title}
                     >
-                      <span className="min-w-0 whitespace-normal break-words">
+                      <span className="min-w-0 flex-1 whitespace-normal break-words">
                         <span className="font-semibold">
                           {clash && <TriangleAlert size={10} className="mr-0.5 inline text-amber-600" />}
                           {t(style.label, locale)}
-                          <span className="ml-1 font-normal opacity-80" data-testid="chip-hours">
-                            {hoursLabel(occ.chipHours, occ.peopleCount)}
-                            {occ.partCount > 1 && ` · ${occ.partIndex + 1}/${occ.partCount}`}
-                          </span>
+                          {occ.partCount > 1 && <span className="ml-1 font-normal opacity-80">{`· ${occ.partIndex + 1}/${occ.partCount}`}</span>}
                         </span>
                         <span className="block">{occ.topic[locale]}</span>
                         {who && <span className="block opacity-70">{who}</span>}
+                        <span className="block text-right text-[11px] font-bold tabular-nums leading-none" data-testid="chip-hours">
+                          {hoursNumber(occ.chipHours, occ.peopleCount)}
+                        </span>
                       </span>
                       {occ.partIndex === 0 && (
                         <button

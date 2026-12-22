@@ -536,8 +536,10 @@ what is saved, only named people, no real availability.
 
 ### Blocks over 8 hours are split; planning from the dashboard; occupancy (2026-12-22)
 
-**Hours on the blocks.** Every calendar block (Planning tab and dashboard) shows the hours **per
-person** of that occurrence - "6h", or "2×6h" when the line needs two people. Hours =
+**Hours on the blocks.** Every calendar block (Planning tab and dashboard, own and other proposals)
+shows the hours **per person** of that occurrence as a bold number at the bottom right of the block
+(changed 2026-12-22 from "6h" inside the label) - "6", or "2×6" when the line needs two people; the
+part ("1/2") stays next to the activity name. Hours =
 standard effort + complexity (`occurrenceSlotHours`, the Staffing tab's slot).
 
 **Splitting.** A dated occurrence needing more than 8 hours (`HOURS_PER_DAY`) per person is split into
@@ -573,7 +575,9 @@ is no conflict detection.
 **Occupancy (bezettingsgraad).** Per named person, hours planned per **day, week or month** as a share
 of capacity (`src/lib/occupancy.ts`, `OccupancyPanel.tsx`): 8 h per weekday, 40 h per week, a month =
 its weekdays x 8. It sits under the dashboard calendar (all proposals) and on the Staffing tab (this
-proposal plus the others, tooltip = which proposal the hours come from). Colours: sky < 50%, green
+proposal plus the others, tooltip = which proposal the hours come from). A "Show" switch picks
+**% + hours** (default; percentage with the hours under it), **%** or **Hours**; the Total column
+gives the hours over the shown period. Colours: sky < 50%, green
 50-90%, amber 90-100%, red > 100% (or any hours in a weekend day). Day view = the month, week view =
 the weeks touching it, month view = six months from it. Same limits as before: Team has no availability
 field (part-time, leave, public holidays are not taken off - add a per-person capacity there if this
