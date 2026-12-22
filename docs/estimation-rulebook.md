@@ -635,6 +635,9 @@ warnings and "Off: ..." notes follow at once. Starting on a day that is already 
 the second click instead (cutting a period in the middle gives two); periods that overlap or touch are merged
 into one. Escape cancels a half-made selection. Planning on a vacation day stays allowed (decided
 2026-12-22): blocks do not move, there is only the warning. Capacity only: hours and price never change.
+On both calendars a working day on which someone has vacation is tinted light sky with a sky bar on
+the left, and each person off gets their own sky pill with their name (changed 2026-12-22: it used to be a
+small grey "Off: names" line that was easy to miss); weekends and public holidays inside a period show nothing.
 Shown from the Planning tab inside an open estimation too; the editor keeps its own copy of the team, so
 the change is visible there without a reload.
 

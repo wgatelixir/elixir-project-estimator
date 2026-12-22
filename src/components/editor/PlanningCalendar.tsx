@@ -18,7 +18,7 @@ import {
 import type { DayOverload, OtherOccurrence, PlanningConflict } from "@/lib/otherPlanning";
 import { DAY_OFF_TEXT, peopleOffOn } from "@/lib/availability";
 import { publicHolidayOn } from "@/lib/holidays";
-import { vacationCellClass, type VacationPlanner } from "@/components/VacationPlanner";
+import { OFF_CELL_CLASS, OffPills, vacationCellClass, type VacationPlanner } from "@/components/VacationPlanner";
 import { SchoolHolidayTag, type SchoolHolidayView } from "@/components/SchoolHolidays";
 import { OPPORTUNITY_PHASE_STYLES } from "@/lib/style";
 import { TriangleAlert, ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
@@ -351,7 +351,9 @@ export function PlanningCalendar({
                     : cell.inMonth
                       ? holiday
                         ? "bg-slate-100"
-                        : "bg-white"
+                        : off.length > 0
+                          ? OFF_CELL_CLASS
+                          : "bg-white"
                       : "bg-slate-50/60"
               }`}
             >
@@ -363,11 +365,7 @@ export function PlanningCalendar({
                     </div>
                   )}
                   <SchoolHolidayTag holiday={schoolHolidays?.on(cell.date) ?? null} locale={locale} />
-                  {off.length > 0 && (
-                    <div className="truncate text-[10px] text-slate-400" title={`${t(s.offLabel, locale)} ${off.join(", ")}`} data-testid="day-off">
-                      {t(s.offLabel, locale)} {off.join(", ")}
-                    </div>
-                  )}
+                  <OffPills names={off} locale={locale} />
                   {dayOverloads.map((o) => (
                     <div
                       key={o.personId}

@@ -146,4 +146,22 @@ export function vacationCellClass(vp: VacationPlanner, day: string): string {
   return `cursor-pointer ${vp.isMarked(day) ? "bg-sky-100!" : "hover:bg-sky-50!"}`;
 }
 
+/** Cell background for a day on which someone has vacation: light sky with a sky bar on the left, easy to spot in a month grid. */
+export const OFF_CELL_CLASS = "bg-sky-50 shadow-[inset_3px_0_0_#38bdf8]";
+
+/** One sky pill per person on vacation that day (name, with the label in the tooltip). */
+export function OffPills({ names, locale }: { names: string[]; locale: Locale }) {
+  if (names.length === 0) return null;
+  const label = locale === "nl" ? "Vakantie" : "Vacation";
+  return (
+    <>
+      {names.map((n) => (
+        <div key={n} className="truncate rounded bg-sky-200 px-1 py-px text-[10px] font-semibold leading-tight text-sky-900" title={`${label}: ${n}`} data-testid="day-off">
+          {n}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export { tx as vacationText };

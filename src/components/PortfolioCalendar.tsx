@@ -13,7 +13,7 @@ import type { PlanningOccurrenceRequest } from "@/lib/planningOps";
 import { applyOptimistic, daysBetween } from "@/lib/optimisticPlanning";
 import { buildMonthGrid, hoursLabel, hoursNumber } from "@/components/editor/PlanningCalendar";
 import { OccupancyPanel } from "@/components/OccupancyPanel";
-import { useVacationPlanner, vacationCellClass } from "@/components/VacationPlanner";
+import { OFF_CELL_CLASS, OffPills, useVacationPlanner, vacationCellClass } from "@/components/VacationPlanner";
 import { SchoolHolidayTag, useSchoolHolidays } from "@/components/SchoolHolidays";
 import { ChevronLeft, ChevronRight, TriangleAlert, iconProps } from "@/components/ui/icons";
 
@@ -330,7 +330,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
               data-date={cell.date}
               data-vacation-marked={vacation.active && vacation.isMarked(cell.date) ? "1" : undefined}
               className={`min-h-[84px] p-1 ${vacationCellClass(vacation, cell.date)} ${
-                dragOver === cell.date ? "bg-brand-indigo/10" : over.length > 0 ? "bg-amber-50 ring-1 ring-inset ring-amber-400" : cell.isToday ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40" : cell.inMonth ? (holiday ? "bg-slate-100" : "bg-white") : "bg-slate-50/60"
+                dragOver === cell.date ? "bg-brand-indigo/10" : over.length > 0 ? "bg-amber-50 ring-1 ring-inset ring-amber-400" : cell.isToday ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40" : cell.inMonth ? (holiday ? "bg-slate-100" : off.length > 0 ? OFF_CELL_CLASS : "bg-white") : "bg-slate-50/60"
               }`}
             >
               <div className="flex items-start justify-between gap-1">
@@ -341,11 +341,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
                     </div>
                   )}
                   <SchoolHolidayTag holiday={schoolHolidays.on(cell.date)} locale="en" />
-                  {off.length > 0 && (
-                    <div className="truncate text-[10px] text-slate-400" title={`Off: ${off.join(", ")}`} data-testid="day-off">
-                      Off: {off.join(", ")}
-                    </div>
-                  )}
+                  <OffPills names={off} locale="en" />
                   {over.map((o) => (
                     <div key={o.personId} className="flex items-center gap-0.5 text-[10px] font-semibold leading-tight text-amber-700" title={o.parts.map((p) => `${p.client ?? "?"} ${p.hours} h`).join(" + ")} data-testid="portfolio-overload">
                       <TriangleAlert size={10} className="flex-shrink-0" />
