@@ -188,3 +188,32 @@ export function matchesPeopleFilter(o: OtherOccurrence, filter: string, team: Te
     return role === id;
   });
 }
+
+export interface PortfolioConflict {
+  day: string;
+  personId: string;
+  /** The occurrences that day (from at least two different estimations) that name this person. */
+  items: OtherOccurrence[];
+}
+
+/**
+ * Dashboard calendar: days where one named person is planned in two or more
+ * different estimations. The same idea as `findConflicts`, but across the
+ * whole portfolio instead of against one open estimation.
+ */
+export function findPortfolioConflicts(all: OtherOccurrence[]): PortfolioConflict[] {
+  const byKey = new Map<string, PortfolioConflict>();
+  for (const o of all) {
+    if (!o.date) continue;
+    const people = new Set(o.assignees.map((a) => a.personId).filter((p): p is string => !!p));
+    for (const day of occurrenceDays(o.date, o.endDate)) {
+      for (const personId of people) {
+        const key = `${day}|${personId}`;
+        const entry = byKey.get(key) ?? { day, personId, items: [] };
+        entry.items.push(o);
+        byKey.set(key, entry);
+      }
+    }
+  }
+  return [...byKey.values()].filter((c) => new Set(c.items.map((i) => i.estimationId)).size > 1).sort((a, b) => a.day.localeCompare(b.day));
+}

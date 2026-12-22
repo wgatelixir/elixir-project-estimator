@@ -517,6 +517,23 @@ aid only, nothing changes hours or price.
   re-saved reads the same here as in its own editor. The whole list is built per request from the
   stored JSON; fine at this size, cache or index it if the number of estimations grows a lot.
 
+### Dashboard calendar: planning of all proposals (2026-12-22)
+
+The dashboard has a third view next to Board and List: **Calendar** (`PortfolioCalendar.tsx`).
+It draws the planning of every estimation in one month grid, from the same data as the Planning
+tab's overlay (`GET /api/planning/others` without `exclude`; Planning switched on, not Closed
+lost). One colour per proposal (from its id), a dot for the opportunity phase, a click opens the
+proposal. Month-only occurrences sit in a strip under the grid; a legend lists the proposals
+active in the month. It follows the dashboard search box and has the same "Show: everyone /
+role / name" filter, which only changes what is drawn.
+
+Overlap: where one named person is planned in two or more different proposals on a day
+(`findPortfolioConflicts`) the blocks get an amber ring and the day is listed above the grid;
+days with more than 8 hours for one person (same rule and `workDays` spreading as the Staffing
+tab) are tinted amber with "Name 12h" in the cell. The dashboard is English-only, so this view
+is too (topics are shown in English). Same limits as the Planning overlay: tentative data, only
+what is saved, only named people, no real availability.
+
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 
 A "Staffing" (Bezetting) tab, always shown (not tied to the Planning toggle:

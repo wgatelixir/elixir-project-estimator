@@ -26,7 +26,7 @@ interface DayCell {
 }
 
 /** A Sunday-start 6x7 grid covering `month` (0-indexed) plus the lead/trail days needed to fill whole weeks. */
-function buildMonthGrid(year: number, month: number): DayCell[] {
+export function buildMonthGrid(year: number, month: number): DayCell[] {
   const firstOfMonth = new Date(Date.UTC(year, month, 1));
   const firstWeekday = firstOfMonth.getUTCDay(); // getUTCDay() is already Sun=0..Sat=6
   const gridStart = new Date(firstOfMonth);
