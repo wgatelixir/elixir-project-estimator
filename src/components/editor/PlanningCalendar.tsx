@@ -15,7 +15,7 @@ import {
   type OccurrenceRef,
   type PlannedOccurrence,
 } from "@/lib/planning";
-import { occurrenceDays, type OtherOccurrence, type PlanningConflict } from "@/lib/otherPlanning";
+import { occurrenceDays, type DayOverload, type OtherOccurrence, type PlanningConflict } from "@/lib/otherPlanning";
 import { OPPORTUNITY_PHASE_STYLES } from "@/lib/style";
 import { TriangleAlert, ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
 
@@ -77,6 +77,7 @@ export function PlanningCalendar({
   onSchedule,
   others = [],
   conflicts = [],
+  overloads = [],
   team,
   locale,
 }: {
@@ -93,6 +94,8 @@ export function PlanningCalendar({
   others?: OtherOccurrence[];
   /** Same person named here and in another estimation on the same day (see findConflicts). */
   conflicts?: PlanningConflict[];
+  /** Days a person is planned for more than 8 hours (see findOverloads) - marked on the day itself. */
+  overloads?: DayOverload[];
   team: TeamState;
   locale: Locale;
 }) {
@@ -159,6 +162,12 @@ export function PlanningCalendar({
       otherByDate.set(d, list);
     }
   }
+  const overloadsByDay = new Map<string, DayOverload[]>();
+  for (const o of overloads) overloadsByDay.set(o.day, [...(overloadsByDay.get(o.day) ?? []), o]);
+  const overloadTitle = (o: DayOverload) =>
+    `${personName(team, o.personId) ?? "?"}: ${o.totalHours} ${locale === "nl" ? "u" : "h"} (${o.parts
+      .map((p) => `${p.client ?? t(s.overloadThisProposal, locale)} ${p.hours}`)
+      .join(" + ")})`;
   const conflictedOwn = new Set(conflicts.map((c) => `${c.own.itemId}|${c.own.occurrenceIndex}|${c.day}`));
   const conflictedOthers = new Set(conflicts.map((c) => c.other));
   const MAX_OTHERS_PER_DAY = 3;
@@ -281,6 +290,7 @@ export function PlanningCalendar({
         ))}
         {cells.map((cell) => {
           const dayOccs = byDate.get(cell.date) ?? [];
+          const dayOverloads = overloadsByDay.get(cell.date) ?? [];
           return (
             <div
               key={cell.date}
@@ -293,19 +303,37 @@ export function PlanningCalendar({
               className={`min-h-[76px] p-1 transition-colors ${
                 dragOverDate === cell.date
                   ? "bg-brand-indigo/10"
-                  : cell.isToday
+                  : dayOverloads.length > 0
+                    ? "bg-amber-50 ring-1 ring-inset ring-amber-400"
+                    : cell.isToday
                     ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40"
                     : cell.inMonth
                       ? "bg-white"
                       : "bg-slate-50/60"
               }`}
             >
-              <div
-                className={`text-right text-[11px] ${
-                  cell.isToday ? "font-bold text-brand-crimson" : cell.inMonth ? "text-slate-500" : "text-slate-300"
-                }`}
-              >
-                {Number(cell.date.slice(8, 10))}
+              <div className="flex items-start justify-between gap-1">
+                <div className="min-w-0 space-y-px">
+                  {dayOverloads.map((o) => (
+                    <div
+                      key={o.personId}
+                      className="flex items-center gap-0.5 text-[10px] font-semibold leading-tight text-amber-700"
+                      title={overloadTitle(o)}
+                      data-testid="day-overload"
+                    >
+                      <TriangleAlert size={10} className="flex-shrink-0" />
+                      <span className="truncate">
+                        {personName(team, o.personId) ?? "?"} {o.totalHours}
+                        {locale === "nl" ? "u" : "h"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div
+                  className={`text-[11px] ${cell.isToday ? "font-bold text-brand-crimson" : cell.inMonth ? "text-slate-500" : "text-slate-300"}`}
+                >
+                  {Number(cell.date.slice(8, 10))}
+                </div>
               </div>
               <div className="mt-0.5 space-y-0.5">
                 {dayOccs.map((occ) => {

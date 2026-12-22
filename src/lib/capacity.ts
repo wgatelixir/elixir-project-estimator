@@ -22,7 +22,7 @@
 
 import { computeEstimationTotals, lineItemComplexityHours, lineItemOccurrences, lineItemPeopleCount, workstreamMonths } from "./calculations";
 import { effectiveProjectManagers } from "./defaultRoles";
-import { occurrenceAssignees, occurrenceDate, occurrenceEndDate, occurrencePlannedMonth, occurrenceTopic } from "./planning";
+import { occurrenceAssignees, occurrenceDate, occurrenceEndDate, occurrencePlannedMonth, occurrenceTopic, workDays } from "./planning";
 import type { EstimationState, LineActivityType, LocalizedString, TeamState } from "./types";
 
 /** A person with more than this many hours starting on one day is flagged as overbooked. A heuristic, not a roster: Team has no capacity field. */
@@ -74,7 +74,7 @@ export interface CapacityReport {
   pmPercentHours: number;
   /** The named project manager(s) (EstimationState.projectManagers) with their equal share of the percentage PM hours. Reported next to the tables, not inside them: PM has no dates or occurrences. */
   projectManagers: { roleId: string | null; personId: string | null; hours: number }[];
-  /** Named people with more than HOURS_PER_DAY starting on the same day. */
+  /** Named people with more than HOURS_PER_DAY on one day (an occurrence's hours spread over the weekdays of its range). */
   overbooked: { personId: string; date: string; hours: number }[];
 }
 
@@ -145,8 +145,12 @@ export function computeCapacity(data: EstimationState, team: TeamState): Capacit
           add(a.personId ? rowFor(persons, a.personId) : noName, slotHours, detail);
           add(roleId ? rowFor(roles, roleId) : noRole, slotHours, detail);
           if (a.personId && detail.date) {
-            const key = `${a.personId}|${detail.date}`;
-            dayLoad.set(key, (dayLoad.get(key) ?? 0) + slotHours);
+            // Spread over the weekdays of the range, like the double-booking check on the Planning calendar.
+            const days = workDays(detail.date, detail.endDate);
+            for (const day of days) {
+              const key = `${a.personId}|${day}`;
+              dayLoad.set(key, (dayLoad.get(key) ?? 0) + slotHours / days.length);
+            }
           }
         }
         assignedHours += slotHours * Math.min(filled.length, people);
@@ -176,10 +180,10 @@ export function computeCapacity(data: EstimationState, team: TeamState): Capacit
   const pms = effectiveProjectManagers(data, team);
 
   const overbooked = [...dayLoad.entries()]
-    .filter(([, hours]) => hours > HOURS_PER_DAY)
+    .filter(([, hours]) => hours > HOURS_PER_DAY + 1e-9)
     .map(([key, hours]) => {
       const [personId, date] = key.split("|");
-      return { personId, date, hours };
+      return { personId, date, hours: Math.round(hours * 10) / 10 };
     })
     .sort((a, b) => a.date.localeCompare(b.date));
 

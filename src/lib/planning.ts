@@ -152,6 +152,32 @@ export function occurrenceEndDate(item: Pick<StandardLineItem, "occurrenceEndDat
  * `start`, so a reversed end-date pick never breaks a calendar or Gantt
  * render into counting backwards.
  */
+/** Longest range expanded to single days (a mis-typed end date must not explode). */
+const MAX_SPAN_DAYS = 90;
+
+/** Every day an occurrence covers (a single day, or its start-end range). */
+export function occurrenceDays(date: string, endDate: string | null): string[] {
+  const span = occurrenceSpan(date, endDate);
+  const days: string[] = [];
+  for (let d = span.start, i = 0; i < MAX_SPAN_DAYS && d <= span.end; i++, d = addDaysISO(d, 1)) days.push(d);
+  return days;
+}
+
+/**
+ * The days an occurrence's hours are spread over: the weekdays (Mon-Fri) of its
+ * range, or every day of it when the range has none (a Saturday session). A
+ * one-day session is just its own day. Used by the Staffing tab and the
+ * double-booking check, so both put the same hours on the same day.
+ */
+export function workDays(date: string, endDate: string | null): string[] {
+  const days = occurrenceDays(date, endDate);
+  const weekdays = days.filter((d) => {
+    const wd = parseISODate(d).getUTCDay();
+    return wd !== 0 && wd !== 6;
+  });
+  return weekdays.length > 0 ? weekdays : days;
+}
+
 export function occurrenceSpan(date: string, endDate: string | null): { start: string; end: string } {
   if (!endDate || endDate === date) return { start: date, end: date };
   return endDate > date ? { start: date, end: endDate } : { start: endDate, end: date };

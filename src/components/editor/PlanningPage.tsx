@@ -1000,6 +1000,7 @@ export function PlanningPage({
             onSchedule={(ref, date) => scheduleOn(ref, date)}
             others={shownOthers}
             conflicts={conflicts}
+            overloads={overloads}
             team={team}
             locale={locale}
           />

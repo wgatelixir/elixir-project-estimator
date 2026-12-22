@@ -9,7 +9,9 @@
 
 import { HOURS_PER_DAY } from "./capacity";
 import { lineItemComplexityHours, workstreamMonths } from "./calculations";
-import { addDaysISO, allOccurrences, occurrenceSpan, parseISODate, type PlannedOccurrence } from "./planning";
+import { allOccurrences, occurrenceDays, workDays, type PlannedOccurrence } from "./planning";
+
+export { occurrenceDays };
 import { applyDefaultRoles } from "./defaultRoles";
 import { migrateActivityTypes } from "./migrateActivityTypes";
 import { migrateAssignees } from "./migrateAssignees";
@@ -45,9 +47,6 @@ export function slotHoursByLine(data: EstimationState): Map<string, number> {
   return map;
 }
 
-/** Longest range expanded to single days when matching people (a mis-typed end date must not explode). */
-const MAX_SPAN_DAYS = 90;
-
 export function flattenOtherPlanning(
   row: { id: string; clientName: string; projectName: string | null; opportunityPhase: OpportunityPhase; closedWon: boolean },
   rawData: EstimationState,
@@ -76,14 +75,6 @@ export function flattenOtherPlanning(
     });
   }
   return result;
-}
-
-/** Every day an occurrence covers (a single day, or its start-end range). */
-export function occurrenceDays(date: string, endDate: string | null): string[] {
-  const span = occurrenceSpan(date, endDate);
-  const days: string[] = [];
-  for (let d = span.start, i = 0; i < MAX_SPAN_DAYS && d <= span.end; i++, d = addDaysISO(d, 1)) days.push(d);
-  return days;
 }
 
 export interface PlanningConflict {
@@ -145,22 +136,17 @@ export interface DayOverload {
 /**
  * Days on which a named person has more than HOURS_PER_DAY hours across this
  * estimation and the others together. Each occurrence's hours (per person)
- * are spread evenly over the weekdays of its range - a one-day session sits on
- * its day - so a two-day setup block counts half on each day. Only days where
- * another estimation contributes are reported: overbooking within this
- * estimation alone is on the Staffing tab. Rule of thumb, not a roster: Team has
- * no availability field.
+ * are spread evenly over the weekdays of its range (`workDays`) - a one-day
+ * session sits on its day - so a two-day setup block counts half on each day,
+ * the same way as on the Staffing tab. Rule of thumb, not a roster: Team has no
+ * availability field. With no other estimations this is the Staffing tab's own
+ * overbooking list.
  */
 export function findOverloads(own: PlannedOccurrence[], ownHours: Map<string, number>, others: OtherOccurrence[]): DayOverload[] {
   const load = new Map<string, DayOverload>();
   function spread(personIds: string[], date: string, endDate: string | null, hours: number, client: string | null) {
     if (hours <= 0 || personIds.length === 0) return;
-    const days = occurrenceDays(date, endDate);
-    const weekdays = days.filter((d) => {
-      const wd = parseISODate(d).getUTCDay();
-      return wd !== 0 && wd !== 6;
-    });
-    const target = weekdays.length > 0 ? weekdays : days;
+    const target = workDays(date, endDate);
     const perDay = hours / target.length;
     for (const day of target) {
       for (const personId of personIds) {
@@ -182,7 +168,7 @@ export function findOverloads(own: PlannedOccurrence[], ownHours: Map<string, nu
     if (o.date) spread(people(o.assignees), o.date, o.endDate, o.hours, o.clientName);
   }
   return [...load.values()]
-    .filter((e) => e.totalHours > HOURS_PER_DAY + 1e-9 && e.parts.some((p) => p.client !== null))
+    .filter((e) => e.totalHours > HOURS_PER_DAY + 1e-9)
     .map((e) => ({ ...e, totalHours: Math.round(e.totalHours * 10) / 10, parts: e.parts.map((p) => ({ ...p, hours: Math.round(p.hours * 10) / 10 })) }))
     .sort((a, b) => a.day.localeCompare(b.day));
 }

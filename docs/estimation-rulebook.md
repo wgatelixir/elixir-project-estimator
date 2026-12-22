@@ -497,10 +497,14 @@ aid only, nothing changes hours or price.
   (`HOURS_PER_DAY`) on one day across this proposal and the others together gets a second
   warning ("12 h planned on 15 Dec: this proposal 6 h + Client B 6 h"). Hours = the person's slot
   of the occurrence (standard effort + complexity, x months on retainers), the same as the Staffing
-  tab; a range's hours are spread evenly over its weekdays (a one-day session sits on its day).
-  Only days where another proposal contributes are listed - overbooking inside this proposal
-  alone stays on the Staffing tab, which still puts hours on the start day. 8 h is a rule of thumb:
+  tab; a range's hours are spread evenly over its weekdays (a one-day session sits on its day;
+  a range without weekdays, e.g. a Saturday, uses all its days). `workDays` in `src/lib/planning.ts`
+  does the spreading for both this check and the Staffing tab, so the two always agree. The
+  list above the calendar also holds overbooking within this proposal alone. 8 h is a rule of thumb:
   Team has no availability field.
+- **In the calendar** (2026-12-22): a day on which someone has more than 8 hours gets an amber
+  tint and a "⚠ Name 12h" line in the cell (hover: where the hours come from); a double booking
+  puts an amber ring on both blocks. The lists above the calendar repeat the same, with dates.
 - **Limits, on purpose left as is**: it is tentative information (an early-phase proposal may
   never happen - hence the phase dot); it shows what is *saved* in the other estimations, loaded
   when the tab opens ("Refresh" loads again); no real availability (part-timers, leave): Team has no
@@ -526,9 +530,13 @@ nothing feeds back into any total.
 - **Naming more people than the line's People field** is allowed but flagged:
   those hours are not in the estimation's budget.
 - **Timing**: hours sit in the month of the occurrence's *start* date; no date
-  = "No date yet". A person with more than 8 hours starting on one day is
-  flagged (`HOURS_PER_DAY`) - a rule of thumb, because Team has no capacity
-  or availability field. Add one if real overbooking checks are wanted.
+  = "No date yet". A person with more than 8 hours on one day is flagged
+  (`HOURS_PER_DAY`) - a rule of thumb, because Team has no capacity or
+  availability field. Add one if real overbooking checks are wanted. Since
+  2026-12-22 the per-day check spreads a multi-day occurrence's hours over the
+  weekdays of its range (`workDays`), the same as the Planning calendar's
+  warning; before, all hours counted on the start day. The monthly figures
+  still use the start date.
 - **A person's role** is the row's role, else their usual role from the Team
   page; a person without either goes in "Person without a role"; a role with
   no named person goes in "Role without a person yet".

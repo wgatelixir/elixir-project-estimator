@@ -141,8 +141,8 @@ export const UI_STRINGS = {
     },
     warningsTitle: { en: "Check", nl: "Let op" },
     overbooked: {
-      en: "{name} has {hours} starting on {date} (more than {limit} on one day).",
-      nl: "{name} heeft {hours} met start op {date} (meer dan {limit} op één dag).",
+      en: "{name} has {hours} planned on {date} (more than {limit} on one day; the hours of a multi-day block are spread over its weekdays).",
+      nl: "{name} heeft {hours} gepland op {date} (meer dan {limit} op één dag; de uren van een meerdaags blok worden over de werkdagen verdeeld).",
     },
     overAssigned: {
       en: "{hours} are assigned beyond what the activities call for (more people named than the People field says) - those hours are not in the estimation's budget.",
