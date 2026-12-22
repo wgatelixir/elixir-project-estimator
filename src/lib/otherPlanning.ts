@@ -172,3 +172,19 @@ export function findOverloads(own: PlannedOccurrence[], ownHours: Map<string, nu
     .map((e) => ({ ...e, totalHours: Math.round(e.totalHours * 10) / 10, parts: e.parts.map((p) => ({ ...p, hours: Math.round(p.hours * 10) / 10 })) }))
     .sort((a, b) => a.day.localeCompare(b.day));
 }
+
+/**
+ * Overlay filter on the Planning calendar: "" = everyone, "role:<id>" = occurrences
+ * with that role on them, "person:<id>" = occurrences with that named person. A
+ * person's row without a role counts under their usual role from the Team page,
+ * the same as on the Staffing tab.
+ */
+export function matchesPeopleFilter(o: OtherOccurrence, filter: string, team: TeamState): boolean {
+  if (!filter) return true;
+  const [kind, id] = filter.split(":");
+  return o.assignees.some((a) => {
+    if (kind === "person") return a.personId === id;
+    const role = a.roleId ?? (a.personId ? (team.members.find((m) => m.id === a.personId)?.roleId ?? null) : null);
+    return role === id;
+  });
+}

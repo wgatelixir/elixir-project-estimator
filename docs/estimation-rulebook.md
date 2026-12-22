@@ -489,6 +489,9 @@ aid only, nothing changes hours or price.
   a dot in the opportunity-phase colour, and a click opens that proposal in a new tab. Max. 3
   per day, then "+N more" (hover for the list). Month-only ones sit in a strip under the grid.
   The activity filter above the calendar applies to them too; a checkbox turns the overlay off.
+  A "Show:" select limits the blocks of other proposals to one **role** or one **named person**
+  (2026-12-22); a row without a role counts under the person's usual role. It only changes what
+  is drawn - the double-booking and hours warnings always use the full list.
 - **Double bookings**: a person named on an occurrence of this proposal **and** of another one on
   the same day gets an amber warning on both blocks plus a list above the calendar. Only named
   *people* count, not roles ("Technical consultant" is too coarse). Check the project team

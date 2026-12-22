@@ -35,7 +35,7 @@ import {
 import { AssigneePicker } from "./AssigneePicker";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
-import { findConflicts, findOverloads, slotHoursByLine, type OtherOccurrence } from "@/lib/otherPlanning";
+import { findConflicts, findOverloads, matchesPeopleFilter, slotHoursByLine, type OtherOccurrence } from "@/lib/otherPlanning";
 import { personName } from "@/lib/teamUtils";
 import { PlanningGantt } from "./PlanningGantt";
 import { Calendar, CalendarOff, TriangleAlert, ChevronDown, ChevronUp, Link2, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
@@ -385,8 +385,11 @@ export function PlanningPage({
   const shownOthers = useMemo(() => (showOthers ? others : []), [showOthers, others]);
   const conflicts = useMemo(() => findConflicts(occurrences, shownOthers), [occurrences, shownOthers]);
   const overloads = useMemo(() => findOverloads(occurrences, slotHoursByLine(data), shownOthers), [occurrences, data, shownOthers]);
+  // Which people/role of the other proposals to draw ("" = everyone). Warnings above always use the full list.
+  const [othersFilter, setOthersFilter] = useState("");
+  const visibleOthers = useMemo(() => shownOthers.filter((o) => matchesPeopleFilter(o, othersFilter, team)), [shownOthers, othersFilter, team]);
   const monthKey = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
-  const othersThisMonth = shownOthers.filter((o) => o.month === monthKey).length;
+  const othersThisMonth = visibleOthers.filter((o) => o.month === monthKey).length;
 
   // Distinct workstreams/activity types actually present among all occurrences
   // (not just the filtered ones), in a stable order, so the filter pills
@@ -929,6 +932,33 @@ export function PlanningPage({
                 <input type="checkbox" checked={showOthers} onChange={(e) => setShowOthers(e.target.checked)} />
                 {t(s.othersToggle, locale)}
               </label>
+              {showOthers && (
+                <label className="flex items-center gap-1.5">
+                  <span className="text-slate-500">{t(s.othersFilterLabel, locale)}</span>
+                  <select
+                    value={othersFilter}
+                    onChange={(e) => setOthersFilter(e.target.value)}
+                    className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs"
+                    data-testid="others-filter"
+                  >
+                    <option value="">{t(s.othersFilterEveryone, locale)}</option>
+                    <optgroup label={t(s.othersFilterRoles, locale)}>
+                      {team.roles.filter((r) => !r.archived).map((r) => (
+                        <option key={r.id} value={`role:${r.id}`}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label={t(s.othersFilterPeople, locale)}>
+                      {team.members.filter((m) => !m.archived).map((m) => (
+                        <option key={m.id} value={`person:${m.id}`}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </label>
+              )}
               {showOthers && othersStatus === "loading" && <span className="text-slate-400">{t(s.othersLoading, locale)}</span>}
               {showOthers && othersStatus === "error" && <span className="text-red-600">{t(s.othersError, locale)}</span>}
               {showOthers && othersStatus === "ready" && (
@@ -947,7 +977,11 @@ export function PlanningPage({
                 </button>
               )}
             </div>
-            {showOthers && <p className="text-[11px] text-slate-400">{t(s.othersHint, locale)}</p>}
+            {showOthers && (
+              <p className="text-[11px] text-slate-400">
+                {t(s.othersHint, locale)} {othersFilter && t(s.othersFilterHint, locale)}
+              </p>
+            )}
             {overloads.length > 0 && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900" data-testid="planning-overloads">
                 <div className="mb-1 flex items-center gap-1 font-semibold">
@@ -998,7 +1032,7 @@ export function PlanningPage({
             onUnschedule={(ref) => unscheduleFully(ref)}
             onReschedule={(ref, date) => reschedule(ref, date)}
             onSchedule={(ref, date) => scheduleOn(ref, date)}
-            others={shownOthers}
+            others={visibleOthers}
             conflicts={conflicts}
             overloads={overloads}
             team={team}
