@@ -4,7 +4,20 @@
 // A planned date is always a plain "YYYY-MM-DD" calendar date, never a
 // timestamp, so it can't shift a day depending on the viewer's time zone.
 
-import { isWorkingDay } from "./holidays";
+import { isWeekend, isWorkingDay } from "./holidays";
+
+/**
+ * Planning never lands on a Saturday or Sunday (decided 2026-12-22): every date-setting function below leaves
+ * the data untouched (returns the very same object) when it would put a start, end or part on a weekend, and
+ * the screens say why with this text. Holidays and vacation are different: they only warn.
+ */
+export const WEEKEND_PLANNING_TEXT: LocalizedString = {
+  en: "Planning on a Saturday or Sunday is not possible - choose a weekday.",
+  nl: "Inplannen op zaterdag of zondag kan niet - kies een werkdag.",
+};
+export const isWeekendDate = isWeekend;
+/** Light diagonal stripes for Saturday/Sunday cells in a calendar: "nothing is planned here". */
+export const WEEKEND_CELL_CLASS = "[background-image:repeating-linear-gradient(135deg,transparent,transparent_6px,rgba(148,163,184,0.18)_6px,rgba(148,163,184,0.18)_12px)]";
 import { lineItemComplexityHours, lineItemOccurrences, lineItemPeopleCount, resolveLinePhase, resolvePhase, workstreamMonths } from "./calculations";
 import { setLineOccurrences } from "./lineLinks";
 import type { Assignee, EstimationState, LineActivityType, Locale, LocalizedString, ProjectPhase, StandardLineItem, StandardWorkstream } from "./types";
@@ -271,6 +284,7 @@ export function chipDays(o: { date: string | null; endDate: string | null; parts
  * shiftOccurrence, which takes the whole block along.
  */
 export function setOccurrencePartDate(ws: StandardWorkstream, lineId: string, index: number, partIndex: number, date: string): StandardWorkstream {
+  if (isWeekend(date)) return ws;
   const item = ws.items.find((it) => it.id === lineId);
   if (!item || partIndex < 1) return ws;
   const parts = occurrenceParts(item, ws, index);
@@ -323,6 +337,7 @@ export function occurrenceFootprint(item: StandardLineItem, ws: StandardWorkstre
  * single-day occurrence.
  */
 export function setOccurrenceEndDate(ws: StandardWorkstream, lineId: string, index: number, date: string | null): StandardWorkstream {
+  if (date !== null && isWeekend(date)) return ws;
   return {
     ...ws,
     items: ws.items.map((item) => {
@@ -396,6 +411,7 @@ export function setOccurrenceDate(
   index: number,
   date: string | null
 ): StandardWorkstream {
+  if (date !== null && isWeekend(date)) return ws;
   return {
     ...ws,
     items: ws.items.map((item) => {
@@ -425,6 +441,7 @@ export function setOccurrenceDate(
  * otherwise turn the new day into a range nobody asked for.
  */
 export function scheduleOccurrenceOn(ws: StandardWorkstream, lineId: string, index: number, date: string): StandardWorkstream {
+  if (isWeekend(date)) return ws;
   return setOccurrenceEndDate(setOccurrenceDate(ws, lineId, index, date), lineId, index, null);
 }
 
@@ -445,6 +462,9 @@ export function shiftOccurrence(ws: StandardWorkstream, lineId: string, index: n
   if (!item) return ws;
   const oldStart = occurrenceDate(item, index);
   if (!oldStart) return ws;
+  // Refuse a move that would put the start, the end or any placed part on a weekend (the data stays as it was).
+  const moved = [oldStart, occurrenceEndDate(item, index), ...(item.occurrencePartDates?.[index] ?? [])].filter((d): d is string => !!d).map((d) => addDaysISO(d, deltaDays));
+  if (moved.some(isWeekend)) return ws;
   let next = setOccurrenceDate(ws, lineId, index, addDaysISO(oldStart, deltaDays));
   const oldEnd = occurrenceEndDate(item, index);
   if (oldEnd) next = setOccurrenceEndDate(next, lineId, index, addDaysISO(oldEnd, deltaDays));

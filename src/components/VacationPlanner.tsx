@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Absence, Locale, TeamState } from "@/lib/types";
-import { addAbsenceRange, removeAbsenceRange } from "@/lib/absences";
-import { hasAbsenceOn } from "@/lib/availability";
+import type { Absence, Locale, TeamDayOff, TeamState } from "@/lib/types";
+import { addAbsenceRange, addDayOffRange, removeAbsenceRange, removeDayOffRange } from "@/lib/absences";
+import { companyDayOn, hasAbsenceOn } from "@/lib/availability";
 import { formatPlannedDate } from "@/lib/planning";
 
 const TEXT = {
@@ -11,6 +11,9 @@ const TEXT = {
   stop: { en: "Done", nl: "Klaar" },
   person: { en: "Person", nl: "Persoon" },
   choose: { en: "- choose a person -", nl: "- kies een persoon -" },
+  wholeTeam: { en: "Whole team (company day)", nl: "Hele team (bedrijfsdag)" },
+  teamLabel: { en: "Name of the day", nl: "Naam van de dag" },
+  teamLabelDefault: { en: "Company day", nl: "Bedrijfsdag" },
   hintPick: { en: "Choose a person, then click the first and the last day of the vacation (the same day twice = one day).", nl: "Kies een persoon en klik op de eerste en de laatste vakantiedag (twee keer dezelfde dag = één dag)." },
   hintFirst: { en: "Click the first day.", nl: "Klik op de eerste dag." },
   hintLast: { en: "Now click the last day ({day} is the first). Escape cancels.", nl: "Klik nu op de laatste dag ({day} is de eerste). Escape annuleert." },
@@ -19,6 +22,8 @@ const TEXT = {
   error: { en: "Could not save the vacation.", nl: "Vakantie opslaan is niet gelukt." },
   vacation: { en: "Vacation", nl: "Vakantie" },
 };
+/** The value of the person select that stands for the whole team (a company day instead of one person's vacation). */
+export const WHOLE_TEAM = "__team__";
 const tx = (k: keyof typeof TEXT, locale: Locale) => TEXT[k][locale];
 
 export interface VacationPlanner {
@@ -43,6 +48,7 @@ export function useVacationPlanner(team: TeamState, setTeam: (next: TeamState) =
   const [startDay, setStartDay] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState(false);
+  const [teamLabel, setTeamLabel] = useState("");
   const teamRef = useRef(team);
   useEffect(() => {
     teamRef.current = team;
@@ -71,13 +77,37 @@ export function useVacationPlanner(team: TeamState, setTeam: (next: TeamState) =
     [setTeam]
   );
 
-  const isMarked = (day: string) => !!personId && hasAbsenceOn(day, personId, team);
+  const saveDaysOff = useCallback(
+    async (daysOff: TeamDayOff[]) => {
+      const before = teamRef.current;
+      setTeam({ ...before, daysOff });
+      try {
+        const res = await fetch("/api/team/days-off", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ daysOff }) });
+        if (!res.ok) throw new Error(String(res.status));
+        setError(false);
+      } catch {
+        setTeam(before);
+        setError(true);
+      }
+    },
+    [setTeam]
+  );
+
+  const isMarked = (day: string) => !!personId && (personId === WHOLE_TEAM ? companyDayOn(day, team) !== null : hasAbsenceOn(day, personId, team));
 
   function clickDay(day: string) {
     if (!active || !personId) return;
     if (!startDay) {
       setStartDay(day);
       setClearing(isMarked(day));
+      return;
+    }
+    if (personId === WHOLE_TEAM) {
+      const newId = () => crypto.randomUUID();
+      const days = team.daysOff ?? [];
+      const name = teamLabel.trim() || tx("teamLabelDefault", locale);
+      void saveDaysOff(clearing ? removeDayOffRange(days, startDay, day, newId) : addDayOffRange(days, startDay, day, name, newId));
+      setStartDay(null);
       return;
     }
     const member = team.members.find((m) => m.id === personId);
@@ -115,12 +145,24 @@ export function useVacationPlanner(team: TeamState, setTeam: (next: TeamState) =
             className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs"
           >
             <option value="">{tx("choose", locale)}</option>
+            <option value={WHOLE_TEAM}>{tx("wholeTeam", locale)}</option>
             {people.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
           </select>
+          {personId === WHOLE_TEAM && (
+            <input
+              value={teamLabel}
+              onChange={(e) => setTeamLabel(e.target.value)}
+              placeholder={tx("teamLabelDefault", locale)}
+              aria-label={tx("teamLabel", locale)}
+              maxLength={80}
+              data-testid="vacation-team-label"
+              className="w-36 rounded border border-slate-300 bg-white px-1 py-0.5 text-xs"
+            />
+          )}
           <span className="text-sky-700" data-testid="vacation-hint">
             {!personId
               ? tx("hintPick", locale)

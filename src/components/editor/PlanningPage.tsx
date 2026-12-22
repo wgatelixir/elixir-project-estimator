@@ -19,6 +19,8 @@ import {
   setOccurrencePartDate,
   monthBounds,
   scheduleOccurrenceOn,
+  isWeekendDate,
+  WEEKEND_PLANNING_TEXT,
   setOccurrenceDate,
   setOccurrenceEndDate,
   setOccurrenceMonth,
@@ -354,6 +356,7 @@ export function PlanningPage({
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getUTCFullYear());
   const [viewMonth, setViewMonth] = useState(today.getUTCMonth());
+  const [weekendNotice, setWeekendNotice] = useState(false);
   const [removedHistory, setRemovedHistory] = useState<RemovedEntry[]>([]);
   const [search, setSearch] = useState("");
   // Empty set = no filter applied (show everything), same convention as the calendar's own activity filter.
@@ -509,10 +512,22 @@ export function PlanningPage({
   const ganttRows = useMemo(() => workstreamGanttRows(data), [data]);
   const phaseRanges = useMemo(() => phaseGanttRanges(data), [data]);
 
-  function assign(ref: OccurrenceRef, date: string | null) {
+  /** Applies a date change; when it was refused (it would land on a weekend) the data stays and a notice says why. */
+  function applyDates(ref: OccurrenceRef, change: (ws: StandardWorkstream) => StandardWorkstream, dates?: (string | null)[]) {
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
-    onChangeWorkstream(ref.wsKey, setOccurrenceDate(ws, ref.itemId, ref.occurrenceIndex, date));
+    const next = change(ws);
+    if (next === ws) {
+      // Unchanged data is a refusal when a weekend date was involved (a move has no single date: any refusal counts).
+      if (!dates || dates.some((d) => d !== null && isWeekendDate(d))) setWeekendNotice(true);
+      return;
+    }
+    setWeekendNotice(false);
+    onChangeWorkstream(ref.wsKey, next);
+  }
+
+  function assign(ref: OccurrenceRef, date: string | null) {
+    applyDates(ref, (ws) => setOccurrenceDate(ws, ref.itemId, ref.occurrenceIndex, date), [date]);
   }
 
   function assignMonth(ref: OccurrenceRef, month: string | null) {
@@ -523,9 +538,7 @@ export function PlanningPage({
 
   /** Dropping a month-only occurrence on a calendar day: gives it that date (and no stale end date). */
   function scheduleOn(ref: OccurrenceRef, date: string) {
-    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
-    if (!ws) return;
-    onChangeWorkstream(ref.wsKey, scheduleOccurrenceOn(ws, ref.itemId, ref.occurrenceIndex, date));
+    applyDates(ref, (ws) => scheduleOccurrenceOn(ws, ref.itemId, ref.occurrenceIndex, date), [date]);
   }
 
   /** Takes an occurrence off the planning completely: clears its date and also the month the date leaves behind. */
@@ -557,9 +570,7 @@ export function PlanningPage({
   }
 
   function setEndDate(ref: OccurrenceRef, date: string | null) {
-    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
-    if (!ws) return;
-    onChangeWorkstream(ref.wsKey, setOccurrenceEndDate(ws, ref.itemId, ref.occurrenceIndex, date));
+    applyDates(ref, (ws) => setOccurrenceEndDate(ws, ref.itemId, ref.occurrenceIndex, date), [date]);
   }
 
   /**
@@ -586,16 +597,13 @@ export function PlanningPage({
 
   /** Dragging a scheduled occurrence to a new day on the calendar - shifts its whole range by the same offset, unlike editing its date directly in the sessions list, where only the start itself changes. */
   function reschedule(ref: OccurrenceRef, deltaDays: number) {
-    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
-    if (!ws) return;
-    onChangeWorkstream(ref.wsKey, shiftOccurrence(ws, ref.itemId, ref.occurrenceIndex, deltaDays));
+    if (deltaDays === 0) return;
+    applyDates(ref, (ws) => shiftOccurrence(ws, ref.itemId, ref.occurrenceIndex, deltaDays));
   }
 
   /** Dragging a continuation part (the 2nd, 3rd... day of a block of more than 8 hours) to another day moves only that part. */
   function movePart(ref: OccurrenceRef, partIndex: number, date: string) {
-    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
-    if (!ws) return;
-    onChangeWorkstream(ref.wsKey, setOccurrencePartDate(ws, ref.itemId, ref.occurrenceIndex, partIndex, date));
+    applyDates(ref, (ws) => setOccurrencePartDate(ws, ref.itemId, ref.occurrenceIndex, partIndex, date), [date]);
   }
 
   function addOcc(ref: OccurrenceRef) {
@@ -943,6 +951,14 @@ export function PlanningPage({
 
       <GroupCard title={t(s.calendarTitle, locale)} collapsible id="planning.calendar" tone="rose">
         <div className="p-3">
+          {weekendNotice && (
+            <div className="mb-3 flex items-center justify-between gap-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900" role="alert" data-testid="weekend-notice">
+              <span>{t(WEEKEND_PLANNING_TEXT, locale)}</span>
+              <button type="button" onClick={() => setWeekendNotice(false)} className="text-amber-700 hover:text-amber-900" aria-label="OK">
+                <X size={12} />
+              </button>
+            </div>
+          )}
           <div className="mb-3 space-y-2">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
               <label className="flex cursor-pointer items-center gap-1.5 font-medium">

@@ -120,3 +120,10 @@ model TeamMember {
 
   @@index([roleId])
 }
+
+/// One row ("team"): settings that apply to the whole team. daysOff = company days / team-wide closures, a list of
+/// { id, from, to, label } (ISO dates, both ends included). They take capacity away from everyone. Capacity only - never changes hours or price.
+model TeamSettings {
+  id      String @id
+  daysOff Json   @default("[]")
+}

@@ -5,8 +5,8 @@ import type { EstimationSummary, TeamState } from "@/lib/types";
 import { UI_STRINGS, t } from "@/lib/i18n";
 import { personName, roleName } from "@/lib/teamUtils";
 import { ACTIVITY_STYLES, OPPORTUNITY_PHASE_STYLES, classifyActivity } from "@/lib/style";
-import { chipDays, formatPlannedDate, type ChipDay } from "@/lib/planning";
-import { DAY_OFF_TEXT, peopleOffOn } from "@/lib/availability";
+import { WEEKEND_CELL_CLASS, WEEKEND_PLANNING_TEXT, addDaysISO, chipDays, formatPlannedDate, isWeekendDate, type ChipDay } from "@/lib/planning";
+import { DAY_OFF_TEXT, companyDayOn, peopleOffOn } from "@/lib/availability";
 import { publicHolidayOn } from "@/lib/holidays";
 import { findOverloads, findPortfolioConflicts, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
 import type { PlanningOccurrenceRequest } from "@/lib/planningOps";
@@ -66,6 +66,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
   const [team, setTeam] = useState<TeamState>({ roles: [], members: [] });
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [filter, setFilter] = useState("");
+  const [clientFilter, setClientFilter] = useState("");
   const [planFrom, setPlanFrom] = useState("");
   const [dragOver, setDragOver] = useState<string | null>(null);
   const vacation = useVacationPlanner(team, setTeam, "en");
@@ -107,14 +108,17 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
     queue.current = queue.current.then(async () => {
       try {
         const r = await fetch("/api/planning/occurrence", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });
-        if (!r.ok) throw new Error(String(r.status));
+        if (!r.ok) {
+          const body = (await r.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(body?.error === "weekend" ? "weekend" : String(r.status));
+        }
         const { occurrences } = (await r.json()) as { occurrences: OtherOccurrence[] };
         pending.current -= 1;
         // Only the last answer in a burst is applied, so an earlier one never pulls a later drop back.
         if (pending.current === 0) setAll((list) => [...list.filter((o) => o.estimationId !== req.estimationId), ...occurrences]);
-      } catch {
+      } catch (err) {
         pending.current -= 1;
-        setOpError("Could not save the change.");
+        setOpError(err instanceof Error && err.message === "weekend" ? WEEKEND_PLANNING_TEXT.en : "Could not save the change.");
         setReload((n) => n + 1); // back to what the server has
       } finally {
         setPendingCount(pending.current);
@@ -128,19 +132,47 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
     const raw = e.dataTransfer.getData(DRAG_MIME);
     if (!raw) return;
     const p = JSON.parse(raw) as DragPayload;
+    if (isWeekendDate(date)) {
+      setOpError(WEEKEND_PLANNING_TEXT.en);
+      return;
+    }
     const base = { estimationId: p.estimationId, wsKey: p.wsKey, itemId: p.itemId, occurrenceIndex: p.occurrenceIndex };
     if (p.fromDate === null) send({ ...base, op: "schedule", date });
     else if (p.partIndex > 0) send({ ...base, op: "movePart", partIndex: p.partIndex, date });
     else {
       const deltaDays = daysBetween(p.fromDate, date);
-      if (deltaDays !== 0) send({ ...base, op: "shift", deltaDays });
+      if (deltaDays !== 0) {
+        // A range moved so that its start or end lands on a weekend is refused too (the server checks the same).
+        const occ = all.find((o) => o.estimationId === p.estimationId && o.itemId === p.itemId && o.occurrenceIndex === p.occurrenceIndex);
+        const ends = occ ? [occ.date, occ.endDate].filter((d): d is string => !!d).map((d) => addDaysISO(d, deltaDays)) : [];
+        if (ends.some(isWeekendDate)) {
+          setOpError(WEEKEND_PLANNING_TEXT.en);
+          return;
+        }
+        send({ ...base, op: "shift", deltaDays });
+      }
     }
   }
 
   // Follows the dashboard search: only the proposals in the (already filtered) list.
   const inList = useMemo(() => new Set(estimations.map((e) => e.id)), [estimations]);
   const occurrences = useMemo(() => all.filter((o) => inList.has(o.estimationId)), [all, inList]);
-  const visible = useMemo(() => occurrences.filter((o) => matchesPeopleFilter(o, filter, team)), [occurrences, filter, team]);
+  // Clients: every proposal of one company together (a client can have several projects/SOWs), matched on the name without case or spaces at the ends.
+  const clientKey = (name: string) => name.trim().toLowerCase();
+  const clients = useMemo(() => {
+    const byKey = new Map<string, { key: string; name: string; proposals: Set<string> }>();
+    for (const o of occurrences) {
+      const key = clientKey(o.clientName);
+      const entry = byKey.get(key) ?? { key, name: o.clientName.trim(), proposals: new Set<string>() };
+      entry.proposals.add(o.estimationId);
+      byKey.set(key, entry);
+    }
+    return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [occurrences]);
+  const visible = useMemo(
+    () => occurrences.filter((o) => matchesPeopleFilter(o, filter, team) && (!clientFilter || clientKey(o.clientName) === clientFilter)),
+    [occurrences, filter, team, clientFilter]
+  );
 
   // Warnings always use everything in the list, not just the filtered blocks.
   const conflicts = useMemo(() => findPortfolioConflicts(occurrences), [occurrences]);
@@ -216,7 +248,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
         <span className="min-w-0 flex-1 whitespace-normal break-words">
           <span className="font-semibold">
             {clash && <TriangleAlert size={10} className="mr-0.5 inline text-amber-600" />}
-            {o.clientName}
+            {clientFilter && o.projectName ? o.projectName : o.clientName}
           </span>
           <span className="block">
             {t(style.label, locale)}
@@ -247,6 +279,18 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
     <div className="space-y-4">
     <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600">
+        <label className="flex items-center gap-1.5">
+          <span className="text-slate-500">Client</span>
+          <select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs" data-testid="portfolio-client">
+            <option value="">All clients</option>
+            {clients.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.name}
+                {c.proposals.size > 1 ? ` (${c.proposals.size} proposals)` : ""}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex items-center gap-1.5">
           <span className="text-slate-500">{t(s.othersFilterLabel, locale)}</span>
           <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded border border-slate-300 bg-white px-1 py-0.5 text-xs" data-testid="portfolio-filter">
@@ -319,6 +363,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
           const over = overloadsByDay.get(cell.date) ?? [];
           const holiday = publicHolidayOn(cell.date);
           const off = peopleOffOn(cell.date, team);
+          const company = companyDayOn(cell.date, team);
           return (
             <div
               key={cell.date}
@@ -333,8 +378,8 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
               }}
               data-date={cell.date}
               data-vacation-marked={vacation.active && vacation.isMarked(cell.date) ? "1" : undefined}
-              className={`min-h-[84px] p-1 ${vacationCellClass(vacation, cell.date)} ${
-                dragOver === cell.date ? "bg-brand-indigo/10" : over.length > 0 ? "bg-amber-50 ring-1 ring-inset ring-amber-400" : cell.isToday ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40" : cell.inMonth ? (holiday ? "bg-slate-100" : off.length > 0 ? OFF_CELL_CLASS : "bg-white") : "bg-slate-50/60"
+              className={`min-h-[84px] p-1 ${isWeekendDate(cell.date) ? WEEKEND_CELL_CLASS : ""} ${vacationCellClass(vacation, cell.date)} ${
+                dragOver === cell.date ? "bg-brand-indigo/10" : over.length > 0 ? "bg-amber-50 ring-1 ring-inset ring-amber-400" : cell.isToday ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40" : cell.inMonth ? (holiday ? "bg-slate-100" : company ? "bg-indigo-50" : off.length > 0 ? OFF_CELL_CLASS : "bg-white") : "bg-slate-50/60"
               }`}
             >
               <div className="flex items-start justify-between gap-1">
@@ -342,6 +387,11 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
                   {holiday && (
                     <div className="truncate text-[10px] font-medium text-slate-500" title={holiday.name.en} data-testid="day-holiday">
                       {holiday.name.en}
+                    </div>
+                  )}
+                  {company && (
+                    <div className="truncate rounded bg-indigo-200 px-1 py-px text-[10px] font-semibold leading-tight text-indigo-900" title={`${company.label} (company day)`} data-testid="day-company">
+                      {company.label}
                     </div>
                   )}
                   <SchoolHolidayTag holiday={schoolHolidays.on(cell.date)} locale="en" />

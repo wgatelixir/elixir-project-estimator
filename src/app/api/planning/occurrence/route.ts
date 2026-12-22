@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { isWeekendDate } from "@/lib/planning";
 import { applyPlanningOp, planningOccurrenceRequestSchema } from "@/lib/planningOps";
 import { snapshotEstimationVersion } from "@/lib/versioning";
 import { loadTeam } from "@/lib/team";
@@ -29,9 +30,15 @@ export async function PATCH(request: NextRequest) {
   const ws = data.standardWorkstreams.find((w) => w.key === req.wsKey);
   if (!ws || !ws.items.some((i) => i.id === req.itemId)) return NextResponse.json({ error: "Occurrence not found" }, { status: 404 });
 
+  // Planning never lands on a weekend: the date functions leave the data as it was when they refuse, and that is answered as 422.
+  const applied = applyPlanningOp(ws, req);
+  if (applied === ws) {
+    const weekend = req.op === "shift" || isWeekendDate(req.date);
+    return NextResponse.json({ error: weekend ? "weekend" : "no_change" }, { status: 422 });
+  }
   const next: EstimationState = {
     ...data,
-    standardWorkstreams: data.standardWorkstreams.map((w) => (w.key === req.wsKey ? applyPlanningOp(w, req) : w)),
+    standardWorkstreams: data.standardWorkstreams.map((w) => (w.key === req.wsKey ? applied : w)),
   };
 
   const [updated, team] = await Promise.all([

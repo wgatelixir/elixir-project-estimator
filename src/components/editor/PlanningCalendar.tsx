@@ -6,8 +6,10 @@ import { personName, roleName } from "@/lib/teamUtils";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, CUSTOM_ACTIVITY_LEGEND, classifyActivity, type ActivityBand } from "@/lib/style";
 import {
+  WEEKEND_CELL_CLASS,
   chipDays,
   formatPlannedDate,
+  isWeekendDate,
   occurrenceSpan,
   parseISODate,
   toISODate,
@@ -16,7 +18,7 @@ import {
   type PlannedOccurrence,
 } from "@/lib/planning";
 import type { DayOverload, OtherOccurrence, PlanningConflict } from "@/lib/otherPlanning";
-import { DAY_OFF_TEXT, peopleOffOn } from "@/lib/availability";
+import { DAY_OFF_TEXT, companyDayOn, peopleOffOn } from "@/lib/availability";
 import { publicHolidayOn } from "@/lib/holidays";
 import { OFF_CELL_CLASS, OffPills, vacationCellClass, type VacationPlanner } from "@/components/VacationPlanner";
 import { SchoolHolidayTag, type SchoolHolidayView } from "@/components/SchoolHolidays";
@@ -359,6 +361,7 @@ export function PlanningCalendar({
           const dayOverloads = overloadsByDay.get(cell.date) ?? [];
           const holiday = publicHolidayOn(cell.date);
           const off = peopleOffOn(cell.date, team);
+          const company = companyDayOn(cell.date, team);
           return (
             <div
               key={cell.date}
@@ -373,7 +376,7 @@ export function PlanningCalendar({
               }}
               data-date={cell.date}
               data-vacation-marked={vacation?.active && vacation.isMarked(cell.date) ? "1" : undefined}
-              className={`min-h-[76px] p-1 transition-colors ${vacation ? vacationCellClass(vacation, cell.date) : ""} ${
+              className={`min-h-[76px] p-1 transition-colors ${isWeekendDate(cell.date) ? WEEKEND_CELL_CLASS : ""} ${vacation ? vacationCellClass(vacation, cell.date) : ""} ${
                 dragOverDate === cell.date
                   ? "bg-brand-indigo/10"
                   : dayOverloads.length > 0
@@ -383,7 +386,9 @@ export function PlanningCalendar({
                     : cell.inMonth
                       ? holiday
                         ? "bg-slate-100"
-                        : off.length > 0
+                        : company
+                          ? "bg-indigo-50"
+                          : off.length > 0
                           ? OFF_CELL_CLASS
                           : "bg-white"
                       : "bg-slate-50/60"
@@ -394,6 +399,11 @@ export function PlanningCalendar({
                   {holiday && (
                     <div className="truncate text-[10px] font-medium text-slate-500" title={holiday.name[locale]} data-testid="day-holiday">
                       {holiday.name[locale]}
+                    </div>
+                  )}
+                  {company && (
+                    <div className="truncate rounded bg-indigo-200 px-1 py-px text-[10px] font-semibold leading-tight text-indigo-900" title={`${company.label} (${t(DAY_OFF_TEXT.company, locale)})`} data-testid="day-company">
+                      {company.label}
                     </div>
                   )}
                   <SchoolHolidayTag holiday={schoolHolidays?.on(cell.date) ?? null} locale={locale} />

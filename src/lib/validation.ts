@@ -229,6 +229,13 @@ export const absenceSchema = z
     label: z.string().trim().max(80).optional(),
   })
   .refine((a) => a.to >= a.from, { message: "to must be on or after from" });
+export const teamDaysOffSchema = z.object({
+  daysOff: z
+    .array(
+      absenceSchema.and(z.object({ label: z.string().trim().min(1).max(80) }))
+    )
+    .max(200),
+});
 export const updateTeamMemberSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   roleId: z.string().nullable().optional(),

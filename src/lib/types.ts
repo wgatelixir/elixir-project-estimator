@@ -528,7 +528,17 @@ export interface TeamMemberRecord {
   absences: Absence[];
 }
 
+/** A company day / team-wide closure: nobody works. Same shape as a person's Absence, but the label is required (it is the name shown on the calendar). */
+export interface TeamDayOff {
+  id: string;
+  from: string;
+  to: string;
+  label: string;
+}
+
 export interface TeamState {
   roles: TeamRoleRecord[];
   members: TeamMemberRecord[];
+  /** Company days for the whole team (absent = none). */
+  daysOff?: TeamDayOff[];
 }

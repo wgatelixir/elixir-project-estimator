@@ -2,7 +2,7 @@
 // Pure functions over the list; ids for new periods come from the caller. Capacity only - never hours or price.
 
 import { addDaysISO } from "./planning";
-import type { Absence } from "./types";
+import type { Absence, TeamDayOff } from "./types";
 
 /**
  * Adds the days from..to (both included). Periods that overlap it or touch it (the day before or after)
@@ -38,4 +38,21 @@ export function removeAbsenceRange(list: Absence[], from: string, to: string, ne
     if (a.to > hi) out.push({ ...a, id: a.from < lo ? newId() : a.id, from: addDaysISO(hi, 1) });
   }
   return out.sort((a, b) => a.from.localeCompare(b.from));
+}
+
+/**
+ * Company days (days off for the whole team): adds from..to under a name. Only periods with the SAME name that
+ * overlap or touch are merged; a differently named period next to it stays its own (two closures back to back
+ * keep their own names).
+ */
+export function addDayOffRange(list: TeamDayOff[], from: string, to: string, label: string, newId: () => string): TeamDayOff[] {
+  const same = list.filter((d) => d.label === label);
+  const other = list.filter((d) => d.label !== label);
+  const merged = addAbsenceRange(same, from, to, newId, label) as TeamDayOff[];
+  return [...other, ...merged.map((d) => ({ ...d, label }))].sort((a, b) => a.from.localeCompare(b.from));
+}
+
+/** Clears the days from..to from the company days, whatever their name (a period cut in the middle becomes two). */
+export function removeDayOffRange(list: TeamDayOff[], from: string, to: string, newId: () => string): TeamDayOff[] {
+  return removeAbsenceRange(list, from, to, newId) as TeamDayOff[];
 }

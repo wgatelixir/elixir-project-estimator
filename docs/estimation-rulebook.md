@@ -660,6 +660,42 @@ taken from search-engine extracts of the rijksoverheid.nl overview pages, not re
 themselves; check them against the official overview before relying on them. The school holidays of 2026
 before October are not included (past).
 
+### No planning on weekends (2026-12-22)
+
+Planning never lands on a Saturday or Sunday. The date functions in `src/lib/planning.ts`
+(`setOccurrenceDate`, `setOccurrenceEndDate`, `scheduleOccurrenceOn`, `shiftOccurrence`, `setOccurrencePartDate`)
+return the data untouched when a start, end or placed part would fall on a weekend - for a dragged range
+that includes its end and any moved parts. The Planning tab shows a notice
+(`WEEKEND_PLANNING_TEXT`) instead of changing anything, also for the start/end date fields on a card; the
+dashboard shows the same text and the PATCH route answers 422 `weekend`. Weekend cells carry light stripes in both
+calendars. The rule is on *input*: occurrences already saved on a weekend are not moved (they sit in a striped
+cell; move them by hand). Public holidays, vacation and company days are different: they only warn, a block can
+still be planned on them.
+
+### Company days: a day off for the whole team (2026-12-22)
+
+Next to public holidays and a person's own vacation there are **company days** (`TeamState.daysOff`, one list for
+the whole team, table `TeamSettings`, migration `20261222150000_add_team_settings`, `PUT /api/team/days-off`
+replaces the list). Each has a from/to and a **name** (e.g. "Company day", "Closed between the holidays").
+They are entered on the Team page ("Company days (whole team)") or straight on a calendar: "Plan vacation" ->
+person select -> **Whole team (company day)** -> name -> first and last day (same click rules as vacation; clearing
+works on every name). Periods merge only when they overlap/touch **and share the same name**.
+
+- Everyone has no capacity on such a day (`dayOffReason` returns `company`, text "company day"): the occupancy
+  view, the 8-hour/day-off warnings and the Staffing tab skip it. Capacity only: hours and price never change.
+- Both calendars show the name in an indigo pill and tint the cell; individual vacation pills are not repeated
+  on that day (everyone is off anyway).
+- **Limit**: a block over 8 hours still moves to the next day by weekdays and public holidays only
+  (`nextWorkday` / `workDays` know no team), so its second part can land on a company day; the warning shows it.
+
+### Dashboard calendar: client filter (2026-12-22)
+
+"Client" select on the dashboard calendar: shows only the proposals of one company (several projects or SOWs of the
+same client together; names are matched case-insensitively and without spaces at the ends, the option shows how
+many proposals). While a client is selected a block's first line is the project name (falls back to the client
+name) so the proposals can be told apart; the colour is per proposal as before. Like the people filter it only
+changes what is drawn: warnings, the occupancy panel and "Plan from" keep using the full list.
+
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 
 A "Staffing" (Bezetting) tab, always shown (not tied to the Planning toggle:
