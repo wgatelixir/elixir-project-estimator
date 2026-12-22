@@ -576,8 +576,9 @@ is no conflict detection.
 of capacity (`src/lib/occupancy.ts`, `OccupancyPanel.tsx`): 8 h per weekday, 40 h per week, a month =
 its weekdays x 8. It sits under the dashboard calendar (all proposals) and on the Staffing tab (this
 proposal plus the others, tooltip = which proposal the hours come from). A "Show" switch picks
-**% + hours** (default; percentage with the hours under it), **%** or **Hours**; the Total column
-gives the hours over the shown period. Colours: sky < 50%, green
+**%** (default) or **Hours** - one or the other, not both at once (decided 2026-12-22); the Total
+column follows the switch (share of the whole shown period's capacity, or its hours; the tooltip has
+both). A weekend day has no capacity, so it shows hours in either mode. Colours: sky < 50%, green
 50-90%, amber 90-100%, red > 100% (or any hours in a weekend day). Day view = the month, week view =
 the weeks touching it, month view = six months from it. Same limits as before: Team has no availability
 field (part-time, leave, public holidays are not taken off - add a per-person capacity there if this

@@ -16,7 +16,6 @@ const TEXT = {
   week: { en: "Week", nl: "Week" },
   month: { en: "Month", nl: "Maand" },
   show: { en: "Show", nl: "Toon" },
-  both: { en: "% + hours", nl: "% + uren" },
   hours: { en: "Hours", nl: "Uren" },
   pct: { en: "%", nl: "%" },
   person: { en: "Person", nl: "Persoon" },
@@ -46,7 +45,7 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10);
 export function OccupancyPanel({ items, team, locale }: { items: OccupancyItem[]; team: TeamState; locale: Locale }) {
   const now = new Date();
   const [period, setPeriod] = useState<OccupancyPeriod>("week");
-  const [view, setView] = useState<"both" | "pct" | "hours">("both");
+  const [view, setView] = useState<"pct" | "hours">("pct");
   const [year, setYear] = useState(now.getUTCFullYear());
   const [month, setMonth] = useState(now.getUTCMonth());
   const columns = occupancyColumns(period, year, month);
@@ -82,7 +81,7 @@ export function OccupancyPanel({ items, team, locale }: { items: OccupancyItem[]
             ))}
           </div>
           <div className="inline-flex items-center rounded-md border border-slate-200 bg-white p-0.5 text-xs" title={tx("show", locale)}>
-            {(["both", "pct", "hours"] as const).map((v) => (
+            {(["pct", "hours"] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -141,18 +140,12 @@ export function OccupancyPanel({ items, team, locale }: { items: OccupancyItem[]
                           title={cell ? `${fmt(hours)} h${pct !== null ? ` / ${fmt(c.capacity)} h = ${Math.round(pct * 100)}%` : ""} - ${cell.sources.map((s) => `${s.label} ${fmt(s.hours)} h`).join(" + ")}` : undefined}
                           className={`min-w-[34px] rounded px-1 py-0.5 text-center ${tone(pct, hours)}`}
                         >
-                          {hours > 0 && (
-                            <>
-                              {pct !== null && view !== "hours" && <div>{Math.round(pct * 100)}%</div>}
-                              {(pct === null || view !== "pct") && <div className={view === "hours" ? "" : "text-[10px] opacity-70"}>{fmt(hours)}h</div>}
-                            </>
-                          )}
+                          {hours > 0 && (view === "pct" && pct !== null ? `${Math.round(pct * 100)}%` : `${fmt(hours)}h`)}
                         </td>
                       );
                     })}
                     <td className="px-1 py-0.5 text-center text-slate-600" title={`${fmt(total)} h / ${fmt(cap)} h${totalPct !== null ? ` = ${Math.round(totalPct * 100)}%` : ""}`}>
-                      {fmt(total)}h
-                      {view !== "hours" && totalPct !== null && total > 0 && <div className="text-[10px] opacity-70">{Math.round(totalPct * 100)}%</div>}
+                      {view === "pct" && totalPct !== null ? (total > 0 ? `${Math.round(totalPct * 100)}%` : "") : `${fmt(total)}h`}
                     </td>
                   </tr>
                 );
