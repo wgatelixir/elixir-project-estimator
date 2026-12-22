@@ -243,7 +243,7 @@ function OccurrenceCard({
               type="button"
               onClick={onUnschedule}
               disabled={locked}
-              title={locked ? t(s.lockedTitle, locale) : t(s.clearDateTitle, locale)}
+              title={locked ? t(s.lockedTitle, locale) : t(occ.date ? s.clearDateTitle : s.monthPickerClearTitle, locale)}
               className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
             >
               <CalendarOff {...iconProps} size={14} />
@@ -387,7 +387,8 @@ export function PlanningPage({
         cmp = t(a.topic, locale).localeCompare(t(b.topic, locale));
         break;
       case "date":
-        cmp = (a.date ?? "9999-99-99").localeCompare(b.date ?? "9999-99-99");
+        // Month-only occurrences sort after the dated ones of their month, nothing-known last.
+        cmp = (a.date ?? (a.month ? `${a.month}-99` : "9999-99-99")).localeCompare(b.date ?? (b.month ? `${b.month}-99` : "9999-99-99"));
         break;
     }
     return sortDir === "asc" ? cmp : -cmp;
@@ -444,8 +445,10 @@ export function PlanningPage({
   function groupByMonth(items: PlannedOccurrence[]): { key: string; label: string; items: PlannedOccurrence[] }[] {
     const byMonth = new Map<string, PlannedOccurrence[]>();
     for (const occ of items) {
-      if (!occ.date) continue;
-      const key = occ.date.slice(0, 7);
+      // An occurrence planned only in a month counts as scheduled in that month.
+      const monthKey = occ.date?.slice(0, 7) ?? occ.month;
+      if (!monthKey) continue;
+      const key = monthKey;
       const list = byMonth.get(key) ?? [];
       list.push(occ);
       byMonth.set(key, list);
@@ -457,8 +460,8 @@ export function PlanningPage({
 
   const todayIso = todayISODate();
   const filtered = occurrences.filter(matchesFilters);
-  const unscheduledGroups = groupByWorkstream(filtered.filter((occ) => !occ.date).sort(compareOccurrences));
-  const scheduledGroups = groupByMonth(filtered.filter((occ) => occ.date).sort(compareOccurrences));
+  const unscheduledGroups = groupByWorkstream(filtered.filter((occ) => !occ.date && !occ.month).sort(compareOccurrences));
+  const scheduledGroups = groupByMonth(filtered.filter((occ) => occ.date || occ.month).sort(compareOccurrences));
   const hasActiveFilters = search.trim() !== "" || wsFilter.size > 0 || activityFilter.size > 0;
   const ganttRows = useMemo(() => workstreamGanttRows(data), [data]);
   const phaseRanges = useMemo(() => phaseGanttRanges(data), [data]);
@@ -783,7 +786,7 @@ export function PlanningPage({
       >
         {unscheduledGroups.length === 0 ? (
           <p className="p-3 text-sm text-slate-400">
-            {hasActiveFilters && occurrences.some((occ) => !occ.date) ? t(s.noFilterMatches, locale) : t(s.unscheduledEmpty, locale)}
+            {hasActiveFilters && occurrences.some((occ) => !occ.date && !occ.month) ? t(s.noFilterMatches, locale) : t(s.unscheduledEmpty, locale)}
           </p>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -839,7 +842,7 @@ export function PlanningPage({
       >
         {scheduledGroups.length === 0 ? (
           <p className="p-3 text-sm text-slate-400">
-            {hasActiveFilters && occurrences.some((occ) => occ.date) ? t(s.noFilterMatches, locale) : t(s.scheduledEmpty, locale)}
+            {hasActiveFilters && occurrences.some((occ) => occ.date || occ.month) ? t(s.noFilterMatches, locale) : t(s.scheduledEmpty, locale)}
           </p>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -867,7 +870,7 @@ export function PlanningPage({
                       onChangeAssignees={(list) => assignOcc(occ, list)}
                       onAddOccurrence={() => addOcc(occ)}
                       onRemoveOccurrence={() => removeOcc(occ)}
-                      onUnschedule={() => assign(occ, null)}
+                      onUnschedule={() => (occ.date ? assign(occ, null) : assignMonth(occ, null))}
                       locked={locked}
                       locale={locale}
                     />

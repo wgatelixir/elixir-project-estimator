@@ -195,14 +195,14 @@ export const UI_STRINGS = {
     dismissRemovedTitle: { en: "Remove from this list - can't be restored anymore", nl: "Van deze lijst verwijderen - kan niet meer hersteld worden" },
     unscheduledTitle: { en: "Unscheduled activities", nl: "Nog te plannen activiteiten" },
     unscheduledIntro: {
-      en: "Every enabled activity occurrence that doesn't have a date yet. Give it a date, or only a month and year - it then shows at the bottom of that month on the calendar, from where you can drag it onto a day.",
-      nl: "Elke ingeschakelde activiteit-occurrence die nog geen datum heeft. Geef een datum, of alleen een maand en jaar - hij staat dan onderaan die maand op de kalender en kun je daar naar een dag slepen.",
+      en: "Every enabled activity occurrence that has neither a date nor a month yet. Give it a date, or only a month and year - it then moves to Scheduled and shows at the bottom of that month on the calendar, from where you can drag it onto a day.",
+      nl: "Elke ingeschakelde activiteit-occurrence die nog geen datum en nog geen maand heeft. Geef een datum, of alleen een maand en jaar - hij gaat dan naar Gepland en staat onderaan die maand op de kalender, waar je hem naar een dag kunt slepen.",
     },
     unscheduledEmpty: { en: "All enabled activities are scheduled.", nl: "Alle ingeschakelde activiteiten zijn gepland." },
     scheduledTitle: { en: "Scheduled activities", nl: "Geplande activiteiten" },
     scheduledIntro: {
-      en: "Every activity occurrence that already has a date - change it directly here, or clear it to unschedule.",
-      nl: "Elke activiteit-occurrence die al een datum heeft - pas 'm hier direct aan, of maak het veld leeg om de planning ongedaan te maken.",
+      en: "Every activity occurrence that already has a date or a month - change it directly here. One with only a month still needs an exact date; clear the month to unschedule it.",
+      nl: "Elke activiteit-occurrence die al een datum of maand heeft - pas 'm hier direct aan. Eentje met alleen een maand heeft nog een exacte datum nodig; wis de maand om de planning ongedaan te maken.",
     },
     scheduledEmpty: { en: "Nothing scheduled yet.", nl: "Nog niets gepland." },
     columnActivity: { en: "Activity", nl: "Activiteit" },

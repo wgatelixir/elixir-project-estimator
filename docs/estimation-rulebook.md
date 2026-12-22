@@ -339,7 +339,13 @@ has an exact date ("it happens in January 2027"). Stored per occurrence as
 validation.ts, `setOccurrenceMonth` in `src/lib/planning.ts`). Planning aid only:
 never changes hours or price.
 
-- **Where**: the Unscheduled card has a month + year picker (two selects, not
+- **Counts as scheduled** (2026-12-22, on request): as soon as a month is chosen the
+  occurrence moves from the Unscheduled list to the Scheduled list (grouped under
+  that month, after the dated ones) and shows in the calendar strip. Only an
+  occurrence with neither date nor month stays Unscheduled. On a month-only card
+  the unschedule button clears the month; on a dated one it clears the date (and
+  so falls back to the month).
+- **Where**: an undated card has a month + year picker (two selects, not
   `<input type="month">`: Safari and desktop Firefox have none). While a month is
   set, the card's start/end date fields are limited to that month (end only from
   its start), so the native picker opens on that month instead of today.
