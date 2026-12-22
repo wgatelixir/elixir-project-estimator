@@ -31,7 +31,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+        comment: { en: "Interview with management about the company's strategy and goals. The input is used for the solution design and to align the scope with those goals.", nl: "Interview met het management over de strategie en doelstellingen van het bedrijf. De input wordt gebruikt voor het solution design en om de scope af te stemmen op die doelstellingen." },
         enabled: true,
       },
       {
@@ -42,7 +42,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+        comment: { en: "Interview with marketing about the current marketing and lead generation process, campaigns and tooling. The input is used for the solution design of the marketing process.", nl: "Interview met marketing over het huidige marketing- en leadgeneratieproces, de campagnes en de tooling. De input wordt gebruikt voor het solution design van het marketingproces." },
         enabled: true,
       },
       {
@@ -53,7 +53,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+        comment: { en: "Interview with sales management about the current sales process. The input is used for the solution design of the sales process.", nl: "Interview met salesmanagement over het huidige salesproces. De input wordt gebruikt voor het solution design van het salesproces." },
         enabled: true,
       },
       {
@@ -64,7 +64,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+        comment: { en: "Interview with service management about the current customer service and ticket process. The input is used for the solution design of the service process.", nl: "Interview met servicemanagement over het huidige klantenservice- en ticketproces. De input wordt gebruikt voor het solution design van het serviceproces." },
         enabled: true,
       },
       {
@@ -75,7 +75,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+        comment: { en: "Interview on data management and where data lives in current systems. The input is used for advice on data migration and potential integration of systems.", nl: "Interview over datamanagement en waar data zich bevindt in de huidige systemen. De input wordt gebruikt voor advies over datamigratie en mogelijke integratie van systemen." },
         enabled: true,
       },
       {
@@ -86,7 +86,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "All decision makers", nl: "Alle beslissers" },
+        comment: { en: "Session with all decision makers to compare the findings from the interviews with HubSpot's standard functionality and to agree on the solution design: what fits as is, what is adapted and what stays out of scope.", nl: "Sessie met alle beslissers om de bevindingen uit de interviews te toetsen aan de standaard HubSpot-functionaliteit en het solution design vast te stellen: wat past zoals het is, wat wordt aangepast en wat buiten scope blijft." },
         enabled: true,
       },
       {
@@ -249,7 +249,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Customer Infrastructure, Tools in Use now and in future, upcoming sessions & content", nl: "Infrastructuur van de klant, huidige en toekomstige tools, komende sessies & inhoud" },
+        comment: { en: "Session on the existing applications, process steps and integrations (now and in the future) and how they relate to HubSpot. Result: a high-level solution architecture.", nl: "Sessie over de bestaande applicaties, processtappen en integraties (nu en in de toekomst) en hoe die zich verhouden tot HubSpot. Resultaat: een high-level solution architecture." },
         enabled: true,
       },
       {
@@ -260,7 +260,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present Best Practices and discuss customer deviations", nl: "Best practices presenteren en afwijkingen van de klant bespreken" },
+        comment: { en: "Session presenting the best-practice integration flow and discussing where the client's situation deviates. The input is used to adapt the flow.", nl: "Sessie waarin de best-practice integratieflow wordt gepresenteerd en besproken waar de situatie van de klant afwijkt. De input wordt gebruikt om de flow aan te passen." },
         enabled: true,
       },
       {
@@ -271,7 +271,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present Adapt Flow and discuss final deviations, Introduce Mapping", nl: "Aangepaste flow presenteren en laatste afwijkingen bespreken, mapping introduceren" },
+        comment: { en: "Session on the adapted integration flow: the current and desired process and data flow, including whether a standard connector is enough or extra logic is needed. Result: an integration flow per integration.", nl: "Sessie over de aangepaste integratieflow: de huidige en gewenste proces- en gegevensstroom, inclusief de toets of een standaardkoppeling volstaat of extra logica nodig is. Resultaat: een integratieflow per integratie." },
         enabled: true,
       },
       {
@@ -282,7 +282,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Discuss Mapping, define steps", nl: "Mapping bespreken, stappen bepalen" },
+        comment: { en: "First session on the data mapping: which objects and fields are exchanged between the systems and with which filters. The input is used to draft the data mapping per integration.", nl: "Eerste sessie over de datamapping: welke objecten en velden tussen de systemen worden uitgewisseld en met welke filters. De input wordt gebruikt om de datamapping per integratie op te stellen." },
         enabled: true,
       },
       {
@@ -293,7 +293,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Discuss Mapping, define steps", nl: "Mapping bespreken, stappen bepalen" },
+        comment: { en: "Second session to review and finalise the data mapping, including volumes and exceptions. Result: an agreed data mapping per integration.", nl: "Tweede sessie om de datamapping door te nemen en af te ronden, inclusief volumes en uitzonderingen. Resultaat: een afgestemde datamapping per integratie." },
         enabled: true,
       },
       {
@@ -304,7 +304,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Introduce Technical Documentation", nl: "Technische documentatie introduceren" },
+        comment: { en: "Session to review the functional requirements per integration: filtering, rules, triggers and other logic. The input is used for the functional design document.", nl: "Sessie om de functionele requirements per integratie door te nemen: filtering, regels, triggers en overige logica. De input wordt gebruikt voor het functional design document." },
         enabled: true,
       },
       {
@@ -316,7 +316,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "technical_assessment-1-understanding-situation-processes",
-        comment: { en: "Customer Infrastructure, Tools in Use now and in future, upcoming sessions & content", nl: "Infrastructuur van de klant, huidige en toekomstige tools, komende sessies & inhoud" },
+        comment: null,
         enabled: true,
       },
       {
@@ -328,7 +328,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "technical_assessment-2-best-practice-integration-flow",
-        comment: { en: "Prep Best Practices and discuss customer deviations", nl: "Best practices voorbereiden en afwijkingen van de klant bespreken" },
+        comment: null,
         enabled: true,
       },
       {
@@ -340,7 +340,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "technical_assessment-3-adapted-integration-flow",
-        comment: { en: "Prep Adapt Flow and discuss final deviations, Introduce Mapping", nl: "Aangepaste flow voorbereiden en laatste afwijkingen bespreken, mapping introduceren" },
+        comment: null,
         enabled: true,
       },
       {
@@ -352,7 +352,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "technical_assessment-4-data-mapping-i",
-        comment: { en: "Discuss Mapping, define steps", nl: "Mapping bespreken, stappen bepalen" },
+        comment: null,
         enabled: true,
       },
       {
@@ -363,7 +363,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Technical Documentation", nl: "Technische documentatie" },
+        comment: { en: "Functional design document with the functional requirements per integration (filtering, rules, triggers and other logic), reviewed with the client. Basis for the estimate of the build.", nl: "Functional design document met de functionele requirements per integratie (filtering, regels, triggers en overige logica), getoetst met de klant. Basis voor de begroting van de bouw." },
         enabled: true,
       },
     ],
@@ -591,7 +591,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Introduction, Upcoming Project & Sessions, Introduce our approach, reverse demo", nl: "Introductie, komend project & sessies, onze aanpak toelichten, reverse demo" },
+        comment: { en: "Introduction to the project, the approach and the upcoming sessions, including a reverse demo in which the client shows how sales works today. Result: a shared view of planning, approach and expectations.", nl: "Kennismaking met het project, de aanpak en de komende sessies, inclusief een reverse demo waarin de klant laat zien hoe sales nu werkt. Resultaat: een gedeeld beeld van planning, aanpak en verwachtingen." },
         enabled: true,
       },
       {
@@ -602,7 +602,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Explain full Sales process, dive into as is process, focus on process entry point: lead management focus, derive into to be process", nl: "Volledig salesproces toelichten, huidige proces doorlopen met focus op het instappunt (leadmanagement), vertalen naar het gewenste proces" },
+        comment: { en: "Workshop on the full sales process and the current (as-is) lead management, the entry point of the process. The properties, views, lists and workflows needed are walked through so they can be built in the setup. Result: the to-be lead management process for HubSpot.", nl: "Workshop over het totale salesproces en het huidige (as-is) leadmanagement, het startpunt van het proces. De benodigde properties, views, lijsten en workflows worden doorgelopen, zodat ze in de setup kunnen worden uitgewerkt. Resultaat: het to-be leadmanagementproces voor HubSpot." },
         enabled: true,
       },
       {
@@ -613,7 +613,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Wrap up last session, continue as is process with deal management, derive into to be process", nl: "Afronding vorige sessie, huidige proces verder doorlopen met dealbeheer, vertalen naar het gewenste proces" },
+        comment: { en: "Workshop on the current deal management and how it should work in HubSpot. The pipeline and the properties, views, lists and workflows needed are walked through so they can be built in the setup. Result: the to-be deal process and pipeline.", nl: "Workshop over het huidige dealmanagement en hoe dat in HubSpot moet werken. De pipeline en de benodigde properties, views, lijsten en workflows worden doorgelopen, zodat ze in de setup kunnen worden uitgewerkt. Resultaat: het to-be dealproces en de pipeline." },
         enabled: true,
       },
       {
@@ -624,7 +624,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Wrap up last session, continue as is process with account and activity management, derive to be process and way of working", nl: "Afronding vorige sessie, huidige proces verder doorlopen met account- en activiteitenbeheer, vertalen naar het gewenste proces en de werkwijze" },
+        comment: { en: "Workshop on the current account and activity management. The properties, views, lists and workflows needed are walked through so they can be built in the setup. Result: the to-be process and way of working for accounts, contacts and activities.", nl: "Workshop over het huidige account- en activiteitenmanagement. De benodigde properties, views, lijsten en workflows worden doorgelopen, zodat ze in de setup kunnen worden uitgewerkt. Resultaat: het to-be proces en de werkwijze voor accounts, contacten en activiteiten." },
         enabled: true,
       },
       {
@@ -635,7 +635,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Wrap up last session, permissions and rights, Dashboard and Reports", nl: "Afronding vorige sessie, permissies en rechten, dashboards en rapportages" },
+        comment: { en: "Workshop on who sees and edits what (users, teams, permissions) and on the dashboards and reports sales needs. The properties, views, lists and workflows these depend on are walked through so they can be built in the setup. Result: the permission structure and report requirements for the build.", nl: "Workshop over wie wat ziet en mag aanpassen (gebruikers, teams, rechten) en over de dashboards en rapportages die sales nodig heeft. De properties, views, lijsten en workflows waar deze van afhangen worden doorgelopen, zodat ze in de setup kunnen worden uitgewerkt. Resultaat: de rechtenstructuur en de rapportagebehoeften voor de inrichting." },
         enabled: true,
       },
       {
@@ -646,7 +646,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Session in which the configured setup is shown to the client and validated against the agreed solution design. Questions are clarified and feedback is collected.", nl: "Sessie waarin de ingerichte omgeving aan de klant wordt getoond en getoetst aan het afgesproken solution design. Vragen worden opgehelderd en feedback wordt opgehaald." },
         enabled: true,
       },
       {
@@ -657,7 +657,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Second validation round: the setup, after processing the feedback of the first round, is shown and validated. Remaining points are resolved before the training.", nl: "Tweede validatieronde: de omgeving wordt na verwerking van de feedback uit de eerste ronde getoond en getoetst. Resterende punten worden opgelost vóór de training." },
         enabled: true,
       },
       {
@@ -668,7 +668,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Training for key users on daily use of HubSpot: records, pipelines, views, reports and the agreed way of working. Key users can then guide their colleagues.", nl: "Training voor key users in het dagelijks gebruik van HubSpot: records, pipelines, views, rapportages en de afgesproken werkwijze. Key users kunnen daarna hun collega's wegwijs maken." },
         enabled: true,
       },
       {
@@ -679,7 +679,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Training for admins on users, teams and permissions, properties, workflows, data quality and change management.", nl: "Training voor admins over gebruikers, teams en rechten, properties, workflows, datakwaliteit en wijzigingsbeheer." },
         enabled: true,
       },
       {
@@ -690,7 +690,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Walk-through of the setup with the project team before go-live. Key users validate the setup; open points are resolved before the go-live decision.", nl: "Doorloop van de inrichting met het projectteam vóór go-live. Key users valideren de inrichting; open punten worden opgelost vóór het go-live-besluit." },
         enabled: true,
       },
       {
@@ -702,7 +702,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "sales_implementation-1-sales-kick-off-workshop",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -714,7 +714,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "sales_implementation-2-sales-workshop-1",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -726,7 +726,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "sales_implementation-3-sales-workshop-2",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -738,7 +738,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "sales_implementation-4-sales-workshop-3",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -750,7 +750,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "sales_implementation-5-sales-workshop-4",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -762,7 +762,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "sales_implementation-8-key-user-training",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -774,7 +774,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "sales_implementation-9-admin-user-training",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -785,7 +785,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Configuration of the Companies object in HubSpot according to the solution design: properties, views, lists and workflows.", nl: "Inrichting van het object Bedrijven (Companies) in HubSpot volgens het solution design: properties, views, lijsten en workflows." },
         enabled: true,
       },
       {
@@ -796,7 +796,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Configuration of the Contacts object in HubSpot according to the solution design: properties, views, lists and workflows.", nl: "Inrichting van het object Contacten in HubSpot volgens het solution design: properties, views, lijsten en workflows." },
         enabled: true,
       },
       {
@@ -807,7 +807,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Configuration of the Leads object in HubSpot according to the solution design: properties, views, lists and workflows.", nl: "Inrichting van het object Leads in HubSpot volgens het solution design: properties, views, lijsten en workflows." },
         enabled: true,
       },
       {
@@ -818,7 +818,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Configuration of the Deals object in HubSpot according to the solution design: pipeline and stages, properties, views, lists and workflows.", nl: "Inrichting van het object Deals in HubSpot volgens het solution design: pipeline en fases, properties, views, lijsten en workflows." },
         enabled: true,
       },
       {
@@ -829,7 +829,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Configuration of quotes in HubSpot according to the solution design: quote templates, properties and the related workflows.", nl: "Inrichting van offertes (Quotes) in HubSpot volgens het solution design: offertetemplates, properties en bijbehorende workflows." },
         enabled: true,
       },
       {
@@ -840,7 +840,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup for the client", nl: "Inrichting voor de klant" },
+        comment: { en: "Build of the dashboards and reports agreed in the workshops.", nl: "Opbouw van de dashboards en rapporten die in de workshops zijn afgesproken." },
         enabled: true,
       },
       {
@@ -851,7 +851,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup for the client", nl: "Inrichting voor de klant" },
+        comment: { en: "Set-up of users, teams and permission sets as agreed in the permissions workshop.", nl: "Inrichting van gebruikers, teams en rechtensets zoals afgesproken in de rechtenworkshop." },
         enabled: true,
       },
       {
@@ -862,7 +862,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Go-Live Deploy, Hypercare Phase", nl: "Go-live-deployment, hypercarefase" },
+        comment: { en: "Go-live of the configuration, followed by hypercare: solving start-up issues, following usage and data quality, small adjustments and handover to the key users.", nl: "Go-live van de inrichting, gevolgd door hypercare: aanloopproblemen oplossen, gebruik en datakwaliteit volgen, kleine aanpassingen en overdracht aan de key users." },
         enabled: true,
       },
     ],
@@ -893,7 +893,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Introduction, Upcoming Project & Sessions, Introduce our approach, reverse demo", nl: "Introductie, komend project & sessies, onze aanpak toelichten, reverse demo" },
+        comment: { en: "Introduction to the project, the approach and the upcoming sessions, including a reverse demo in which the client shows how service works today. Result: a shared view of planning, approach and expectations.", nl: "Kennismaking met het project, de aanpak en de komende sessies, inclusief een reverse demo waarin de klant laat zien hoe service nu werkt. Resultaat: een gedeeld beeld van planning, aanpak en verwachtingen." },
         enabled: true,
       },
       {
@@ -904,7 +904,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Explain full Service process, dive into as is process, focus on process entry point: service management focus, derive into to be process, ticket intro", nl: "Volledig serviceproces toelichten, huidige proces doorlopen met focus op het instappunt (servicemanagement), vertalen naar het gewenste proces, introductie tickets" },
+        comment: { en: "Workshop on the full service process and the current (as-is) service management, the entry point of the process, with an introduction to tickets. The properties, views, lists and workflows needed are walked through so they can be built in the setup. Result: the to-be service process for HubSpot.", nl: "Workshop over het totale serviceproces en het huidige (as-is) servicemanagement, het startpunt van het proces, met een introductie van tickets. De benodigde properties, views, lijsten en workflows worden doorgelopen, zodat ze in de setup kunnen worden uitgewerkt. Resultaat: het to-be serviceproces voor HubSpot." },
         enabled: true,
       },
       {
@@ -915,7 +915,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Wrap up last session, continue as is process with ticket management, derive into to be process, knowledgebase", nl: "Afronding vorige sessie, huidige proces verder doorlopen met ticketbeheer, vertalen naar het gewenste proces, kennisbank" },
+        comment: { en: "Workshop on the current ticket management and the knowledge base. The ticket pipeline and the properties, views, lists and workflows needed are walked through so they can be built in the setup. Result: the to-be ticket process and the approach for the knowledge base.", nl: "Workshop over het huidige ticketmanagement en de kennisbank. De ticketpipeline en de benodigde properties, views, lijsten en workflows worden doorgelopen, zodat ze in de setup kunnen worden uitgewerkt. Resultaat: het to-be ticketproces en de aanpak voor de kennisbank." },
         enabled: true,
       },
       {
@@ -926,7 +926,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Wrap up last session, continue as is process with account and activity management, derive to be process and way of working", nl: "Afronding vorige sessie, huidige proces verder doorlopen met account- en activiteitenbeheer, vertalen naar het gewenste proces en de werkwijze" },
+        comment: { en: "Workshop on the current account and activity management within service. The properties, views, lists and workflows needed are walked through so they can be built in the setup. Result: the to-be process and way of working.", nl: "Workshop over het huidige account- en activiteitenmanagement binnen service. De benodigde properties, views, lijsten en workflows worden doorgelopen, zodat ze in de setup kunnen worden uitgewerkt. Resultaat: het to-be proces en de werkwijze." },
         enabled: true,
       },
       {
@@ -937,7 +937,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Wrap up last session, permissions and rights, Dashboard and Reports", nl: "Afronding vorige sessie, permissies en rechten, dashboards en rapportages" },
+        comment: { en: "Workshop on who sees and edits what (users, teams, permissions) and on the dashboards and reports service needs. The properties, views, lists and workflows these depend on are walked through so they can be built in the setup. Result: the permission structure and report requirements for the build.", nl: "Workshop over wie wat ziet en mag aanpassen (gebruikers, teams, rechten) en over de dashboards en rapportages die service nodig heeft. De properties, views, lijsten en workflows waar deze van afhangen worden doorgelopen, zodat ze in de setup kunnen worden uitgewerkt. Resultaat: de rechtenstructuur en de rapportagebehoeften voor de inrichting." },
         enabled: true,
       },
       {
@@ -948,7 +948,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Session in which the configured setup is shown to the client and validated against the agreed solution design. Questions are clarified and feedback is collected.", nl: "Sessie waarin de ingerichte omgeving aan de klant wordt getoond en getoetst aan het afgesproken solution design. Vragen worden opgehelderd en feedback wordt opgehaald." },
         enabled: true,
       },
       {
@@ -959,7 +959,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Second validation round: the setup, after processing the feedback of the first round, is shown and validated. Remaining points are resolved before the training.", nl: "Tweede validatieronde: de omgeving wordt na verwerking van de feedback uit de eerste ronde getoond en getoetst. Resterende punten worden opgelost vóór de training." },
         enabled: true,
       },
       {
@@ -970,7 +970,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Training for key users on daily use of HubSpot Service Hub: tickets, pipelines, views, reports and the agreed way of working. Key users can then guide their colleagues.", nl: "Training voor key users in het dagelijks gebruik van HubSpot Service Hub: tickets, pipelines, views, rapportages en de afgesproken werkwijze. Key users kunnen daarna hun collega's wegwijs maken." },
         enabled: true,
       },
       {
@@ -981,7 +981,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Training for admins on users, teams and permissions, properties, workflows, data quality and change management.", nl: "Training voor admins over gebruikers, teams en rechten, properties, workflows, datakwaliteit en wijzigingsbeheer." },
         enabled: true,
       },
       {
@@ -992,7 +992,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+        comment: { en: "Walk-through of the setup with the project team before go-live. Key users validate the setup; open points are resolved before the go-live decision.", nl: "Doorloop van de inrichting met het projectteam vóór go-live. Key users valideren de inrichting; open punten worden opgelost vóór het go-live-besluit." },
         enabled: true,
       },
       {
@@ -1004,7 +1004,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "service_implementation-1-service-kick-off-workshop",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1016,7 +1016,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "service_implementation-2-service-workshop-1",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1028,7 +1028,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "service_implementation-3-service-workshop-2",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1040,7 +1040,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "service_implementation-4-service-workshop-3",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1052,7 +1052,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "service_implementation-5-service-workshop-4",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1064,7 +1064,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "service_implementation-8-key-user-training",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1076,7 +1076,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "service_implementation-9-admin-user-training",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1087,7 +1087,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Configuration of the Companies object in HubSpot according to the solution design: properties, views, lists and workflows.", nl: "Inrichting van het object Bedrijven (Companies) in HubSpot volgens het solution design: properties, views, lijsten en workflows." },
         enabled: true,
       },
       {
@@ -1098,7 +1098,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Configuration of the Contacts object in HubSpot according to the solution design: properties, views, lists and workflows.", nl: "Inrichting van het object Contacten in HubSpot volgens het solution design: properties, views, lijsten en workflows." },
         enabled: true,
       },
       {
@@ -1109,7 +1109,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Configuration of tickets in HubSpot according to the solution design: ticket pipeline and statuses, properties, views, routing and workflows.", nl: "Inrichting van tickets in HubSpot volgens het solution design: ticketpipeline en statussen, properties, views, routering en workflows." },
         enabled: true,
       },
       {
@@ -1120,7 +1120,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Set-up of the customer portal where customers can submit and follow their tickets.", nl: "Inrichting van het klantportaal waarin klanten hun tickets kunnen indienen en volgen." },
         enabled: true,
       },
       {
@@ -1131,7 +1131,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Set-up of the knowledge base: structure, templates and the first articles as agreed in the workshop.", nl: "Inrichting van de kennisbank: structuur, templates en de eerste artikelen zoals afgesproken in de workshop." },
         enabled: true,
       },
       {
@@ -1142,7 +1142,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+        comment: { en: "Set-up of the customer feedback surveys (e.g. CSAT, NPS) and the moment they are sent.", nl: "Inrichting van de klantfeedbackonderzoeken (bijv. CSAT, NPS) en het moment waarop ze worden verstuurd." },
         enabled: true,
       },
       {
@@ -1153,7 +1153,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup for the client", nl: "Inrichting voor de klant" },
+        comment: { en: "Build of the dashboards and reports agreed in the workshops.", nl: "Opbouw van de dashboards en rapporten die in de workshops zijn afgesproken." },
         enabled: true,
       },
       {
@@ -1164,7 +1164,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup for the client", nl: "Inrichting voor de klant" },
+        comment: { en: "Set-up of users, teams and permission sets as agreed in the permissions workshop.", nl: "Inrichting van gebruikers, teams en rechtensets zoals afgesproken in de rechtenworkshop." },
         enabled: true,
       },
       {
@@ -1175,7 +1175,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Go-Live Deploy, Hypercare Phase", nl: "Go-live-deployment, hypercarefase" },
+        comment: { en: "Go-live of the configuration, followed by hypercare: solving start-up issues, following usage and data quality, small adjustments and handover to the key users.", nl: "Go-live van de inrichting, gevolgd door hypercare: aanloopproblemen oplossen, gebruik en datakwaliteit volgen, kleine aanpassingen en overdracht aan de key users." },
         enabled: true,
       },
     ],
@@ -1206,7 +1206,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Introduction, Upcoming Project & Sessions, Introduce our approach, reverse demo", nl: "Introductie, komend project & sessies, onze aanpak toelichten, reverse demo" },
+        comment: { en: "Introduction to the project, the approach and the upcoming sessions, including a reverse demo in which the client shows how marketing works today. Result: a shared view of planning, approach and expectations.", nl: "Kennismaking met het project, de aanpak en de komende sessies, inclusief een reverse demo waarin de klant laat zien hoe marketing nu werkt. Resultaat: een gedeeld beeld van planning, aanpak en verwachtingen." },
         enabled: true,
       },
       {
@@ -1217,7 +1217,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Campaign Flow, Buyer's Journey", nl: "Campagneflow, buyer journey" },
+        comment: { en: "Workshop on the buyer's journey and the campaign flow from first contact to qualified lead. Result: the campaign flow to set up in HubSpot.", nl: "Workshop over de buyer's journey en de campagneflow van eerste contact tot gekwalificeerde lead. Resultaat: de campagneflow die in HubSpot wordt ingericht." },
         enabled: true,
       },
       {
@@ -1228,7 +1228,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Wrap up Campaign Flow, GDPR & marketing contacts", nl: "Afronding campagneflow, AVG & marketingcontacten" },
+        comment: { en: "Workshop on consent, subscription types, cookie banner, double opt-in and marketing contacts. Result: the agreed GDPR approach for the setup.", nl: "Workshop over toestemming (consent), subscription types, cookiebanner, double opt-in en marketingcontacten. Resultaat: de afgesproken GDPR-aanpak voor de inrichting." },
         enabled: true,
       },
       {
@@ -1239,7 +1239,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Wrap up GDPR, Lead Qualification and Scoring", nl: "Afronding AVG, leadkwalificatie en scoring" },
+        comment: { en: "Workshop on when a lead is qualified: criteria, lead scoring and the handover to sales. Result: the qualification and scoring model.", nl: "Workshop over wanneer een lead gekwalificeerd is: criteria, leadscoring en de overdracht aan sales. Resultaat: het kwalificatie- en scoringsmodel." },
         enabled: true,
       },
       {
@@ -1250,7 +1250,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Lead qualification / scoring & Campaign Flow", nl: "Leadkwalificatie / scoring & campagneflow" },
+        comment: { en: "Follow-up workshop to finalise the lead scoring model and connect it to the campaign flow.", nl: "Vervolgworkshop om het leadscoringmodel af te ronden en te koppelen aan de campagneflow." },
         enabled: true,
       },
       {
@@ -1261,7 +1261,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Technical Setup & Asset Training I", nl: "Technische set-up & training campagnemateriaal I" },
+        comment: { en: "Session on the technical setup (tracking, domains, compliance, integrations) and the first training in creating marketing assets.", nl: "Sessie over de technische inrichting (tracking, domeinen, compliance, integraties) en de eerste training in het maken van marketingassets." },
         enabled: true,
       },
       {
@@ -1272,7 +1272,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Technical Setup & Asset Training II", nl: "Technische set-up & training campagnemateriaal II" },
+        comment: { en: "Follow-up session on the technical setup and training in creating marketing assets such as landing pages, forms and emails.", nl: "Vervolgsessie over de technische inrichting en training in het maken van marketingassets zoals landingspagina's, formulieren en e-mails." },
         enabled: true,
       },
       {
@@ -1283,7 +1283,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Permissions & Rights, Dashboards & Reports", nl: "Permissies & rechten, dashboards & rapportages" },
+        comment: { en: "Workshop on who sees and edits what (users, teams, permissions) and on the dashboards and reports marketing needs. Result: the permission structure and report requirements for the build.", nl: "Workshop over wie wat ziet en mag aanpassen (gebruikers, teams, rechten) en over de dashboards en rapportages die marketing nodig heeft. Resultaat: de rechtenstructuur en de rapportagebehoeften voor de inrichting." },
         enabled: true,
       },
       {
@@ -1294,7 +1294,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Campaign Validation, Analytics", nl: "Campagnevalidatie, analytics" },
+        comment: { en: "Session in which the first campaign set-up is validated and the analytics are reviewed: what is measured and how results are read.", nl: "Sessie waarin de eerste campagne-inrichting wordt gevalideerd en de analytics worden doorgenomen: wat wordt gemeten en hoe resultaten worden gelezen." },
         enabled: true,
       },
       {
@@ -1305,7 +1305,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: { en: "Overall Checkin, Campaign Checkin", nl: "Algemene check-in, campagne check-in" },
+        comment: { en: "Final walk-through of the overall set-up and the campaigns before go-live. Open points are resolved before the go-live decision.", nl: "Laatste doorloop van de totale inrichting en de campagnes vóór go-live. Open punten worden opgelost vóór het go-live-besluit." },
         enabled: true,
       },
       {
@@ -1317,7 +1317,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "marketing_implementation-1-marketing-kick-off-session",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1329,7 +1329,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "marketing_implementation-2-marketing-workshop-1",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1341,7 +1341,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "marketing_implementation-3-marketing-workshop-2",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1353,7 +1353,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "marketing_implementation-4-marketing-workshop-3",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1365,7 +1365,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "marketing_implementation-5-marketing-workshop-4",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1377,7 +1377,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "marketing_implementation-6-marketing-workshop-5",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1389,7 +1389,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "marketing_implementation-7-marketing-workshop-6",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1401,7 +1401,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         complexityTable: "setup",
         complexity: "Standard",
         linkedTo: "marketing_implementation-8-marketing-workshop-7",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: null,
         enabled: true,
       },
       {
@@ -1412,7 +1412,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: { en: "Preparation of the key user training: material and exercises based on the configured environment.", nl: "Voorbereiding van de key-usertraining: materiaal en oefeningen op basis van de ingerichte omgeving." },
         enabled: true,
       },
       {
@@ -1423,7 +1423,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+        comment: { en: "Preparation of the admin training: material and exercises on users, permissions, workflows and data quality.", nl: "Voorbereiding van de admintraining: materiaal en oefeningen over gebruikers, rechten, workflows en datakwaliteit." },
         enabled: true,
       },
       {
@@ -1434,7 +1434,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Tracking link, Domains, Subdomains, Compliance, Plug&Play Integrations", nl: "Trackinglink, domeinen, subdomeinen, compliance, plug&play-integraties" },
+        comment: { en: "Technical set-up of HubSpot marketing: tracking, domains and subdomains, compliance and plug-and-play integrations.", nl: "Technische inrichting van HubSpot marketing: tracking, domeinen en subdomeinen, compliance en plug-and-play integraties." },
         enabled: true,
       },
       {
@@ -1445,7 +1445,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Consent, subscription types, cookie banner, DOI, marketing contacts", nl: "Toestemming, abonnementstypen, cookiebanner, DOI, marketingcontacten" },
+        comment: { en: "Set-up of consent, subscription types, cookie banner, double opt-in and marketing contacts as agreed in the GDPR workshop.", nl: "Inrichting van consent, subscription types, cookiebanner, double opt-in en marketingcontacten zoals afgesproken in de GDPR-workshop." },
         enabled: true,
       },
       {
@@ -1456,7 +1456,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Lead Qualification & Scoring", nl: "Leadkwalificatie & scoring" },
+        comment: { en: "Set-up of the lead qualification and lead scoring as agreed in the workshops.", nl: "Inrichting van de leadkwalificatie en leadscoring zoals afgesproken in de workshops." },
         enabled: true,
       },
       {
@@ -1467,7 +1467,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Ads, Social, Landing pages, Forms, Mails, Workflows", nl: "Advertenties, social, landingspagina's, formulieren, mails, workflows" },
+        comment: { en: "Creation of the campaign assets for the first campaign flow: landing pages, forms, emails, ads, social posts and the connected workflows.", nl: "Opbouw van de campagne-assets voor de eerste campagneflow: landingspagina's, formulieren, e-mails, advertenties, social posts en de bijbehorende workflows." },
         enabled: true,
       },
       {
@@ -1478,7 +1478,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup for the client", nl: "Inrichting voor de klant" },
+        comment: { en: "Build of the dashboards and reports agreed in the workshops.", nl: "Opbouw van de dashboards en rapporten die in de workshops zijn afgesproken." },
         enabled: true,
       },
       {
@@ -1489,7 +1489,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Setup for the client", nl: "Inrichting voor de klant" },
+        comment: { en: "Set-up of users, teams and permission sets as agreed in the permissions workshop.", nl: "Inrichting van gebruikers, teams en rechtensets zoals afgesproken in de rechtenworkshop." },
         enabled: true,
       },
       {
@@ -1500,7 +1500,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: { en: "Go-Live Deploy, Hypercare Phase", nl: "Go-live-deployment, hypercarefase" },
+        comment: { en: "Go-live of the configuration, followed by hypercare: solving start-up issues, following usage and data quality, small adjustments and handover to the key users.", nl: "Go-live van de inrichting, gevolgd door hypercare: aanloopproblemen oplossen, gebruik en datakwaliteit volgen, kleine aanpassingen en overdracht aan de key users." },
         enabled: true,
       },
     ],
@@ -1531,7 +1531,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Introduction to the project, the approach and the upcoming sessions, including a walk-through of the current website. Result: a shared view of planning, approach and scope.", nl: "Kennismaking met het project, de aanpak en de komende sessies, inclusief een doorloop van de huidige website. Resultaat: een gedeeld beeld van planning, aanpak en scope." },
         enabled: true,
       },
       {
@@ -1542,7 +1542,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Session on the brand guidelines and the desired look and feel of the website. The input is used to set up the theme and branding in HubSpot.", nl: "Sessie over de huisstijl en de gewenste look and feel van de website. De input wordt gebruikt om het thema en de branding in HubSpot in te richten." },
         enabled: true,
       },
       {
@@ -1553,7 +1553,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Session to review the page templates with the client. Feedback is used to finalise templates and modules.", nl: "Sessie om de paginatemplates samen met de klant door te nemen. De feedback wordt gebruikt om templates en modules af te ronden." },
         enabled: true,
       },
       {
@@ -1564,7 +1564,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "First training for the people who maintain the website: creating and editing pages, using templates and modules.", nl: "Eerste training voor de mensen die de website beheren: pagina's maken en aanpassen, templates en modules gebruiken." },
         enabled: true,
       },
       {
@@ -1575,7 +1575,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Follow-up training on the more advanced use of the CMS and the agreed way of working.", nl: "Vervolgtraining over het geavanceerdere gebruik van het CMS en de afgesproken werkwijze." },
         enabled: true,
       },
       {
@@ -1586,7 +1586,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "First session on migrating the existing website content: what moves, what is rewritten and what is dropped.", nl: "Eerste sessie over de migratie van de bestaande websitecontent: wat gaat mee, wat wordt herschreven en wat vervalt." },
         enabled: true,
       },
       {
@@ -1597,7 +1597,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Follow-up session on the migration: review of migrated pages and agreements on the remaining content.", nl: "Vervolgsessie over de migratie: de gemigreerde pagina's doornemen en afspraken maken over de resterende content." },
         enabled: true,
       },
       {
@@ -1608,7 +1608,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Check-in on the configured website with the client. Feedback is collected and agreed for fine-tuning.", nl: "Check-in over de ingerichte website met de klant. Feedback wordt opgehaald en afgestemd voor de fine-tuning." },
         enabled: true,
       },
       {
@@ -1619,7 +1619,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Second check-in on the website after the first round of fine-tuning. Remaining points are agreed before go-live.", nl: "Tweede check-in over de website na de eerste ronde fine-tuning. Resterende punten worden afgesproken vóór go-live." },
         enabled: true,
       },
       {
@@ -1630,7 +1630,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Set-up of the theme and branding in HubSpot CMS according to the brand guidelines: colors, fonts, logo and global elements.", nl: "Inrichting van het thema en de branding in HubSpot CMS volgens de huisstijl: kleuren, lettertypen, logo en globale elementen." },
         enabled: true,
       },
       {
@@ -1641,7 +1641,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 12.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Build of the page templates and reusable modules agreed with the client.", nl: "Opbouw van de paginatemplates en herbruikbare modules die met de klant zijn afgesproken." },
         enabled: true,
       },
       {
@@ -1652,7 +1652,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Processing of the feedback from the check-ins: adjustments to templates, modules and pages.", nl: "Verwerking van de feedback uit de check-ins: aanpassingen aan templates, modules en pagina's." },
         enabled: true,
       },
       {
@@ -1663,7 +1663,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Set-up of the redirects from the old to the new URLs so that no traffic or search ranking is lost.", nl: "Inrichting van de redirects van oude naar nieuwe URL's, zodat verkeer en vindbaarheid niet verloren gaan." },
         enabled: true,
       },
       {
@@ -1674,7 +1674,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 16.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Support in migrating the existing website content into the new templates.", nl: "Ondersteuning bij het migreren van de bestaande websitecontent naar de nieuwe templates." },
         enabled: true,
       },
       {
@@ -1685,7 +1685,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 2.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Set-up of users, teams and permission sets for the CMS.", nl: "Inrichting van gebruikers, teams en rechtensets voor het CMS." },
         enabled: true,
       },
     ],
@@ -1716,7 +1716,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 6.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Introduction to the project, the approach and the upcoming sessions, including a walk-through of the current quoting process. Result: a shared view of planning, approach and scope.", nl: "Kennismaking met het project, de aanpak en de komende sessies, inclusief een doorloop van het huidige offerteproces. Resultaat: een gedeeld beeld van planning, aanpak en scope." },
         enabled: true,
       },
       {
@@ -1727,7 +1727,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Session in which the client shows how quotes and approvals work today (reverse demo). The input is used for the CPQ set-up.", nl: "Sessie waarin de klant laat zien hoe offertes en goedkeuringen nu verlopen (reverse demo). De input wordt gebruikt voor de inrichting van de CPQ." },
         enabled: true,
       },
       {
@@ -1738,7 +1738,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Session on the quoting playbook: steps, questions and approvals for the sales team. Result: the agreed playbook design.", nl: "Sessie over de offerte-playbook: stappen, vragen en goedkeuringen voor het salesteam. Resultaat: het afgestemde playbookontwerp." },
         enabled: true,
       },
       {
@@ -1749,7 +1749,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Session on the product catalog: products, bundles and attributes. Result: the agreed product structure.", nl: "Sessie over de productcatalogus: producten, bundels en attributen. Resultaat: de afgestemde productstructuur." },
         enabled: true,
       },
       {
@@ -1760,7 +1760,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Session on prices, price lists and discount policy. Result: the agreed pricing and discount structure.", nl: "Sessie over prijzen, prijslijsten en kortingsbeleid. Resultaat: de afgestemde prijs- en kortingsstructuur." },
         enabled: true,
       },
       {
@@ -1771,7 +1771,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Session on the rules for pricing, discounts and approvals. Result: the agreed rules per scenario.", nl: "Sessie over de regels voor prijzen, kortingen en goedkeuringen. Resultaat: de afgestemde regels per scenario." },
         enabled: true,
       },
       {
@@ -1782,7 +1782,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Session on which product, price and quote data moves to DealHub, from which sources and in which format.", nl: "Sessie over welke product-, prijs- en offertedata naar DealHub gaat, uit welke bronnen en in welk formaat." },
         enabled: true,
       },
       {
@@ -1793,7 +1793,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Session on the DealRoom: layout, content and how it is shared with customers.", nl: "Sessie over de DealRoom: opzet, inhoud en hoe deze met klanten wordt gedeeld." },
         enabled: true,
       },
       {
@@ -1804,7 +1804,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Check-in on the configured DealHub set-up with the client. Feedback is collected and agreed for rework.", nl: "Check-in over de ingerichte DealHub-omgeving met de klant. Feedback wordt opgehaald en afgestemd voor de aanpassingen." },
         enabled: true,
       },
       {
@@ -1815,7 +1815,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Second check-in after the first round of rework. Remaining points are agreed.", nl: "Tweede check-in na de eerste ronde aanpassingen. Resterende punten worden afgesproken." },
         enabled: true,
       },
       {
@@ -1826,7 +1826,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 3.0,
         complexityTable: "session",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Final walk-through of the DealHub set-up before the training. Open points are resolved.", nl: "Laatste doorloop van de DealHub-inrichting vóór de training. Open punten worden opgelost." },
         enabled: true,
       },
       {
@@ -1837,7 +1837,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Build of the quoting playbook in DealHub as agreed in the session.", nl: "Opbouw van de offerte-playbook in DealHub zoals afgesproken in de sessie." },
         enabled: true,
       },
       {
@@ -1848,7 +1848,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 12.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Build of the product catalog in DealHub: products, bundles and attributes.", nl: "Opbouw van de productcatalogus in DealHub: producten, bundels en attributen." },
         enabled: true,
       },
       {
@@ -1859,7 +1859,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Build of the prices, price lists and discount structure in DealHub.", nl: "Opbouw van de prijzen, prijslijsten en kortingsstructuur in DealHub." },
         enabled: true,
       },
       {
@@ -1870,7 +1870,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Build of the pricing, discount and approval rules in DealHub.", nl: "Opbouw van de prijs-, korting- en goedkeuringsregels in DealHub." },
         enabled: true,
       },
       {
@@ -1881,7 +1881,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 16.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Preparing and loading the agreed product, price and quote data into DealHub.", nl: "Voorbereiden en laden van de afgesproken product-, prijs- en offertedata in DealHub." },
         enabled: true,
       },
       {
@@ -1892,7 +1892,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 8.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Build of the DealRoom as agreed in the session.", nl: "Opbouw van de DealRoom zoals afgesproken in de sessie." },
         enabled: true,
       },
       {
@@ -1903,7 +1903,7 @@ export const STANDARD_WORKSTREAM_TEMPLATES: StandardWorkstream[] = [
         standardEffort: 4.0,
         complexityTable: "setup",
         complexity: "Standard",
-        comment: null,
+        comment: { en: "Processing of the feedback from the check-ins: adjustments to the DealHub set-up.", nl: "Verwerking van de feedback uit de check-ins: aanpassingen aan de DealHub-inrichting." },
         enabled: true,
       },
     ],

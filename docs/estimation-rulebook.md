@@ -55,7 +55,9 @@ design/aanbevelingen) applies to every "X Interview" topic in Business
 Assessment (Strategy, Marketing, Sales, Service, Data/IT), not just one of
 them — reuse the same shape, swap only the domain word.
 
-Applied: the short version is now set as the `comment` on
+*Superseded 2026-12-22 by the section "Client-facing descriptions for sessions, interviews and setup lines" below; the wording here is history.*
+
+Applied: the short version was set as the `comment` on
 `business_assessment-1` through `-5` in `src/lib/templates.ts`, and rendered
 in the app next to the Topic column (WorkstreamPanel and Proposal Summary) —
 same place the source spreadsheet's own Comment column sat.
@@ -91,6 +93,50 @@ them through `refreshTemplateComments` (`src/lib/templateComments.ts`) when
 an estimation is opened: a line is updated only while it still carries the
 exact previous template text. Reword a template text again later by adding
 the old text there too. Saved version snapshots are not touched.
+
+### Client-facing descriptions for sessions, interviews and setup lines (2026-12-22)
+
+Every workstream except Data Migration got a new `comment` (EN + NL) on its
+sessions, interviews and standalone setup lines, based on two examples from
+Wouter (Sales interview, Data/IT interview) and the Topicus SOW (CRM fase 1).
+This replaces V3's terse Content text and the "Interview + uitwerking" wording
+above, which undersold what the interview is for: understanding the client and
+their processes well enough to build a solution design, then building that out
+in HubSpot.
+
+Writing rules:
+
+- Pattern: *what happens, with whom, about what* + *what the outcome is used for
+  or produces* ("Interview with sales management about the current sales
+  process. The input is used for the solution design of the sales process."). A
+  "Result: ..." sentence where there is a concrete deliverable, as in the Topicus
+  SOW.
+- Client-facing: no "Miro & Deck", "write-up" or "Setup" jargon.
+- **The text sits on the session/interview, not on its linked Preparation /
+  Wrap-up / Setup lines.** The Proposal Summary already merges those into the
+  parent's row and shows every distinct comment of the group, so a second and
+  third text would put three sentences under one activity. Linked lines therefore
+  have no comment (their hours are included in the parent; see "all-inclusive"
+  below). Unlinked lines (Marketing "Key User/Admin Training" preparation,
+  DealHub's build lines, the standalone setup lines) keep their own text.
+- The Sales and Service process, permission and dashboard workshops also say that
+  the properties, views, lists and workflows are walked through, so the Setup
+  lines can build them afterwards. Marketing's workshops don't: its setup lines
+  are not per object.
+- Data Migration keeps its longer 2026-11-02 texts, including the preparation
+  line's own text.
+
+Not confirmed with the team: the CMS and DealHub texts (V3 had no Content there;
+they are derived from the line names alone), Service Workshop 3 (V3 says
+"account and activity management", copied from Sales), the Marketing "Technical
+Setup & Asset Training" and training-preparation lines, and the train-the-trainer
+wording in the Key User Training. Check and reword there first.
+
+Saved estimations get the new texts through `refreshTemplateComments`
+(`src/lib/templateComments.ts`), which now also handles lines that had no text
+before and lines that end up with none: a line is only changed while it still has
+exactly the previous template text (or none, where the old template had none), so
+hand-edited texts stay. Saved version snapshots are not touched.
 
 ### Session Prep vs. Setup
 

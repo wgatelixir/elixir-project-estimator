@@ -2,8 +2,9 @@
 // estimations were already saved. Saved estimations keep their own copy of
 // each line, so a new template text only reaches them through this refresh,
 // run when an estimation is opened (see normalizeEstimationState). A line is
-// only updated while it still carries exactly the previous template text, so
-// anything else is left alone.
+// only updated while it still carries exactly the previous template text (or
+// still has no text where the old template had none), so anything else is left
+// alone.
 
 import { STANDARD_WORKSTREAM_TEMPLATES } from "./templates";
 import type { EstimationState, LocalizedString } from "./types";
@@ -12,8 +13,13 @@ const CURRENT_COMMENTS = new Map(
   STANDARD_WORKSTREAM_TEMPLATES.flatMap((ws) => ws.items.map((item) => [item.id, item.comment ?? null] as const))
 );
 
-/** Previous template texts, by line id. Data Migration: reworded 2026-11-02. */
-const PREVIOUS_COMMENTS: Record<string, LocalizedString> = {
+/**
+ * Previous template texts, by line id (null = the line had no text). Data
+ * Migration: reworded 2026-11-02. Every other workstream: reworded 2026-12-22
+ * (client-facing descriptions on the session/interview/setup; lines linked to a
+ * session lost their own text) - see docs/estimation-rulebook.md.
+ */
+const PREVIOUS_COMMENTS: Record<string, LocalizedString | null> = {
   "data_migration-1-best-practices-customer-input": { en: "Show our best practices and tips to the client", nl: "Onze best practices en tips aan de klant laten zien" },
   "data_migration-2-data-mapping-i": { en: "Provide Data Mapping and discuss field mappings based on Exports", nl: "Datamapping aanleveren en veldmappings bespreken op basis van exports" },
   "data_migration-3-migration-checkin-i": { en: "Check on exports and clean ups the client did already, define next steps", nl: "Exports en opschoonacties van de klant controleren, vervolgstappen bepalen" },
@@ -30,6 +36,134 @@ const PREVIOUS_COMMENTS: Record<string, LocalizedString> = {
   "data_migration-14-amount-of-data-sources": { en: "Extremely high amount of objects, data and files", nl: "Extreem veel objecten, data en bestanden" },
   "data_migration-15-file-migration": { en: "Migration of Files attached to Mail or overall Files", nl: "Migratie van bestanden bij e-mails of bestanden in het algemeen" },
   "data_migration-16-api-fetching-of-data": { en: "Technical fetching of data needed / Export not easily possible", nl: "Data moet technisch opgehaald worden / export niet eenvoudig mogelijk" },
+  "business_assessment-1-strategy-interview": { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+  "business_assessment-2-marketing-interview": { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+  "business_assessment-3-sales-interview": { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+  "business_assessment-4-service-interview": { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+  "business_assessment-5-datait-interview-reverse-demo": { en: "Interview + write-up; input is translated into recommendations for the solution design.", nl: "Interview + uitwerking; input wordt vertaald naar aanbevelingen voor het solution design." },
+  "business_assessment-6-fit-gap-analysis-solution-design": { en: "All decision makers", nl: "Alle beslissers" },
+  "technical_assessment-1-understanding-situation-processes": { en: "Customer Infrastructure, Tools in Use now and in future, upcoming sessions & content", nl: "Infrastructuur van de klant, huidige en toekomstige tools, komende sessies & inhoud" },
+  "technical_assessment-2-best-practice-integration-flow": { en: "Present Best Practices and discuss customer deviations", nl: "Best practices presenteren en afwijkingen van de klant bespreken" },
+  "technical_assessment-3-adapted-integration-flow": { en: "Present Adapt Flow and discuss final deviations, Introduce Mapping", nl: "Aangepaste flow presenteren en laatste afwijkingen bespreken, mapping introduceren" },
+  "technical_assessment-4-data-mapping-i": { en: "Discuss Mapping, define steps", nl: "Mapping bespreken, stappen bepalen" },
+  "technical_assessment-5-data-mapping-ii": { en: "Discuss Mapping, define steps", nl: "Mapping bespreken, stappen bepalen" },
+  "technical_assessment-6-functional-requirements": { en: "Introduce Technical Documentation", nl: "Technische documentatie introduceren" },
+  "technical_assessment-7-understanding-situation-processes": { en: "Customer Infrastructure, Tools in Use now and in future, upcoming sessions & content", nl: "Infrastructuur van de klant, huidige en toekomstige tools, komende sessies & inhoud" },
+  "technical_assessment-8-best-practice-integration-flow": { en: "Prep Best Practices and discuss customer deviations", nl: "Best practices voorbereiden en afwijkingen van de klant bespreken" },
+  "technical_assessment-9-adapted-integration-flow": { en: "Prep Adapt Flow and discuss final deviations, Introduce Mapping", nl: "Aangepaste flow voorbereiden en laatste afwijkingen bespreken, mapping introduceren" },
+  "technical_assessment-10-data-mapping-i": { en: "Discuss Mapping, define steps", nl: "Mapping bespreken, stappen bepalen" },
+  "technical_assessment-11-functional-requirements-document": { en: "Technical Documentation", nl: "Technische documentatie" },
+  "sales_implementation-1-sales-kick-off-workshop": { en: "Introduction, Upcoming Project & Sessions, Introduce our approach, reverse demo", nl: "Introductie, komend project & sessies, onze aanpak toelichten, reverse demo" },
+  "sales_implementation-2-sales-workshop-1": { en: "Explain full Sales process, dive into as is process, focus on process entry point: lead management focus, derive into to be process", nl: "Volledig salesproces toelichten, huidige proces doorlopen met focus op het instappunt (leadmanagement), vertalen naar het gewenste proces" },
+  "sales_implementation-3-sales-workshop-2": { en: "Wrap up last session, continue as is process with deal management, derive into to be process", nl: "Afronding vorige sessie, huidige proces verder doorlopen met dealbeheer, vertalen naar het gewenste proces" },
+  "sales_implementation-4-sales-workshop-3": { en: "Wrap up last session, continue as is process with account and activity management, derive to be process and way of working", nl: "Afronding vorige sessie, huidige proces verder doorlopen met account- en activiteitenbeheer, vertalen naar het gewenste proces en de werkwijze" },
+  "sales_implementation-5-sales-workshop-4": { en: "Wrap up last session, permissions and rights, Dashboard and Reports", nl: "Afronding vorige sessie, permissies en rechten, dashboards en rapportages" },
+  "sales_implementation-6-sales-validation-session-1": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "sales_implementation-7-sales-validation-session-2": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "sales_implementation-8-key-user-training": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "sales_implementation-9-admin-user-training": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "sales_implementation-10-final-checkin-session-before-go-live": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "sales_implementation-11-sales-kick-off-workshop": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "sales_implementation-12-sales-workshop-1": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "sales_implementation-13-sales-workshop-2": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "sales_implementation-14-sales-workshop-3": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "sales_implementation-15-sales-workshop-4": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "sales_implementation-16-key-user-training": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "sales_implementation-17-admin-user-training": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "sales_implementation-18-companies": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "sales_implementation-19-contacts": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "sales_implementation-20-leads": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "sales_implementation-21-deals": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "sales_implementation-22-quotes": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "sales_implementation-23-dashboards-reports": { en: "Setup for the client", nl: "Inrichting voor de klant" },
+  "sales_implementation-24-users-teams-permission-sets": { en: "Setup for the client", nl: "Inrichting voor de klant" },
+  "sales_implementation-25-go-live-deploy-hypercare": { en: "Go-Live Deploy, Hypercare Phase", nl: "Go-live-deployment, hypercarefase" },
+  "service_implementation-1-service-kick-off-workshop": { en: "Introduction, Upcoming Project & Sessions, Introduce our approach, reverse demo", nl: "Introductie, komend project & sessies, onze aanpak toelichten, reverse demo" },
+  "service_implementation-2-service-workshop-1": { en: "Explain full Service process, dive into as is process, focus on process entry point: service management focus, derive into to be process, ticket intro", nl: "Volledig serviceproces toelichten, huidige proces doorlopen met focus op het instappunt (servicemanagement), vertalen naar het gewenste proces, introductie tickets" },
+  "service_implementation-3-service-workshop-2": { en: "Wrap up last session, continue as is process with ticket management, derive into to be process, knowledgebase", nl: "Afronding vorige sessie, huidige proces verder doorlopen met ticketbeheer, vertalen naar het gewenste proces, kennisbank" },
+  "service_implementation-4-service-workshop-3": { en: "Wrap up last session, continue as is process with account and activity management, derive to be process and way of working", nl: "Afronding vorige sessie, huidige proces verder doorlopen met account- en activiteitenbeheer, vertalen naar het gewenste proces en de werkwijze" },
+  "service_implementation-5-service-workshop-4": { en: "Wrap up last session, permissions and rights, Dashboard and Reports", nl: "Afronding vorige sessie, permissies en rechten, dashboards en rapportages" },
+  "service_implementation-6-service-validation-session-1": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "service_implementation-7-service-validation-session-2": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "service_implementation-8-key-user-training": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "service_implementation-9-admin-user-training": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "service_implementation-10-final-checkin-session-before-go-live": { en: "Present your setup preparation, clarify questions", nl: "Voorbereide setup presenteren, vragen beantwoorden" },
+  "service_implementation-11-service-kick-off-workshop": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "service_implementation-12-service-workshop-1": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "service_implementation-13-service-workshop-2": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "service_implementation-14-service-workshop-3": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "service_implementation-15-service-workshop-4": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "service_implementation-16-key-user-training": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "service_implementation-17-admin-user-training": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "service_implementation-18-companies": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "service_implementation-19-contacts": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "service_implementation-20-tickets": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "service_implementation-21-customer-portal": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "service_implementation-22-knowledge-base": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "service_implementation-23-surveys": { en: "Setup inside of Hubspot around that object, also Fields, Views, Lists, WFs etc.", nl: "Inrichting in HubSpot rond dit object, incl. velden, views, lijsten, workflows enz." },
+  "service_implementation-24-dashboards-reports": { en: "Setup for the client", nl: "Inrichting voor de klant" },
+  "service_implementation-25-users-teams-permission-sets": { en: "Setup for the client", nl: "Inrichting voor de klant" },
+  "service_implementation-26-go-live-deploy-hypercare": { en: "Go-Live Deploy, Hypercare Phase", nl: "Go-live-deployment, hypercarefase" },
+  "marketing_implementation-1-marketing-kick-off-session": { en: "Introduction, Upcoming Project & Sessions, Introduce our approach, reverse demo", nl: "Introductie, komend project & sessies, onze aanpak toelichten, reverse demo" },
+  "marketing_implementation-2-marketing-workshop-1": { en: "Campaign Flow, Buyer's Journey", nl: "Campagneflow, buyer journey" },
+  "marketing_implementation-3-marketing-workshop-2": { en: "Wrap up Campaign Flow, GDPR & marketing contacts", nl: "Afronding campagneflow, AVG & marketingcontacten" },
+  "marketing_implementation-4-marketing-workshop-3": { en: "Wrap up GDPR, Lead Qualification and Scoring", nl: "Afronding AVG, leadkwalificatie en scoring" },
+  "marketing_implementation-5-marketing-workshop-4": { en: "Lead qualification / scoring & Campaign Flow", nl: "Leadkwalificatie / scoring & campagneflow" },
+  "marketing_implementation-6-marketing-workshop-5": { en: "Technical Setup & Asset Training I", nl: "Technische set-up & training campagnemateriaal I" },
+  "marketing_implementation-7-marketing-workshop-6": { en: "Technical Setup & Asset Training II", nl: "Technische set-up & training campagnemateriaal II" },
+  "marketing_implementation-8-marketing-workshop-7": { en: "Permissions & Rights, Dashboards & Reports", nl: "Permissies & rechten, dashboards & rapportages" },
+  "marketing_implementation-9-marketing-validation-session-1": { en: "Campaign Validation, Analytics", nl: "Campagnevalidatie, analytics" },
+  "marketing_implementation-10-marketing-validation-session-2": { en: "Overall Checkin, Campaign Checkin", nl: "Algemene check-in, campagne check-in" },
+  "marketing_implementation-11-marketing-kick-off-workshop": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-12-marketing-workshop-1": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-13-marketing-workshop-2": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-14-marketing-workshop-3": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-15-marketing-workshop-4": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-16-marketing-workshop-5": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-17-marketing-workshop-6": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-18-marketing-workshop-7": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-19-key-user-training": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-20-admin-user-training": { en: "Prep Miro & Deck", nl: "Miro & deck voorbereiden" },
+  "marketing_implementation-21-general-setup": { en: "Tracking link, Domains, Subdomains, Compliance, Plug&Play Integrations", nl: "Trackinglink, domeinen, subdomeinen, compliance, plug&play-integraties" },
+  "marketing_implementation-22-gdpr-setup": { en: "Consent, subscription types, cookie banner, DOI, marketing contacts", nl: "Toestemming, abonnementstypen, cookiebanner, DOI, marketingcontacten" },
+  "marketing_implementation-23-lead-qualification-scoring": { en: "Lead Qualification & Scoring", nl: "Leadkwalificatie & scoring" },
+  "marketing_implementation-24-campaign-assets": { en: "Ads, Social, Landing pages, Forms, Mails, Workflows", nl: "Advertenties, social, landingspagina's, formulieren, mails, workflows" },
+  "marketing_implementation-25-dashboards-reports": { en: "Setup for the client", nl: "Inrichting voor de klant" },
+  "marketing_implementation-26-users-teams-permission-sets": { en: "Setup for the client", nl: "Inrichting voor de klant" },
+  "marketing_implementation-27-go-live-deploy-hypercare": { en: "Go-Live Deploy, Hypercare Phase", nl: "Go-live-deployment, hypercarefase" },
+  "cms_implementation-1-cms-kick-off-approach": null,
+  "cms_implementation-2-setup-future-branding": null,
+  "cms_implementation-3-page-template-review": null,
+  "cms_implementation-4-cms-training-i": null,
+  "cms_implementation-5-cms-training-ii": null,
+  "cms_implementation-6-migration-session-i": null,
+  "cms_implementation-7-migration-session-ii": null,
+  "cms_implementation-8-setup-checkin-fine-tuning-alignment-i": null,
+  "cms_implementation-9-setup-checkin-fine-tuning-alignment-ii": null,
+  "cms_implementation-10-setup-branding": null,
+  "cms_implementation-11-page-templates-modules": null,
+  "cms_implementation-12-fine-tuning-after-feedback": null,
+  "cms_implementation-13-redirect-setup": null,
+  "cms_implementation-14-migration-support": null,
+  "cms_implementation-15-users-teams-permission-sets": null,
+  "dealhub_implementation-1-cpq-kick-off-approach": null,
+  "dealhub_implementation-2-setup-analysis-reverse-demo": null,
+  "dealhub_implementation-3-playbook-setup": null,
+  "dealhub_implementation-4-product-setup": null,
+  "dealhub_implementation-5-pricing-discount-setup": null,
+  "dealhub_implementation-6-pricing-discount-rule-setup": null,
+  "dealhub_implementation-7-data-migration-alignment": null,
+  "dealhub_implementation-8-dealroom-setup": null,
+  "dealhub_implementation-9-setup-checkin-session-i": null,
+  "dealhub_implementation-10-setup-checkin-session-ii": null,
+  "dealhub_implementation-11-final-wrap-up-before-training": null,
+  "dealhub_implementation-12-playbook-setup": null,
+  "dealhub_implementation-13-product-setup": null,
+  "dealhub_implementation-14-pricing-discount-setup": null,
+  "dealhub_implementation-15-pricing-discount-rule-setup": null,
+  "dealhub_implementation-16-data-migration-alignment": null,
+  "dealhub_implementation-17-dealroom": null,
+  "dealhub_implementation-18-fine-tuning-rework": null,
 };
 
 export function refreshTemplateComments(state: EstimationState): EstimationState {
@@ -38,10 +172,11 @@ export function refreshTemplateComments(state: EstimationState): EstimationState
     standardWorkstreams: state.standardWorkstreams.map((ws) => ({
       ...ws,
       items: ws.items.map((item) => {
+        if (!(item.id in PREVIOUS_COMMENTS) || !CURRENT_COMMENTS.has(item.id)) return item;
         const previous = PREVIOUS_COMMENTS[item.id];
-        const current = CURRENT_COMMENTS.get(item.id);
-        if (!previous || !current || item.comment?.en !== previous.en) return item;
-        return { ...item, comment: current };
+        // Same text as the old template (or both without text) = never edited, safe to replace - also with "no text".
+        if ((item.comment?.en || null) !== (previous?.en || null)) return item;
+        return { ...item, comment: CURRENT_COMMENTS.get(item.id) ?? null };
       }),
     })),
   };
