@@ -398,8 +398,8 @@ export const UI_STRINGS = {
     columnTopic: { en: "Topic", nl: "Onderwerp" },
     columnDuration: { en: "Duration", nl: "Duur" },
     durationTitle: {
-      en: "Session length in hours, shown for reference only - it does not feed into Standard, Complexity or the hours this line is actually budgeted for. Change Standard or Complexity to affect the budget.",
-      nl: "Sessieduur in uren, alleen ter referentie - telt niet door in Standaard, Complexiteit of de uren waarop deze regel echt begroot wordt. Pas Standaard of Complexiteit aan om het budget te veranderen.",
+      en: "Session length in hours from the original Excel template - read-only, for reference. It does not feed into Standard, Complexity or the budgeted hours: complexity adds a fixed number of hours per workstream (see the level's tooltip). Change Standard or Complexity to affect the budget.",
+      nl: "Sessieduur in uren uit het oorspronkelijke Excel-template - alleen-lezen, ter referentie. Telt niet door in Standaard, Complexiteit of de begrote uren: complexiteit telt per workstream een vast aantal uren op (zie de tooltip van het niveau). Pas Standaard of Complexiteit aan om het budget te veranderen.",
     },
     notesPlaceholder: { en: "Add a note...", nl: "Notitie toevoegen..." },
     groupTotalLabel: { en: "Total", nl: "Totaal" },

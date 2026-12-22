@@ -456,19 +456,6 @@ function LineItemGroup({
             />
           </label>
         ) : null}
-        {!isCustom ? (
-          <label className="flex items-center gap-1.5" title={t(s.durationTitle, locale)}>
-            {t(s.columnDuration, locale)}
-            <input
-              type="number"
-              step="0.5"
-              min={0}
-              value={active.duration ?? ""}
-              onChange={(e) => updateItem(active.id, { duration: e.target.value === "" ? null : Number(e.target.value) })}
-              className="w-14 rounded border border-transparent bg-white px-1.5 py-1 text-right tabular-nums text-slate-700 hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
-            />
-          </label>
-        ) : null}
         <label className="flex items-center gap-1.5" title={t(s.columnStandardTitle, locale)}>
           {t(isCustom ? s.columnHours : s.columnStandard, locale)}
           <input
@@ -517,6 +504,18 @@ function LineItemGroup({
             locale={locale}
           />
         </span>
+      </div>
+      {/* Second line: duration (reference) and complexity side by side - complexity is what changes the hours. */}
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-500">
+        {!isCustom ? (
+          <span className="flex items-center gap-1.5" title={t(s.durationTitle, locale)}>
+            {t(s.columnDuration, locale)}
+            {/* Read-only: comes from the original Excel template and is only shown for reference. */}
+            <span className="min-w-[2.5rem] rounded bg-slate-100 px-1.5 py-1 text-right tabular-nums text-slate-600">
+              {active.duration != null ? formatHours(active.duration, locale) : "–"}
+            </span>
+          </span>
+        ) : null}
         <label
           className="flex items-center gap-1.5"
           title={`${t(s.columnComplexityTitle, locale)} ${complexityDelta >= 0 ? "+" : ""}${formatHours(complexityDelta, locale)}.`}

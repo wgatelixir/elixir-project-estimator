@@ -77,6 +77,18 @@ Dutch translation. Its **Duration** column (session length in hours) is
 stored as `duration` and shown in the editor only — informational, not
 used in any total.
 
+Update 2026-12-22: `duration` is shown **read-only** (not editable) on the
+second line of a line's controls, right next to Complexity; the first line has
+only Standard, People, Occurrences and the roles. Checked against the code:
+complexity is **not** calculated from duration - each workstream has a fixed
+hours table per level (Low/Standard/Medium/High, e.g. -1/0/+1/+2 or -2/0/+2/+4)
+that `lineItemComplexityHours` adds to Standard before multiplying by people and
+occurrences. The table comments describe the intended session lengths (e.g.
+"1,5 hr session" at Standard, "2 hr session" at Medium), and Standard is mostly
+2 x duration (2 people), but with exceptions - so duration and complexity are
+related by the template's design, not by a formula in the app. The original
+Excel file is not in the repository, so its formulas could not be compared.
+
 ### Data Migration descriptions (2026-11-02)
 
 All 16 Data Migration lines got new descriptions (`comment`, EN + NL) that
