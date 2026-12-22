@@ -542,6 +542,11 @@ shows the hours **per person** of that occurrence as a bold number at the bottom
 part ("1/2") stays next to the activity name. Hours =
 standard effort + complexity (`occurrenceSlotHours`, the Staffing tab's slot).
 
+**Tooltip on the number** (2026-12-22): hovering a block, or the number itself, explains it in words
+(`hoursExplanation`, `PlanningCalendar.tsx`; EN/NL on the Planning tab, English on the dashboard): "2×8 = 2 people
+× 8 h each = 16 h in total for this block", for a split block also "this activity is 12 h per person, split into
+blocks of at most 8 h: part 1 of 2", and that hours per person = standard effort + complexity.
+
 **Splitting.** A dated occurrence needing more than 8 hours (`HOURS_PER_DAY`) per person is split into
 parts of at most 8 hours (12 h = 8 h + 4 h, shown "8h · 1/2" and "4h · 2/2"): part 1 sits on the
 occurrence's own date, every next part on the next working day (`occurrenceParts` in

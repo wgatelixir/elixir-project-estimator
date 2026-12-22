@@ -11,7 +11,7 @@ import { publicHolidayOn } from "@/lib/holidays";
 import { findOverloads, findPortfolioConflicts, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
 import type { PlanningOccurrenceRequest } from "@/lib/planningOps";
 import { applyOptimistic, daysBetween } from "@/lib/optimisticPlanning";
-import { buildMonthGrid, hoursLabel, hoursNumber } from "@/components/editor/PlanningCalendar";
+import { buildMonthGrid, hoursExplanation, hoursLabel, hoursNumber } from "@/components/editor/PlanningCalendar";
 import { OccupancyPanel } from "@/components/OccupancyPanel";
 import { OFF_CELL_CLASS, OffPills, useVacationPlanner, vacationCellClass } from "@/components/VacationPlanner";
 import { SchoolHolidayTag, useSchoolHolidays } from "@/components/SchoolHolidays";
@@ -207,7 +207,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
           e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload));
           e.dataTransfer.effectAllowed = "move";
         }}
-        title={`${title(o)} · ${hoursLabel(hours, o.peopleCount)}${c && c.partCount > 1 ? ` · part ${c.partIndex + 1}/${c.partCount} (a block over 8 h is split over days; drag a part to move only it)` : ""}`}
+        title={`${title(o)} · ${hoursLabel(hours, o.peopleCount)}${c && c.partCount > 1 ? ` · part ${c.partIndex + 1}/${c.partCount} (a block over 8 h is split over days; drag a part to move only it)` : ""}\n${hoursExplanation(hours, o.peopleCount, o.slotHours, c?.partIndex ?? 0, c?.partCount ?? 1, "en")}`}
         className={`flex items-start gap-1 rounded border px-1 py-0.5 text-[10px] leading-snug hover:brightness-95 ${proposalColor(o.estimationId)} ${
           clash ? "ring-2 ring-amber-500" : ""
         }`}
@@ -223,7 +223,11 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
             {c && c.partCount > 1 ? ` · ${c.partIndex + 1}/${c.partCount}` : ""} · {o.topic[locale]}
           </span>
           {names.length > 0 && <span className="block opacity-70">{names.join(", ")}</span>}
-          <span className="block text-right text-[11px] font-bold tabular-nums leading-none" data-testid="chip-hours">
+          <span
+            className="block text-right text-[11px] font-bold tabular-nums leading-none"
+            title={hoursExplanation(hours, o.peopleCount, o.slotHours, c?.partIndex ?? 0, c?.partCount ?? 1, "en")}
+            data-testid="chip-hours"
+          >
             {hoursNumber(hours, o.peopleCount)}
           </span>
         </span>

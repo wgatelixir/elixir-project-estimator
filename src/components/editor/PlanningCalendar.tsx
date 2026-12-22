@@ -55,6 +55,34 @@ export function hoursNumber(hours: number, people: number): string {
   return people > 1 ? `${people}×${h}` : h;
 }
 
+/**
+ * What the number on a block means, for its tooltip: "2×8" = 2 people × 8 h each = 16 h in total, and - for a
+ * block over 8 h - which part of the activity's hours it is. Planning aid only: hours and price are the estimation's.
+ */
+export function hoursExplanation(hours: number, people: number, slotHours: number, partIndex: number, partCount: number, locale: Locale): string {
+  const r = (n: number) => Math.round(n * 10) / 10;
+  const nl = locale === "nl";
+  const lines: string[] = [];
+  if (people > 1) {
+    lines.push(
+      nl
+        ? `${people}×${r(hours)} = ${people} personen × ${r(hours)} uur per persoon = ${r(people * hours)} uur in totaal voor dit blok.`
+        : `${people}×${r(hours)} = ${people} people × ${r(hours)} h each = ${r(people * hours)} h in total for this block.`
+    );
+  } else {
+    lines.push(nl ? `${r(hours)} uur voor één persoon.` : `${r(hours)} h for one person.`);
+  }
+  if (partCount > 1) {
+    lines.push(
+      nl
+        ? `Deze activiteit is ${r(slotHours)} uur per persoon en is verdeeld in blokken van maximaal 8 uur: dit is deel ${partIndex + 1} van ${partCount}.`
+        : `This activity is ${r(slotHours)} h per person, split into blocks of at most 8 h: this is part ${partIndex + 1} of ${partCount}.`
+    );
+  }
+  lines.push(nl ? "Uren per persoon = standaardinspanning + complexiteit." : "Hours per person = standard effort + complexity.");
+  return lines.join(" ");
+}
+
 /** "6h" per person, or "2×6h" when the line needs two people. */
 export function hoursLabel(hours: number, people: number): string {
   const h = `${Math.round(hours * 10) / 10}h`;
@@ -220,7 +248,7 @@ export function PlanningCalendar({
         href={`/estimations/${o.estimationId}`}
         target="_blank"
         rel="noreferrer"
-        title={`${otherTitle(o)} - ${t(s.openProposalTitle, locale)}`}
+        title={`${otherTitle(o)} - ${t(s.openProposalTitle, locale)}\n${hoursExplanation(c?.hours ?? o.slotHours, o.peopleCount, o.slotHours, c?.partIndex ?? 0, c?.partCount ?? 1, locale)}`}
         className={`flex items-start gap-1 rounded border border-dashed px-1 py-0.5 text-[10px] leading-snug hover:bg-slate-100 ${
           clash ? "border-amber-500 bg-amber-50 text-amber-900" : "border-slate-300 bg-slate-50 text-slate-600"
         }`}
@@ -233,7 +261,11 @@ export function PlanningCalendar({
             {c && c.partCount > 1 ? ` · ${c.partIndex + 1}/${c.partCount}` : ""} · {o.topic[locale]}
           </span>
           {who.length > 0 && <span className="block opacity-70">{who.join(", ")}</span>}
-          <span className="block text-right text-[11px] font-bold tabular-nums leading-none" data-testid="chip-hours">
+          <span
+            className="block text-right text-[11px] font-bold tabular-nums leading-none"
+            title={hoursExplanation(c?.hours ?? o.slotHours, o.peopleCount, o.slotHours, c?.partIndex ?? 0, c?.partCount ?? 1, locale)}
+            data-testid="chip-hours"
+          >
             {hoursNumber(c?.hours ?? o.slotHours, o.peopleCount)}
           </span>
         </span>
@@ -402,7 +434,7 @@ export function PlanningCalendar({
                     .join(", ");
                   const clash = conflictedOwn.has(`${occ.itemId}|${occ.occurrenceIndex}|${occ.cellDate}`);
                   const partTitle = occ.partCount > 1 ? ` · ${t(s.partTitle, locale).replace("{k}", String(occ.partIndex + 1)).replace("{n}", String(occ.partCount))}` : "";
-                  const title = `${clash ? "⚠ " : ""}${t(style.label, locale)} ${hoursLabel(occ.chipHours, occ.peopleCount)}${partTitle}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${assignee ? ` · ${assignee}` : ""}`;
+                  const title = `${clash ? "⚠ " : ""}${t(style.label, locale)} ${hoursLabel(occ.chipHours, occ.peopleCount)}${partTitle}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${assignee ? ` · ${assignee}` : ""}\n${hoursExplanation(occ.chipHours, occ.peopleCount, occ.slotHours, occ.partIndex, occ.partCount, locale)}`;
                   return (
                     <div
                       key={`${occ.itemId}-${occ.occurrenceIndex}-${occ.rangeStart}`}
@@ -425,7 +457,11 @@ export function PlanningCalendar({
                         </span>
                         <span className="block">{occ.topic[locale]}</span>
                         {who && <span className="block opacity-70">{who}</span>}
-                        <span className="block text-right text-[11px] font-bold tabular-nums leading-none" data-testid="chip-hours">
+                        <span
+                          className="block text-right text-[11px] font-bold tabular-nums leading-none"
+                          title={hoursExplanation(occ.chipHours, occ.peopleCount, occ.slotHours, occ.partIndex, occ.partCount, locale)}
+                          data-testid="chip-hours"
+                        >
                           {hoursNumber(occ.chipHours, occ.peopleCount)}
                         </span>
                       </span>
