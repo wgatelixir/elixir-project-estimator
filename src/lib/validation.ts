@@ -221,8 +221,17 @@ export const createTeamMemberSchema = z.object({
   name: z.string().trim().min(1).max(80),
   roleId: z.string().nullable().optional(),
 });
+export const absenceSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    label: z.string().trim().max(80).optional(),
+  })
+  .refine((a) => a.to >= a.from, { message: "to must be on or after from" });
 export const updateTeamMemberSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   roleId: z.string().nullable().optional(),
   archived: z.boolean().optional(),
+  absences: z.array(absenceSchema).max(200).optional(),
 });

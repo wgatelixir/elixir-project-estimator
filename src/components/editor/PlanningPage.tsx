@@ -36,6 +36,7 @@ import {
 import { AssigneePicker } from "./AssigneePicker";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
+import { DAY_OFF_TEXT } from "@/lib/availability";
 import { findConflicts, findOverloads, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
 import { personName } from "@/lib/teamUtils";
 import { PlanningGantt } from "./PlanningGantt";
@@ -385,7 +386,7 @@ export function PlanningPage({
   }, [estimationId, othersReload]);
   const shownOthers = useMemo(() => (showOthers ? others : []), [showOthers, others]);
   const conflicts = useMemo(() => findConflicts(occurrences, shownOthers), [occurrences, shownOthers]);
-  const overloads = useMemo(() => findOverloads(occurrences, shownOthers), [occurrences, shownOthers]);
+  const overloads = useMemo(() => findOverloads(occurrences, shownOthers, team), [occurrences, shownOthers, team]);
   // Which people/role of the other proposals to draw ("" = everyone). Warnings above always use the full list.
   const [othersFilter, setOthersFilter] = useState("");
   const visibleOthers = useMemo(() => shownOthers.filter((o) => matchesPeopleFilter(o, othersFilter, team)), [shownOthers, othersFilter, team]);
@@ -999,7 +1000,8 @@ export function PlanningPage({
                 <ul className="space-y-0.5">
                   {overloads.slice(0, 8).map((o) => (
                     <li key={`${o.day}-${o.personId}`}>
-                      {t(s.overloadLine, locale)
+                      {t(o.reason ? s.overloadDayOff : s.overloadLine, locale)
+                        .replace("{reason}", o.reason ? t(DAY_OFF_TEXT[o.reason], locale) : "")
                         .replace("{person}", personName(team, o.personId) ?? "?")
                         .replace("{total}", String(o.totalHours))
                         .replace("{date}", formatPlannedDate(o.day, locale))

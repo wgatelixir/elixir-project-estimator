@@ -113,6 +113,8 @@ model TeamMember {
   /** The role this person normally fills - picking them on an activity pre-fills it. */
   roleId String?
   role   TeamRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  /// Vacation / leave: a list of { id, from, to, label? } (ISO dates, both ends included). Capacity only - never changes hours or price.
+  absences  Json     @default("[]")
   archived  Boolean  @default(false)
   createdAt DateTime @default(now())
 

@@ -16,6 +16,8 @@ import {
   type PlannedOccurrence,
 } from "@/lib/planning";
 import type { DayOverload, OtherOccurrence, PlanningConflict } from "@/lib/otherPlanning";
+import { DAY_OFF_TEXT, peopleOffOn } from "@/lib/availability";
+import { publicHolidayOn } from "@/lib/holidays";
 import { OPPORTUNITY_PHASE_STYLES } from "@/lib/style";
 import { TriangleAlert, ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
 
@@ -315,6 +317,8 @@ export function PlanningCalendar({
         {cells.map((cell) => {
           const dayOccs = byDate.get(cell.date) ?? [];
           const dayOverloads = overloadsByDay.get(cell.date) ?? [];
+          const holiday = publicHolidayOn(cell.date);
+          const off = peopleOffOn(cell.date, team);
           return (
             <div
               key={cell.date}
@@ -332,12 +336,24 @@ export function PlanningCalendar({
                     : cell.isToday
                     ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40"
                     : cell.inMonth
-                      ? "bg-white"
+                      ? holiday
+                        ? "bg-slate-100"
+                        : "bg-white"
                       : "bg-slate-50/60"
               }`}
             >
               <div className="flex items-start justify-between gap-1">
                 <div className="min-w-0 space-y-px">
+                  {holiday && (
+                    <div className="truncate text-[10px] font-medium text-slate-500" title={holiday.name[locale]} data-testid="day-holiday">
+                      {holiday.name[locale]}
+                    </div>
+                  )}
+                  {off.length > 0 && (
+                    <div className="truncate text-[10px] text-slate-400" title={`${t(s.offLabel, locale)} ${off.join(", ")}`} data-testid="day-off">
+                      {t(s.offLabel, locale)} {off.join(", ")}
+                    </div>
+                  )}
                   {dayOverloads.map((o) => (
                     <div
                       key={o.personId}
@@ -349,6 +365,7 @@ export function PlanningCalendar({
                       <span className="truncate">
                         {personName(team, o.personId) ?? "?"} {o.totalHours}
                         {locale === "nl" ? "u" : "h"}
+                        {o.reason && ` · ${t(DAY_OFF_TEXT[o.reason], locale)}`}
                       </span>
                     </div>
                   ))}

@@ -22,6 +22,7 @@
 
 import { computeEstimationTotals, lineItemComplexityHours, lineItemOccurrences, lineItemPeopleCount, workstreamMonths } from "./calculations";
 import { effectiveProjectManagers } from "./defaultRoles";
+import { dayCapacity, dayOffReason, type DayOffReason } from "./availability";
 import { HOURS_PER_DAY, occurrenceAssignees, occurrenceDate, occurrenceDayHours, occurrenceEndDate, occurrencePlannedMonth, occurrenceTopic } from "./planning";
 
 export { HOURS_PER_DAY };
@@ -75,7 +76,7 @@ export interface CapacityReport {
   /** The named project manager(s) (EstimationState.projectManagers) with their equal share of the percentage PM hours. Reported next to the tables, not inside them: PM has no dates or occurrences. */
   projectManagers: { roleId: string | null; personId: string | null; hours: number }[];
   /** Named people with more than HOURS_PER_DAY on one day (an occurrence's hours spread over the weekdays of its range). */
-  overbooked: { personId: string; date: string; hours: number }[];
+  overbooked: { personId: string; date: string; hours: number; capacity: number; reason: DayOffReason | null }[];
 }
 
 function newRow(kind: CapacityRowKind, id: string | null): CapacityRow {
@@ -179,11 +180,11 @@ export function computeCapacity(data: EstimationState, team: TeamState): Capacit
   const pms = effectiveProjectManagers(data, team);
 
   const overbooked = [...dayLoad.entries()]
-    .filter(([, hours]) => hours > HOURS_PER_DAY + 1e-9)
     .map(([key, hours]) => {
       const [personId, date] = key.split("|");
-      return { personId, date, hours: Math.round(hours * 10) / 10 };
+      return { personId, date, hours: Math.round(hours * 10) / 10, capacity: dayCapacity(date, personId, team), reason: dayOffReason(date, personId, team) };
     })
+    .filter((o) => o.hours > o.capacity + 1e-9)
     .sort((a, b) => a.date.localeCompare(b.date));
 
   return {

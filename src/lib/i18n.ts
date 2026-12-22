@@ -141,6 +141,10 @@ export const UI_STRINGS = {
     },
     warningsTitle: { en: "Check", nl: "Let op" },
     thisProposal: { en: "This proposal", nl: "Dit proposal" },
+    overbookedOff: {
+      en: "{name} has {hours} planned on {date}, a day off ({reason}).",
+      nl: "{name} heeft {hours} gepland op {date}, een vrije dag ({reason}).",
+    },
     overbooked: {
       en: "{name} has {hours} planned on {date} (more than {limit} on one day; the hours of a multi-day block are spread over its weekdays).",
       nl: "{name} heeft {hours} gepland op {date} (meer dan {limit} op één dag; de uren van een meerdaags blok worden over de werkdagen verdeeld).",
@@ -276,15 +280,20 @@ export const UI_STRINGS = {
       en: "{person} is also planned at {client} on {date}: {other} (this proposal: {own})",
       nl: "{person} staat op {date} ook gepland bij {client}: {other} (dit proposal: {own})",
     },
-    overloadTitle: { en: "More than 8 hours in one day", nl: "Meer dan 8 uur op één dag" },
+    overloadTitle: { en: "More hours than someone can work in one day", nl: "Meer uren dan iemand op één dag kan werken" },
+    overloadDayOff: {
+      en: "{person} is planned {total} h on {date}, a day off ({reason}): {parts}",
+      nl: "{person} staat op {date} {total} u gepland op een vrije dag ({reason}): {parts}",
+    },
+    offLabel: { en: "Off:", nl: "Vrij:" },
     overloadLine: {
       en: "{person} has {total} h planned on {date}: {parts}",
       nl: "{person} heeft op {date} {total} u gepland: {parts}",
     },
     overloadThisProposal: { en: "this proposal", nl: "dit proposal" },
     overloadHint: {
-      en: "Rule of thumb: each person's hours per occurrence, spread over the weekdays of its range; Team has no availability, so 8 h a day is assumed.",
-      nl: "Vuistregel: de uren per persoon per activiteit, verdeeld over de werkdagen van de periode; Team kent geen beschikbaarheid, dus 8 uur per dag is aangenomen.",
+      en: "Rule of thumb: each person's hours per occurrence, spread over the working days of its range; 8 h a day, and none on weekends, Dutch public holidays or the vacation entered on the Team page.",
+      nl: "Vuistregel: de uren per persoon per activiteit, verdeeld over de werkdagen van de periode; 8 uur per dag, en niets in weekenden, op Nederlandse feestdagen of tijdens de vakantie die op de Team-pagina staat.",
     },
     conflictsMore: { en: "and {n} more", nl: "en nog {n}" },
     openProposalTitle: { en: "Open this proposal in a new tab", nl: "Dit proposal openen in een nieuw tabblad" },

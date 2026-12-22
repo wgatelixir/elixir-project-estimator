@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Plus, Trash2, RefreshCw, iconProps } from "@/components/ui/icons";
-import type { TeamMemberRecord, TeamRoleRecord, TeamState } from "@/lib/types";
+import type { Absence, TeamMemberRecord, TeamRoleRecord, TeamState } from "@/lib/types";
+import { dutchPublicHolidays } from "@/lib/holidays";
+import { formatPlannedDate } from "@/lib/planning";
 
 // One-click starting points for an empty list - not seeded into the database, so nobody is stuck with roles they never asked for.
 // The default roles per activity (src/lib/defaultRoles.ts) find their role by these names: "Consultant" or "Solution consultant", "Technical consultant", "Project manager", "Account manager".
@@ -24,6 +26,8 @@ export function TeamManager({ initial }: { initial: TeamState }) {
   const [newMember, setNewMember] = useState("");
   const [newMemberRole, setNewMemberRole] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [openAbsence, setOpenAbsence] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ from: "", to: "", label: "" });
 
   const visibleRoles = roles.filter((r) => showArchived || !r.archived);
   const visibleMembers = members.filter((m) => showArchived || !m.archived);
@@ -63,10 +67,21 @@ export function TeamManager({ initial }: { initial: TeamState }) {
     setNewMember("");
   }
 
-  async function patchMember(id: string, patch: Partial<Pick<TeamMemberRecord, "name" | "roleId" | "archived">>) {
+  async function patchMember(id: string, patch: Partial<Pick<TeamMemberRecord, "name" | "roleId" | "archived" | "absences">>) {
     const member = await send<TeamMemberRecord>(`/api/team/members/${id}`, "PATCH", patch);
     if (member) setMembers((prev) => prev.map((m) => (m.id === id ? member : m)));
   }
+
+  function addAbsence(m: TeamMemberRecord) {
+    if (!draft.from) return;
+    const to = draft.to && draft.to >= draft.from ? draft.to : draft.from;
+    const entry: Absence = { id: crypto.randomUUID(), from: draft.from, to, ...(draft.label.trim() ? { label: draft.label.trim() } : {}) };
+    void patchMember(m.id, { absences: [...m.absences, entry] });
+    setDraft({ from: "", to: "", label: "" });
+  }
+
+  const thisYear = new Date().getFullYear();
+  const holidayYears = [thisYear, thisYear + 1];
 
   const missingSuggestions = SUGGESTED_ROLES.filter((s) => !roles.some((r) => r.name.toLowerCase() === s.toLowerCase()));
 
@@ -165,6 +180,50 @@ export function TeamManager({ initial }: { initial: TeamState }) {
               >
                 {m.archived ? <RefreshCw {...iconProps} /> : <Trash2 {...iconProps} />}
               </button>
+              {!m.archived && (
+                <div className="w-full text-xs">
+                  <button
+                    onClick={() => setOpenAbsence(openAbsence === m.id ? null : m.id)}
+                    data-testid="absence-toggle"
+                    className="font-medium text-brand-indigo hover:underline"
+                  >
+                    Vacation / leave ({m.absences.length}) {openAbsence === m.id ? "▾" : "▸"}
+                  </button>
+                  {openAbsence === m.id && (
+                    <div className="mt-1.5 space-y-1.5 rounded border border-slate-100 bg-slate-50/60 p-2">
+                      {[...m.absences]
+                        .sort((a, b) => a.from.localeCompare(b.from))
+                        .map((a) => (
+                          <div key={a.id} className="flex flex-wrap items-center gap-2" data-testid="absence-row">
+                            <span className="tabular-nums text-slate-700">
+                              {formatPlannedDate(a.from, "en")}
+                              {a.to !== a.from ? ` – ${formatPlannedDate(a.to, "en")}` : ""}
+                            </span>
+                            {a.label && <span className="text-slate-500">{a.label}</span>}
+                            <button
+                              onClick={() => patchMember(m.id, { absences: m.absences.filter((x) => x.id !== a.id) })}
+                              title="Remove"
+                              className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-brand-crimson"
+                            >
+                              <Trash2 {...iconProps} />
+                            </button>
+                          </div>
+                        ))}
+                      {m.absences.length === 0 && <p className="text-slate-400">No vacation entered.</p>}
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value, to: draft.to && draft.to < e.target.value ? "" : draft.to })} aria-label="From" className={field} />
+                        <span className="text-slate-400">to</span>
+                        <input type="date" value={draft.to} min={draft.from || undefined} onChange={(e) => setDraft({ ...draft, to: e.target.value })} aria-label="Until and including" className={field} />
+                        <input value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} placeholder="Note (optional)" className={`${field} min-w-[140px]`} />
+                        <button onClick={() => addAbsence(m)} disabled={!draft.from} className="btn btn-primary btn-sm disabled:opacity-50" data-testid="absence-add">
+                          <Plus {...iconProps} /> Add
+                        </button>
+                      </div>
+                      <p className="text-slate-400">Both days are included. Weekends and public holidays inside the period do not need to be excluded - they have no capacity anyway. Capacity only: hours and price never change.</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </li>
           ))}
           {visibleMembers.length === 0 && <li className="px-4 py-3 text-sm text-slate-400">No people yet.</li>}
@@ -180,6 +239,30 @@ export function TeamManager({ initial }: { initial: TeamState }) {
           <button onClick={addMember} className="btn btn-primary btn-sm">
             <Plus {...iconProps} /> Add person
           </button>
+        </div>
+      </section>
+
+      <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
+        <header className="border-b border-slate-100 px-4 py-3">
+          <h2 className="text-sm font-bold text-brand-indigo">Public holidays (Netherlands)</h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Worked out per year, not typed in. These days (and weekends) have no capacity: the occupancy view and the 8-hour warnings skip them, and a block of more than 8 hours moves on to the next working day. Bevrijdingsdag is included only in years divisible by 5; Goede Vrijdag is not an official public holiday and is left out.
+          </p>
+        </header>
+        <div className="grid gap-x-6 gap-y-3 px-4 py-3 text-xs sm:grid-cols-2" data-testid="holiday-list">
+          {holidayYears.map((y) => (
+            <div key={y}>
+              <div className="mb-1 font-semibold text-slate-600">{y}</div>
+              <ul className="space-y-0.5 text-slate-600">
+                {dutchPublicHolidays(y).map((h) => (
+                  <li key={h.date} className="flex justify-between gap-3">
+                    <span>{h.name.nl}</span>
+                    <span className="tabular-nums text-slate-400">{formatPlannedDate(h.date, "en")}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </section>
     </div>

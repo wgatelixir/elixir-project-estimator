@@ -6,6 +6,8 @@ import { UI_STRINGS, t } from "@/lib/i18n";
 import { personName, roleName } from "@/lib/teamUtils";
 import { ACTIVITY_STYLES, OPPORTUNITY_PHASE_STYLES, classifyActivity } from "@/lib/style";
 import { chipDays, formatPlannedDate, type ChipDay } from "@/lib/planning";
+import { DAY_OFF_TEXT, peopleOffOn } from "@/lib/availability";
+import { publicHolidayOn } from "@/lib/holidays";
 import { findOverloads, findPortfolioConflicts, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
 import type { PlanningOccurrenceRequest } from "@/lib/planningOps";
 import { applyOptimistic, daysBetween } from "@/lib/optimisticPlanning";
@@ -138,7 +140,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
 
   // Warnings always use everything in the list, not just the filtered blocks.
   const conflicts = useMemo(() => findPortfolioConflicts(occurrences), [occurrences]);
-  const overloads = useMemo(() => findOverloads([], occurrences), [occurrences]);
+  const overloads = useMemo(() => findOverloads([], occurrences, team), [occurrences, team]);
 
   const occupancies = useMemo(() => occurrences.map((o) => ({ label: o.clientName, assignees: o.assignees, dayHours: o.dayHours })), [occurrences]);
   const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
@@ -278,7 +280,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
             ))}
             {monthOverloads.slice(0, 8).map((o) => (
               <li key={`o-${o.day}-${o.personId}`}>
-                {personName(team, o.personId) ?? "?"} has {o.totalHours} h planned on {formatPlannedDate(o.day, locale)}: {o.parts.map((p) => `${p.client ?? "?"} ${p.hours} h`).join(" + ")}
+                {personName(team, o.personId) ?? "?"} has {o.totalHours} h planned on {formatPlannedDate(o.day, locale)}{o.reason ? `, a day off (${DAY_OFF_TEXT[o.reason].en})` : ""}: {o.parts.map((p) => `${p.client ?? "?"} ${p.hours} h`).join(" + ")}
               </li>
             ))}
           </ul>
@@ -305,6 +307,8 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
         {cells.map((cell) => {
           const day = byDate.get(cell.date) ?? [];
           const over = overloadsByDay.get(cell.date) ?? [];
+          const holiday = publicHolidayOn(cell.date);
+          const off = peopleOffOn(cell.date, team);
           return (
             <div
               key={cell.date}
@@ -315,16 +319,26 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
               onDragLeave={() => setDragOver((d) => (d === cell.date ? null : d))}
               onDrop={(e) => handleDrop(e, cell.date)}
               className={`min-h-[84px] p-1 ${
-                dragOver === cell.date ? "bg-brand-indigo/10" : over.length > 0 ? "bg-amber-50 ring-1 ring-inset ring-amber-400" : cell.isToday ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40" : cell.inMonth ? "bg-white" : "bg-slate-50/60"
+                dragOver === cell.date ? "bg-brand-indigo/10" : over.length > 0 ? "bg-amber-50 ring-1 ring-inset ring-amber-400" : cell.isToday ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40" : cell.inMonth ? (holiday ? "bg-slate-100" : "bg-white") : "bg-slate-50/60"
               }`}
             >
               <div className="flex items-start justify-between gap-1">
                 <div className="min-w-0 space-y-px">
+                  {holiday && (
+                    <div className="truncate text-[10px] font-medium text-slate-500" title={holiday.name.en} data-testid="day-holiday">
+                      {holiday.name.en}
+                    </div>
+                  )}
+                  {off.length > 0 && (
+                    <div className="truncate text-[10px] text-slate-400" title={`Off: ${off.join(", ")}`} data-testid="day-off">
+                      Off: {off.join(", ")}
+                    </div>
+                  )}
                   {over.map((o) => (
                     <div key={o.personId} className="flex items-center gap-0.5 text-[10px] font-semibold leading-tight text-amber-700" title={o.parts.map((p) => `${p.client ?? "?"} ${p.hours} h`).join(" + ")} data-testid="portfolio-overload">
                       <TriangleAlert size={10} className="flex-shrink-0" />
                       <span className="truncate">
-                        {personName(team, o.personId) ?? "?"} {o.totalHours}h
+                        {personName(team, o.personId) ?? "?"} {o.totalHours}h{o.reason && ` · ${DAY_OFF_TEXT[o.reason].en}`}
                       </span>
                     </div>
                   ))}

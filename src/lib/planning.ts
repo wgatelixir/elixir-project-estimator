@@ -4,6 +4,7 @@
 // A planned date is always a plain "YYYY-MM-DD" calendar date, never a
 // timestamp, so it can't shift a day depending on the viewer's time zone.
 
+import { isWorkingDay } from "./holidays";
 import { lineItemComplexityHours, lineItemOccurrences, lineItemPeopleCount, resolveLinePhase, resolvePhase, workstreamMonths } from "./calculations";
 import { setLineOccurrences } from "./lineLinks";
 import type { Assignee, EstimationState, LineActivityType, Locale, LocalizedString, ProjectPhase, StandardLineItem, StandardWorkstream } from "./types";
@@ -171,24 +172,18 @@ export function occurrenceDays(date: string, endDate: string | null): string[] {
  */
 export function workDays(date: string, endDate: string | null): string[] {
   const days = occurrenceDays(date, endDate);
-  const weekdays = days.filter((d) => {
-    const wd = parseISODate(d).getUTCDay();
-    return wd !== 0 && wd !== 6;
-  });
+  // Weekends and Dutch public holidays carry no hours; a range with no working day at all keeps every day.
+  const weekdays = days.filter(isWorkingDay);
   return weekdays.length > 0 ? weekdays : days;
 }
 
 /** A person with more than this many hours on one day is overbooked, and a longer block is split into parts of at most this many hours. A heuristic, not a roster: Team has no capacity field. */
 export const HOURS_PER_DAY = 8;
 
-/** The next Monday-Friday after `date`. */
+/** The next Monday-Friday after `date` that is not a Dutch public holiday. */
 export function nextWorkday(date: string): string {
   let d = addDaysISO(date, 1);
-  for (let i = 0; i < 3; i++) {
-    const wd = parseISODate(d).getUTCDay();
-    if (wd !== 0 && wd !== 6) break;
-    d = addDaysISO(d, 1);
-  }
+  for (let i = 0; i < 10 && !isWorkingDay(d); i++) d = addDaysISO(d, 1);
   return d;
 }
 

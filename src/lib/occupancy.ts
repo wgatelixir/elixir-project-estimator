@@ -1,9 +1,10 @@
 // Occupancy (bezettingsgraad) per named person: the hours planned on them per day, week or month
-// as a share of what a person can work - 8 hours per weekday (40 per week; a month = its weekdays x 8).
-// Team has no availability field (part-timers, leave, public holidays), so 100% is a plain full week.
+// as a share of what that person can work - 8 hours per working day. Weekends, Dutch public holidays
+// and the person's own vacation (Team page) have no capacity (see availability.ts); part-time work is
+// not modelled, so 100% is a full week of working days.
 // Planning aid only: nothing here changes hours or price.
 
-import { HOURS_PER_DAY, mondayOnOrBeforeISO, addDaysISO, parseISODate, toISODate } from "./planning";
+import { mondayOnOrBeforeISO, addDaysISO, toISODate } from "./planning";
 import type { Assignee } from "./types";
 
 export type OccupancyPeriod = "day" | "week" | "month";
@@ -19,8 +20,8 @@ export interface OccupancyItem {
 
 export interface OccupancyColumn {
   key: string;
-  /** Capacity in hours of one person in this period. */
-  capacity: number;
+  /** Every calendar day of the period; a person's capacity is the sum of their days' capacity (availability.ts). */
+  days: string[];
   /** First day of the period (for labels). */
   start: string;
 }
@@ -30,11 +31,6 @@ export interface OccupancyCell {
   /** Where the hours come from, largest first. */
   sources: { label: string; hours: number }[];
 }
-
-const isWeekday = (iso: string) => {
-  const wd = parseISODate(iso).getUTCDay();
-  return wd !== 0 && wd !== 6;
-};
 
 export function periodKey(day: string, period: OccupancyPeriod): string {
   return period === "day" ? day : period === "week" ? mondayOnOrBeforeISO(day) : day.slice(0, 7);
@@ -51,12 +47,12 @@ const monthDays = (year: number, month: number) => {
  * month = six months from this one.
  */
 export function occupancyColumns(period: OccupancyPeriod, year: number, month: number): OccupancyColumn[] {
-  if (period === "day") return monthDays(year, month).map((d) => ({ key: d, start: d, capacity: isWeekday(d) ? HOURS_PER_DAY : 0 }));
+  if (period === "day") return monthDays(year, month).map((d) => ({ key: d, start: d, days: [d] }));
   if (period === "week") {
     const days = monthDays(year, month);
     const columns: OccupancyColumn[] = [];
     for (let w = mondayOnOrBeforeISO(days[0]); w <= days[days.length - 1]; w = addDaysISO(w, 7)) {
-      columns.push({ key: w, start: w, capacity: HOURS_PER_DAY * 5 });
+      columns.push({ key: w, start: w, days: Array.from({ length: 7 }, (_, i) => addDaysISO(w, i)) });
     }
     return columns;
   }
@@ -64,7 +60,7 @@ export function occupancyColumns(period: OccupancyPeriod, year: number, month: n
   for (let i = 0; i < 6; i++) {
     const d = new Date(Date.UTC(year, month + i, 1));
     const days = monthDays(d.getUTCFullYear(), d.getUTCMonth());
-    columns.push({ key: toISODate(d).slice(0, 7), start: toISODate(d), capacity: days.filter(isWeekday).length * HOURS_PER_DAY });
+    columns.push({ key: toISODate(d).slice(0, 7), start: toISODate(d), days });
   }
   return columns;
 }

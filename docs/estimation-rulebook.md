@@ -586,9 +586,42 @@ proposal plus the others, tooltip = which proposal the hours come from). A "Show
 column follows the switch (share of the whole shown period's capacity, or its hours; the tooltip has
 both). A weekend day has no capacity, so it shows hours in either mode. Colours: sky < 50%, green
 50-90%, amber 90-100%, red > 100% (or any hours in a weekend day). Day view = the month, week view =
-the weeks touching it, month view = six months from it. Same limits as before: Team has no availability
-field (part-time, leave, public holidays are not taken off - add a per-person capacity there if this
-needs to be exact), only named people count, and only occurrences with a date.
+the weeks touching it, month view = six months from it. Capacity per person follows "Public holidays and
+vacation" below (changed 2026-12-22). Limits: part-time work is not modelled (no per-person weekly
+hours), only named people count, and only occurrences with a date.
+
+### Public holidays and vacation (2026-12-22)
+
+A day on which a person cannot work has **no capacity** (`src/lib/availability.ts`): weekends, Dutch
+public holidays and the person's own vacation. Everything that used a flat "8 h per day" now asks this
+instead: the occupancy view (capacity per person = the sum of their days), the 8-hour warnings (calendar
+days, the lists above the calendars, the Staffing tab) and the weekday spreading of ranges. Planning aid
+only: hours and price never change.
+
+- **Public holidays** (`src/lib/holidays.ts`) are worked out per year, not typed in: Nieuwjaarsdag, Eerste
+  and Tweede Paasdag (Easter by the Meeus/Jones/Butcher algorithm), Koningsdag (27 April; 26 April when the
+  27th is a Sunday), Hemelvaartsdag, Eerste and Tweede Pinksterdag, Eerste and Tweede Kerstdag. Decided:
+  **Bevrijdingsdag** (5 May) only in years divisible by 5, because most employers give that day off only
+  then (some CAOs differ); **Goede Vrijdag** is not an official public holiday and is left out. Nothing is
+  region-specific, and Dutch only - a colleague abroad would need their own list. The Team page lists the
+  current and next year so it is visible what counts.
+- **Vacation / leave** per person on the Team page (`TeamMember.absences`, a JSON list of
+  `{ id, from, to, label? }`, both ends included; migration `20261222120000_add_team_member_absences`).
+  Entered per period, not per day. Archiving a person keeps their entries.
+- **Calendars** (Planning tab and dashboard): a public holiday is tinted grey with its name in the cell,
+  and "Off: Anna, Bob" lists the people on vacation that day (all non-archived people, not only those in
+  the proposal). A person planned on a day off gets the same amber warning as an overbooked day, saying
+  why ("8h · vacation").
+- **Planning rules that follow**: a block of more than 8 hours moves on to the next *working* day, so a
+  12 h block starting Thursday 24 Dec 2026 gets its second part on Monday 28 Dec (not on Christmas); a
+  range's hours are spread over its working days, public holidays excluded (a range with no working day at
+  all keeps every day). Vacation does **not** move blocks - it is per person and only warns.
+- **Occupancy**: a day off has capacity 0, so the percentage is over the working days that are left; on a
+  day off that still has hours the view shows the hours (red), in any mode. A week or month entirely off
+  with hours planned shows the hours too.
+- **Limits**: no half days, no part-time schedule, no sick leave tracking; vacation is not shown in the
+  client-facing Proposal Summary; blocks already on a public holiday in saved estimations are not moved,
+  they just get the warning.
 
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 

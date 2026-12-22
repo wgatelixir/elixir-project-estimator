@@ -8,7 +8,8 @@
 // them. `findConflicts` / `findOverloads` / `findPortfolioConflicts` mark where
 // the same named person is booked twice or for more than a day's hours.
 
-import { HOURS_PER_DAY, allOccurrences, occurrenceDays, type OccurrencePart, type PlannedOccurrence } from "./planning";
+import { allOccurrences, occurrenceDays, type OccurrencePart, type PlannedOccurrence } from "./planning";
+import { dayCapacity, dayOffReason, type DayOffReason } from "./availability";
 import { applyDefaultRoles } from "./defaultRoles";
 import { migrateActivityTypes } from "./migrateActivityTypes";
 import { migrateAssignees } from "./migrateAssignees";
@@ -132,26 +133,31 @@ export interface DayOverload {
   day: string;
   personId: string;
   totalHours: number;
+  /** What the person can work that day: 8, or 0 on a weekend, public holiday or their own vacation. */
+  capacity: number;
+  /** Why the capacity is 0 (null on a normal day). */
+  reason: DayOffReason | null;
   /** Where the hours come from: `client` null = this estimation. */
   parts: { client: string | null; hours: number }[];
 }
 
 /**
- * Days on which a named person has more than HOURS_PER_DAY hours across this
+ * Days on which a named person has more hours than they can work (8, or 0 on a weekend, Dutch public
+ * holiday or one of their own vacation periods on the Team page) across this
  * estimation and the others together. Each occurrence's hours (per person) sit
  * on the days of its calendar blocks - a block over 8 hours is split over
  * days - or, for a start-end range, are spread over the range's weekdays
  * (`occurrenceDayHours`), the same as on the Staffing tab. Rule of thumb, not a
  * roster: Team has no availability field.
  */
-export function findOverloads(own: PlannedOccurrence[], others: OtherOccurrence[]): DayOverload[] {
+export function findOverloads(own: PlannedOccurrence[], others: OtherOccurrence[], team: TeamState): DayOverload[] {
   const load = new Map<string, DayOverload>();
   function add(personIds: string[], dayHours: { day: string; hours: number }[], client: string | null) {
     for (const { day, hours } of dayHours) {
       if (hours <= 0) continue;
       for (const personId of personIds) {
         const key = `${day}|${personId}`;
-        const entry = load.get(key) ?? { day, personId, totalHours: 0, parts: [] };
+        const entry = load.get(key) ?? { day, personId, totalHours: 0, capacity: dayCapacity(day, personId, team), reason: dayOffReason(day, personId, team), parts: [] };
         entry.totalHours += hours;
         const part = entry.parts.find((p) => p.client === client);
         if (part) part.hours += hours;
@@ -163,7 +169,7 @@ export function findOverloads(own: PlannedOccurrence[], others: OtherOccurrence[
   for (const occ of own) add(peopleOf(occ.assignees), occ.dayHours, null);
   for (const o of others) add(peopleOf(o.assignees), o.dayHours, o.clientName);
   return [...load.values()]
-    .filter((e) => e.totalHours > HOURS_PER_DAY + 1e-9)
+    .filter((e) => e.totalHours > e.capacity + 1e-9)
     .map((e) => ({ ...e, totalHours: Math.round(e.totalHours * 10) / 10, parts: e.parts.map((p) => ({ ...p, hours: Math.round(p.hours * 10) / 10 })) }))
     .sort((a, b) => a.day.localeCompare(b.day));
 }

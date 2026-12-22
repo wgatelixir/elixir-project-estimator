@@ -4,13 +4,15 @@ import { useState } from "react";
 import type { Locale, TeamState } from "@/lib/types";
 import { formatPlannedDate } from "@/lib/planning";
 import { computeOccupancy, occupancyColumns, occupancyPct, type OccupancyItem, type OccupancyPeriod } from "@/lib/occupancy";
+import { periodCapacity } from "@/lib/availability";
+import { isWorkingDay } from "@/lib/holidays";
 import { ChevronLeft, ChevronRight, iconProps } from "@/components/ui/icons";
 
 const TEXT = {
   title: { en: "Occupancy per person", nl: "Bezettingsgraad per persoon" },
   intro: {
-    en: "Planned hours as a share of a full working week: 8 hours per weekday, 40 per week (a month = its weekdays x 8). Team has no availability, so leave, part-time work and public holidays are not taken off. Only named people count.",
-    nl: "Geplande uren als percentage van een volle werkweek: 8 uur per werkdag, 40 per week (een maand = de werkdagen x 8). Team kent geen beschikbaarheid, dus verlof, parttime en feestdagen worden er niet af gehaald. Alleen genoemde personen tellen mee.",
+    en: "Planned hours as a share of what a person can work: 8 hours per working day. Weekends, Dutch public holidays and the vacation entered on the Team page are taken off; part-time work is not modelled. Only named people count.",
+    nl: "Geplande uren als percentage van wat iemand kan werken: 8 uur per werkdag. Weekenden, Nederlandse feestdagen en de vakantie die op de Team-pagina staat gaan eraf; parttime werken is niet ingebouwd. Alleen genoemde personen tellen mee.",
   },
   day: { en: "Day", nl: "Dag" },
   week: { en: "Week", nl: "Week" },
@@ -114,7 +116,7 @@ export function OccupancyPanel({ items, team, locale }: { items: OccupancyItem[]
               <tr>
                 <th className="sticky left-0 bg-white px-1 py-0.5 text-left font-medium text-slate-500">{tx("person", locale)}</th>
                 {columns.map((c) => (
-                  <th key={c.key} className={`px-1 py-0.5 text-center font-medium ${c.capacity === 0 ? "text-slate-300" : "text-slate-500"}`}>
+                  <th key={c.key} className={`px-1 py-0.5 text-center font-medium ${period === "day" && !isWorkingDay(c.key) ? "text-slate-300" : "text-slate-500"}`}>
                     {colLabel(c)}
                   </th>
                 ))}
@@ -124,7 +126,7 @@ export function OccupancyPanel({ items, team, locale }: { items: OccupancyItem[]
             <tbody>
               {rows.map((r) => {
                 const total = [...r.cells.values()].reduce((sum, c) => sum + c.hours, 0);
-                const cap = columns.reduce((sum, c) => sum + c.capacity, 0);
+                const cap = columns.reduce((sum, c) => sum + periodCapacity(c.days, r.personId, team), 0);
                 const totalPct = occupancyPct(total, cap);
                 return (
                   <tr key={r.personId} data-testid="occupancy-row">
@@ -132,12 +134,13 @@ export function OccupancyPanel({ items, team, locale }: { items: OccupancyItem[]
                     {columns.map((c) => {
                       const cell = r.cells.get(c.key);
                       const hours = cell?.hours ?? 0;
-                      const pct = occupancyPct(hours, c.capacity);
+                      const capacity = periodCapacity(c.days, r.personId, team);
+                      const pct = occupancyPct(hours, capacity);
                       return (
                         <td
                           key={c.key}
                           data-testid="occupancy-cell"
-                          title={cell ? `${fmt(hours)} h${pct !== null ? ` / ${fmt(c.capacity)} h = ${Math.round(pct * 100)}%` : ""} - ${cell.sources.map((s) => `${s.label} ${fmt(s.hours)} h`).join(" + ")}` : undefined}
+                          title={cell ? `${fmt(hours)} h${pct !== null ? ` / ${fmt(capacity)} h = ${Math.round(pct * 100)}%` : " (day off)"} - ${cell.sources.map((s) => `${s.label} ${fmt(s.hours)} h`).join(" + ")}` : undefined}
                           className={`min-w-[34px] rounded px-1 py-0.5 text-center ${tone(pct, hours)}`}
                         >
                           {hours > 0 && (view === "pct" && pct !== null ? `${Math.round(pct * 100)}%` : `${fmt(hours)}h`)}

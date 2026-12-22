@@ -510,11 +510,22 @@ export interface TeamRoleRecord {
 }
 
 /** A colleague who can be put on an activity; `roleId` is the role they normally fill. */
+/** A period one person is away (vacation, leave); both ends included. Capacity only - never changes hours or price. */
+export interface Absence {
+  id: string;
+  /** "YYYY-MM-DD" */
+  from: string;
+  /** "YYYY-MM-DD", on or after `from` */
+  to: string;
+  label?: string;
+}
+
 export interface TeamMemberRecord {
   id: string;
   name: string;
   roleId: string | null;
   archived: boolean;
+  absences: Absence[];
 }
 
 export interface TeamState {

@@ -6,6 +6,7 @@ import type { EstimationState, Locale, TeamState } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { formatHours } from "@/lib/format";
 import { computeCapacity, HOURS_PER_DAY, type CapacityRow } from "@/lib/capacity";
+import { DAY_OFF_TEXT } from "@/lib/availability";
 import { allOccurrences, formatMonthLabel, formatPlannedDate } from "@/lib/planning";
 import type { OtherOccurrence } from "@/lib/otherPlanning";
 import { OccupancyPanel } from "@/components/OccupancyPanel";
@@ -97,10 +98,11 @@ export function CapacityPanel({ estimationId, data, team, locale }: { estimation
           <ul className="list-disc space-y-0.5 pl-5">
             {report.overbooked.map((o) => (
               <li key={`${o.personId}-${o.date}`}>
-                {t(s.overbooked, locale)
+                {t(o.reason ? s.overbookedOff : s.overbooked, locale)
                   .replace("{name}", personName(team, o.personId) ?? t(s.removed, locale))
                   .replace("{hours}", hrs(o.hours))
                   .replace("{date}", formatPlannedDate(o.date, locale))
+                  .replace("{reason}", o.reason ? t(DAY_OFF_TEXT[o.reason], locale) : "")
                   .replace("{limit}", hrs(HOURS_PER_DAY))}
               </li>
             ))}
