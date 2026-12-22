@@ -417,6 +417,12 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
       items={occupancies}
       team={team}
       locale="en"
+      year={year}
+      month={month}
+      onMonthChange={(y, m) => {
+        setYear(y);
+        setMonth(m);
+      }}
     />
     </div>
   );

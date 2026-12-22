@@ -44,21 +44,43 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10);
  * given, over their capacity. Used on the dashboard calendar (all proposals) and on an estimation's
  * Staffing tab (this proposal plus the others).
  */
-export function OccupancyPanel({ items, team, locale }: { items: OccupancyItem[]; team: TeamState; locale: Locale }) {
+export function OccupancyPanel({
+  items,
+  team,
+  locale,
+  year: controlledYear,
+  month: controlledMonth,
+  onMonthChange,
+}: {
+  items: OccupancyItem[];
+  team: TeamState;
+  locale: Locale;
+  /** When given (with onMonthChange), the month is owned by the parent - the dashboard keeps its calendar and this panel on the same month. */
+  year?: number;
+  month?: number;
+  onMonthChange?: (year: number, month: number) => void;
+}) {
   const now = new Date();
   const [period, setPeriod] = useState<OccupancyPeriod>("week");
   const [view, setView] = useState<"pct" | "hours">("pct");
-  const [year, setYear] = useState(now.getUTCFullYear());
-  const [month, setMonth] = useState(now.getUTCMonth());
+  const [ownYear, setOwnYear] = useState(now.getUTCFullYear());
+  const [ownMonth, setOwnMonth] = useState(now.getUTCMonth());
+  const linked = controlledYear !== undefined && controlledMonth !== undefined && onMonthChange !== undefined;
+  const year = linked ? controlledYear : ownYear;
+  const month = linked ? controlledMonth : ownMonth;
   const columns = occupancyColumns(period, year, month);
   const occupancy = computeOccupancy(items, period, columns);
   const rows = [...occupancy.entries()]
     .map(([personId, cells]) => ({ personId, cells, name: team.members.find((m) => m.id === personId)?.name ?? "?" }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const step = (delta: number) => {
-    const d = new Date(Date.UTC(year, month + (period === "month" ? 6 * delta : delta), 1));
-    setYear(d.getUTCFullYear());
-    setMonth(d.getUTCMonth());
+    // Linked to a calendar: always one month at a time, so both keep showing the same month.
+    const d = new Date(Date.UTC(year, month + (period === "month" && !linked ? 6 * delta : delta), 1));
+    if (linked) onMonthChange(d.getUTCFullYear(), d.getUTCMonth());
+    else {
+      setOwnYear(d.getUTCFullYear());
+      setOwnMonth(d.getUTCMonth());
+    }
   };
   const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const colLabel = (c: { key: string; start: string }) =>

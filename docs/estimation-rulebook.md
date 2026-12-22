@@ -586,7 +586,10 @@ proposal plus the others, tooltip = which proposal the hours come from). A "Show
 column follows the switch (share of the whole shown period's capacity, or its hours; the tooltip has
 both). A weekend day has no capacity, so it shows hours in either mode. Colours: sky < 50%, green
 50-90%, amber 90-100%, red > 100% (or any hours in a weekend day). Day view = the month, week view =
-the weeks touching it, month view = six months from it. Capacity per person follows "Public holidays and
+the weeks touching it, month view = six months from it. On the dashboard the occupancy panel and the
+calendar share one month (2026-12-22): the arrows of either move both, and the occupancy arrows then step
+one month at a time in every view; on the Staffing tab (no calendar) the panel keeps its own month and
+steps six months in the month view. Capacity per person follows "Public holidays and
 vacation" below (changed 2026-12-22). Limits: part-time work is not modelled (no per-person weekly
 hours), only named people count, and only occurrences with a date.
 
