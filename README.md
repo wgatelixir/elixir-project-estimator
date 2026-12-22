@@ -130,6 +130,13 @@ data as one object, with fields `estimation`, `projectManagement`,
 TypeScript interface `EstimationExport` in `src/lib/export/model.ts` is the
 schema. Bump `schemaVersion` on any breaking change.
 
+**Planning in the JSON export (2026-12-22):** for the finance dashboard the JSON also carries
+`planning.sessions` (one entry per occurrence: date or month, hours per person, the days it occupies
+and the people/roles picked) and `hoursByMonth` per one-off workstream (planned hours per month, excl.
+PM; unplanned hours are not in it). `estimation.opportunityPhase` and `closedWon` are included too.
+Planning switched off = `planning.enabled: false` and no sessions. All additive, so `schemaVersion`
+stays 1. The Excel export does not carry the planning.
+
 ## Local development
 
 Requires Node 20+ and a Postgres database.
