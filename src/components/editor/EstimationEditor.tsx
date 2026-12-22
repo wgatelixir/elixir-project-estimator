@@ -414,7 +414,7 @@ export function EstimationEditor({ initial, team: initialTeam }: { initial: Esti
   // Exports what's on screen (incl. unsaved edits), not the last saved version.
   function handleExport(format: "xlsx" | "json") {
     const exportMeta = { id: initial.id, ...meta };
-    const model = buildEstimationExport(exportMeta, data);
+    const model = buildEstimationExport(exportMeta, data, new Date(), team);
     const blob =
       format === "xlsx"
         ? new Blob([estimationToXlsx(model) as BlobPart], {

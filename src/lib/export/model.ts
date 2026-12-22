@@ -17,7 +17,9 @@ import {
   lineItemRate,
   thirdPartyLineItemHours,
 } from "../calculations";
-import type { CustomWorkstreamType, DealStage, EstimationState, LineActivityType, EstimationStatus, LocalizedString, ProjectPhase } from "../types";
+import { allOccurrences } from "../planning";
+import { personName, roleName } from "../teamUtils";
+import type { CustomWorkstreamType, OpportunityPhase, TeamState, DealStage, EstimationState, LineActivityType, EstimationStatus, LocalizedString, ProjectPhase } from "../types";
 
 export const EXPORT_FORMAT = "elixir-estimation-export";
 export const EXPORT_SCHEMA_VERSION = 1;
@@ -81,6 +83,36 @@ export interface ExportWorkstream {
   totalPrice: number;
   /** Includes one "Project management" line, so the lines add up to totalPrice. */
   lines: ExportLine[];
+  /** Planned hours per "YYYY-MM" (all people together, excl. PM). Only for one-off workstreams with something planned; anything without a date or month is left out. */
+  hoursByMonth?: Record<string, number>;
+}
+
+/** One person slot on a planned session. All null = nobody picked yet; `name` null with a `role` = only the role is picked. */
+export interface ExportPerson {
+  personId: string | null;
+  name: string | null;
+  role: string | null;
+}
+
+/** One occurrence of an activity line on the Planning tab (standard and client-specific workstreams; integrations have no planning). */
+export interface ExportSession {
+  workstreamKey: string;
+  lineId: string;
+  /** 0-based. */
+  occurrence: number;
+  activity: ExportActivity;
+  topic: string;
+  /** "YYYY-MM-DD"; null while only a month is planned, or nothing yet. */
+  date: string | null;
+  endDate: string | null;
+  /** "YYYY-MM": the date's month, else the planned month; null = not planned. */
+  month: string | null;
+  hoursPerPerson: number;
+  peopleCount: number;
+  /** The days it occupies with the hours per person on each; empty while there is no date. */
+  days: { date: string; hours: number }[];
+  /** Who is picked; can be shorter (or longer) than peopleCount. */
+  people: ExportPerson[];
 }
 
 export interface ExportSubscription {
@@ -103,7 +135,11 @@ export interface EstimationExport {
     projectName: string | null;
     ownerName: string | null;
     status: EstimationStatus;
+    opportunityPhase?: OpportunityPhase;
+    closedWon?: boolean;
   };
+  /** The Planning tab. `enabled: false` = Planning is switched off; sessions is then empty. */
+  planning: { enabled: boolean; sessions: ExportSession[] };
   projectManagement: { percent: number; hourlyRate: number };
   workstreams: ExportWorkstream[];
   subscriptions: ExportSubscription[];
@@ -128,6 +164,8 @@ export interface ExportMeta {
   projectName: string;
   ownerName: string;
   status: EstimationStatus;
+  opportunityPhase?: OpportunityPhase;
+  closedWon?: boolean;
 }
 
 /** Rounds away float noise (e.g. 94.94999999) without hiding real fractions. */
@@ -141,7 +179,7 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
 
-export function buildEstimationExport(meta: ExportMeta, data: EstimationState, now = new Date()): EstimationExport {
+export function buildEstimationExport(meta: ExportMeta, data: EstimationState, now = new Date(), team: TeamState = { roles: [], members: [] }): EstimationExport {
   const locale = data.locale;
   const name = (l: LocalizedString) => l[locale] || l.en;
   const totals = computeEstimationTotals(data);
@@ -293,6 +331,39 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
     workstreams.push(workstream(totals.elixirSync, lines));
   }
 
+  const sessions: ExportSession[] = !data.planningEnabled
+    ? []
+    : allOccurrences(data).map((o) => ({
+        workstreamKey: o.wsKey,
+        lineId: o.itemId,
+        occurrence: o.occurrenceIndex,
+        activity: o.activity,
+        topic: name(o.topic),
+        date: o.date,
+        endDate: o.endDate,
+        month: o.month,
+        hoursPerPerson: o.slotHours,
+        peopleCount: o.peopleCount,
+        days: o.dayHours.map((d) => ({ date: d.day, hours: d.hours })),
+        people: o.assignees
+          .filter((a) => a.personId || a.roleId)
+          .map((a) => ({ personId: a.personId, name: personName(team, a.personId), role: roleName(team, a.roleId) })),
+      }));
+
+  // Retainer lines carry their hours as a total over all months on one date, so they get no monthly split.
+  for (const w of workstreams) {
+    if (w.billing === "retainer") continue;
+    const byMonth: Record<string, number> = {};
+    const add = (month: string, hours: number) => (byMonth[month] = (byMonth[month] ?? 0) + hours);
+    for (const s of sessions) {
+      if (s.workstreamKey !== w.key || !s.month) continue;
+      if (s.days.length === 0) add(s.month, s.hoursPerPerson * s.peopleCount);
+      else for (const d of s.days) add(d.date.slice(0, 7), d.hours * s.peopleCount);
+    }
+    const months = Object.keys(byMonth).sort();
+    if (months.length > 0) w.hoursByMonth = Object.fromEntries(months.map((m) => [m, round(byMonth[m])]));
+  }
+
   return {
     format: EXPORT_FORMAT,
     schemaVersion: EXPORT_SCHEMA_VERSION,
@@ -305,7 +376,10 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
       projectName: meta.projectName || null,
       ownerName: meta.ownerName || null,
       status: meta.status,
+      opportunityPhase: meta.opportunityPhase,
+      closedWon: meta.closedWon,
     },
+    planning: { enabled: !!data.planningEnabled, sessions },
     projectManagement: { percent: data.pmPercent, hourlyRate: data.pmRate },
     workstreams,
     subscriptions: totals.subscriptions
