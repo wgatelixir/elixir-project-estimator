@@ -588,6 +588,7 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
               )}
               {activeTab === PLANNING_TAB_ID && (
                 <PlanningPage
+                  estimationId={initial.id}
                   data={data}
                   onChangeWorkstream={updateWorkstream}
                   onChangePlanningEnabled={setPlanningEnabled}

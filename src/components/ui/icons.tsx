@@ -11,6 +11,7 @@ export {
   Calculator,
   Calendar,
   CalendarOff,
+  TriangleAlert,
   Check,
   ChevronDown,
   ChevronLeft,

@@ -15,7 +15,9 @@ import {
   type OccurrenceRef,
   type PlannedOccurrence,
 } from "@/lib/planning";
-import { ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
+import { occurrenceDays, type OtherOccurrence, type PlanningConflict } from "@/lib/otherPlanning";
+import { OPPORTUNITY_PHASE_STYLES } from "@/lib/style";
+import { TriangleAlert, ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
 
 interface DayCell {
   date: string;
@@ -73,6 +75,8 @@ export function PlanningCalendar({
   onUnschedule,
   onReschedule,
   onSchedule,
+  others = [],
+  conflicts = [],
   team,
   locale,
 }: {
@@ -85,6 +89,10 @@ export function PlanningCalendar({
   onReschedule: (occurrence: OccurrenceRef, deltaDays: number) => void;
   /** An occurrence that so far only had a month is dropped on a specific day. */
   onSchedule: (occurrence: OccurrenceRef, date: string) => void;
+  /** Occurrences of the other estimations, drawn read-only under this one's own (empty = overlay off). */
+  others?: OtherOccurrence[];
+  /** Same person named here and in another estimation on the same day (see findConflicts). */
+  conflicts?: PlanningConflict[];
   team: TeamState;
   locale: Locale;
 }) {
@@ -136,6 +144,64 @@ export function PlanningCalendar({
     }
   }
 
+  // Other estimations: the same day-by-day expansion, read-only.
+  const otherByDate = new Map<string, OtherOccurrence[]>();
+  const otherMonthOnly: OtherOccurrence[] = [];
+  for (const occ of others) {
+    if (!matchesFilter(occ.activity)) continue;
+    if (!occ.date) {
+      if (occ.month === `${year}-${String(month + 1).padStart(2, "0")}`) otherMonthOnly.push(occ);
+      continue;
+    }
+    for (const d of occurrenceDays(occ.date, occ.endDate)) {
+      const list = otherByDate.get(d) ?? [];
+      list.push(occ);
+      otherByDate.set(d, list);
+    }
+  }
+  const conflictedOwn = new Set(conflicts.map((c) => `${c.own.itemId}|${c.own.occurrenceIndex}|${c.day}`));
+  const conflictedOthers = new Set(conflicts.map((c) => c.other));
+  const MAX_OTHERS_PER_DAY = 3;
+  const peopleNames = (o: OtherOccurrence) =>
+    o.assignees.map((a) => personName(team, a.personId) ?? roleName(team, a.roleId)).filter((n): n is string => !!n);
+  const otherTitle = (o: OtherOccurrence) =>
+    [
+      o.clientName + (o.projectName ? ` - ${o.projectName}` : ""),
+      t(OPPORTUNITY_PHASE_STYLES[o.opportunityPhase].label, locale),
+      t(o.wsLabel, locale),
+      o.topic[locale],
+      o.date ? (o.endDate && o.endDate !== o.date ? `${formatPlannedDate(o.date, locale)} – ${formatPlannedDate(o.endDate, locale)}` : formatPlannedDate(o.date, locale)) : o.month,
+      peopleNames(o).join(", "),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  function otherChip(o: OtherOccurrence, key: string) {
+    const style = ACTIVITY_STYLES[classifyActivity(o.activity)];
+    const clash = conflictedOthers.has(o);
+    const who = peopleNames(o);
+    return (
+      <a
+        key={key}
+        href={`/estimations/${o.estimationId}`}
+        target="_blank"
+        rel="noreferrer"
+        title={`${otherTitle(o)} - ${t(s.openProposalTitle, locale)}`}
+        className={`flex items-start gap-1 rounded border border-dashed px-1 py-0.5 text-[10px] leading-snug hover:bg-slate-100 ${
+          clash ? "border-amber-500 bg-amber-50 text-amber-900" : "border-slate-300 bg-slate-50 text-slate-600"
+        }`}
+      >
+        <span className={`mt-[3px] h-1.5 w-1.5 flex-shrink-0 rounded-full ${OPPORTUNITY_PHASE_STYLES[o.opportunityPhase].dot}`} />
+        <span className="min-w-0 whitespace-normal break-words">
+          <span className="font-semibold">{o.clientName}</span>
+          <span className="block">
+            {t(style.label, locale)} · {o.topic[locale]}
+          </span>
+          {who.length > 0 && <span className="block opacity-70">{who.join(", ")}</span>}
+        </span>
+      </a>
+    );
+  }
+
   const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", {
     month: "long",
     year: "numeric",
@@ -144,7 +210,10 @@ export function PlanningCalendar({
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
   // Occurrences planned in this month without a date yet: shown as a strip under the grid, and dragged onto a day to give them one.
   const monthOnly = occurrences.filter((occ) => !occ.date && occ.month === monthPrefix && matchesFilter(occ.activity));
-  const hasAnyThisMonth = monthOnly.length > 0 || [...byDate.keys()].some((date) => date.startsWith(monthPrefix));
+  const hasAnyThisMonth =
+    monthOnly.length > 0 ||
+    otherMonthOnly.length > 0 ||
+    [...byDate.keys(), ...otherByDate.keys()].some((date) => date.startsWith(monthPrefix));
 
   function handleDrop(e: DragEvent<HTMLDivElement>, date: string) {
     e.preventDefault();
@@ -250,7 +319,8 @@ export function PlanningCalendar({
                     .map((a) => [personName(team, a.personId), roleName(team, a.roleId)].filter(Boolean).join(" - "))
                     .filter(Boolean)
                     .join(", ");
-                  const title = `${t(style.label, locale)}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${assignee ? ` · ${assignee}` : ""}`;
+                  const clash = conflictedOwn.has(`${occ.itemId}|${occ.occurrenceIndex}|${occ.cellDate}`);
+                  const title = `${clash ? "⚠ " : ""}${t(style.label, locale)}${rangeTitle} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${assignee ? ` · ${assignee}` : ""}`;
                   return (
                     <div
                       key={`${occ.itemId}-${occ.occurrenceIndex}-${occ.rangeStart}`}
@@ -260,11 +330,16 @@ export function PlanningCalendar({
                         e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload));
                         e.dataTransfer.effectAllowed = "move";
                       }}
-                      className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge}`}
+                      className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge} ${
+                        clash ? "ring-2 ring-amber-500" : ""
+                      }`}
                       title={title}
                     >
                       <span className="min-w-0 whitespace-normal break-words">
-                        <span className="font-semibold">{t(style.label, locale)}</span>
+                        <span className="font-semibold">
+                          {clash && <TriangleAlert size={10} className="mr-0.5 inline text-amber-600" />}
+                          {t(style.label, locale)}
+                        </span>
                         <span className="block">{occ.topic[locale]}</span>
                         {who && <span className="block opacity-70">{who}</span>}
                       </span>
@@ -278,11 +353,32 @@ export function PlanningCalendar({
                     </div>
                   );
                 })}
+                {(otherByDate.get(cell.date) ?? []).slice(0, MAX_OTHERS_PER_DAY).map((o, i) => otherChip(o, `o-${o.estimationId}-${i}-${o.topic.en}`))}
+                {(otherByDate.get(cell.date)?.length ?? 0) > MAX_OTHERS_PER_DAY && (
+                  <div
+                    className="px-1 text-[10px] text-slate-500"
+                    title={(otherByDate.get(cell.date) ?? []).map(otherTitle).join("\n")}
+                  >
+                    {t(s.othersMore, locale).replace("{n}", String((otherByDate.get(cell.date)?.length ?? 0) - MAX_OTHERS_PER_DAY))}
+                  </div>
+                )}
               </div>
             </div>
           );
         })}
       </div>
+      {otherMonthOnly.length > 0 && (
+        <div className="mt-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-2">
+          <div className="mb-1.5 text-[11px] font-semibold text-slate-600">{t(s.othersMonthOnlyTitle, locale)}</div>
+          <div className="flex flex-wrap gap-1.5">
+            {otherMonthOnly.map((o, i) => (
+              <div key={`om-${o.estimationId}-${i}`} className="max-w-[260px]">
+                {otherChip(o, `omc-${o.estimationId}-${i}`)}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {monthOnly.length > 0 && (
         <div className="mt-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 p-2" data-testid="month-only-strip">
           <div className="mb-1.5 text-[11px] font-semibold text-amber-800">{t(s.monthOnlyStripTitle, locale)}</div>

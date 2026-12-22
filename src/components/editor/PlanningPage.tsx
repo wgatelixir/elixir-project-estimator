@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Assignee, EstimationState, LineActivityType, Locale, LocalizedString, OpportunityPhase, StandardWorkstream, TeamState } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
 import { ACTIVITY_STYLES, CUSTOM_ACTIVITY_LEGEND, classifyActivity, type ActivityBand } from "@/lib/style";
@@ -35,8 +35,10 @@ import {
 import { AssigneePicker } from "./AssigneePicker";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
+import { findConflicts, type OtherOccurrence } from "@/lib/otherPlanning";
+import { personName } from "@/lib/teamUtils";
 import { PlanningGantt } from "./PlanningGantt";
-import { Calendar, CalendarOff, ChevronDown, ChevronUp, Link2, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
+import { Calendar, CalendarOff, TriangleAlert, ChevronDown, ChevronUp, Link2, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
 
 /** True when `occ`'s scheduled span (a single day, or a date range) covers `todayIso`. Unscheduled occurrences never do. */
 function includesToday(occ: PlannedOccurrence, todayIso: string): boolean {
@@ -317,6 +319,7 @@ type SortField = "activity" | "topic" | "date";
  * turning it off doesn't require leaving the tab first.
  */
 export function PlanningPage({
+  estimationId,
   data,
   onChangeWorkstream,
   onChangePlanningEnabled,
@@ -326,6 +329,8 @@ export function PlanningPage({
   team,
   locale,
 }: {
+  /** This estimation's own id - left out of the "other proposals" overlay. */
+  estimationId: string;
   data: EstimationState;
   onChangeWorkstream: (key: string, next: StandardWorkstream) => void;
   onChangePlanningEnabled: (enabled: boolean) => void;
@@ -355,6 +360,32 @@ export function PlanningPage({
   const locked = opportunityPhase === "CONTRACT_SENT" || opportunityPhase === "CLOSED_WON" || closedWon;
 
   const occurrences = useMemo(() => allOccurrences(data), [data]);
+
+  // The planning of the other estimations (read-only overlay on the calendar), fetched when this tab opens; "Refresh" fetches again.
+  const [showOthers, setShowOthers] = useState(true);
+  const [others, setOthers] = useState<OtherOccurrence[]>([]);
+  const [othersStatus, setOthersStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [othersReload, setOthersReload] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/planning/others?exclude=${encodeURIComponent(estimationId)}`)
+      .then((r) => (r.ok ? (r.json() as Promise<OtherOccurrence[]>) : Promise.reject(new Error(String(r.status)))))
+      .then((list) => {
+        if (cancelled) return;
+        setOthers(list);
+        setOthersStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setOthersStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [estimationId, othersReload]);
+  const shownOthers = useMemo(() => (showOthers ? others : []), [showOthers, others]);
+  const conflicts = useMemo(() => findConflicts(occurrences, shownOthers), [occurrences, shownOthers]);
+  const monthKey = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+  const othersThisMonth = shownOthers.filter((o) => o.month === monthKey).length;
 
   // Distinct workstreams/activity types actually present among all occurrences
   // (not just the filtered ones), in a stable order, so the filter pills
@@ -891,6 +922,52 @@ export function PlanningPage({
 
       <GroupCard title={t(s.calendarTitle, locale)} collapsible id="planning.calendar" tone="rose">
         <div className="p-3">
+          <div className="mb-3 space-y-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+              <label className="flex cursor-pointer items-center gap-1.5 font-medium">
+                <input type="checkbox" checked={showOthers} onChange={(e) => setShowOthers(e.target.checked)} />
+                {t(s.othersToggle, locale)}
+              </label>
+              {showOthers && othersStatus === "loading" && <span className="text-slate-400">{t(s.othersLoading, locale)}</span>}
+              {showOthers && othersStatus === "error" && <span className="text-red-600">{t(s.othersError, locale)}</span>}
+              {showOthers && othersStatus === "ready" && (
+                <span className="text-slate-400">{t(s.othersCountThisMonth, locale).replace("{n}", String(othersThisMonth))}</span>
+              )}
+              {showOthers && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOthersStatus("loading");
+                    setOthersReload((n) => n + 1);
+                  }}
+                  className="flex items-center gap-1 text-slate-500 hover:text-brand-indigo"
+                >
+                  <RefreshCw size={12} /> {t(s.othersRefresh, locale)}
+                </button>
+              )}
+            </div>
+            {showOthers && <p className="text-[11px] text-slate-400">{t(s.othersHint, locale)}</p>}
+            {conflicts.length > 0 && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900" data-testid="planning-conflicts">
+                <div className="mb-1 flex items-center gap-1 font-semibold">
+                  <TriangleAlert size={12} /> {t(s.conflictsTitle, locale)}
+                </div>
+                <ul className="space-y-0.5">
+                  {conflicts.slice(0, 8).map((c, i) => (
+                    <li key={`${c.day}-${c.personId}-${c.own.itemId}-${c.own.occurrenceIndex}-${i}`}>
+                      {t(s.conflictLine, locale)
+                        .replace("{person}", personName(team, c.personId) ?? "?")
+                        .replace("{client}", c.other.clientName)
+                        .replace("{date}", formatPlannedDate(c.day, locale))
+                        .replace("{other}", c.other.topic[locale])
+                        .replace("{own}", c.own.topic[locale])}
+                    </li>
+                  ))}
+                </ul>
+                {conflicts.length > 8 && <div className="mt-0.5 opacity-70">{t(s.conflictsMore, locale).replace("{n}", String(conflicts.length - 8))}</div>}
+              </div>
+            )}
+          </div>
           <PlanningCalendar
             year={viewYear}
             month={viewMonth}
@@ -900,6 +977,8 @@ export function PlanningPage({
             onUnschedule={(ref) => unscheduleFully(ref)}
             onReschedule={(ref, date) => reschedule(ref, date)}
             onSchedule={(ref, date) => scheduleOn(ref, date)}
+            others={shownOthers}
+            conflicts={conflicts}
             team={team}
             locale={locale}
           />

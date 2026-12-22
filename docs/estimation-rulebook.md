@@ -476,6 +476,32 @@ never changes hours or price.
   Project Management line and assign it as usual.
 - Not shown in the client-facing Proposal Summary/PDF (it has no team section).
 
+### Planning: other proposals on the calendar (2026-12-22)
+
+To avoid planning the same day twice across proposals, the Planning tab's calendar can
+overlay what the **other estimations in this environment** already have planned
+(`src/lib/otherPlanning.ts`, API `GET /api/planning/others?exclude=<id>`). Read-only; planning
+aid only, nothing changes hours or price.
+
+- **What is shown**: every dated occurrence (start-end ranges on every day) and every month-only
+  occurrence of every other estimation with Planning switched on, except opportunities in
+  **Closed lost**. A grey dashed block per occurrence: client, activity, topic and the people;
+  a dot in the opportunity-phase colour, and a click opens that proposal in a new tab. Max. 3
+  per day, then "+N more" (hover for the list). Month-only ones sit in a strip under the grid.
+  The activity filter above the calendar applies to them too; a checkbox turns the overlay off.
+- **Double bookings**: a person named on an occurrence of this proposal **and** of another one on
+  the same day gets an amber warning on both blocks plus a list above the calendar. Only named
+  *people* count, not roles ("Technical consultant" is too coarse). Check the project team
+  (Cover/Rates) is filled in, otherwise a line only carries a role and no conflict can be seen.
+- **Limits, on purpose left as is**: it is tentative information (an early-phase proposal may
+  never happen - hence the phase dot); it shows what is *saved* in the other estimations, loaded
+  when the tab opens ("Refresh" loads again); no capacity or hours-per-day check (Team has no
+  availability field, see the Staffing section); estimations with Planning off are invisible.
+- The server runs the same soft migrations as the editor (`migrateAssignees`,
+  `migrateActivityTypes`, `applyDefaultRoles`) on every other estimation, so one that was never
+  re-saved reads the same here as in its own editor. The whole list is built per request from the
+  stored JSON; fine at this size, cache or index it if the number of estimations grows a lot.
+
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 
 A "Staffing" (Bezetting) tab, always shown (not tied to the Planning toggle:
