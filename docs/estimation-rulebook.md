@@ -493,10 +493,18 @@ aid only, nothing changes hours or price.
   the same day gets an amber warning on both blocks plus a list above the calendar. Only named
   *people* count, not roles ("Technical consultant" is too coarse). Check the project team
   (Cover/Rates) is filled in, otherwise a line only carries a role and no conflict can be seen.
+- **Hours per day** (added the same day): a named person with more than 8 hours
+  (`HOURS_PER_DAY`) on one day across this proposal and the others together gets a second
+  warning ("12 h planned on 15 Dec: this proposal 6 h + Client B 6 h"). Hours = the person's slot
+  of the occurrence (standard effort + complexity, x months on retainers), the same as the Staffing
+  tab; a range's hours are spread evenly over its weekdays (a one-day session sits on its day).
+  Only days where another proposal contributes are listed - overbooking inside this proposal
+  alone stays on the Staffing tab, which still puts hours on the start day. 8 h is a rule of thumb:
+  Team has no availability field.
 - **Limits, on purpose left as is**: it is tentative information (an early-phase proposal may
   never happen - hence the phase dot); it shows what is *saved* in the other estimations, loaded
-  when the tab opens ("Refresh" loads again); no capacity or hours-per-day check (Team has no
-  availability field, see the Staffing section); estimations with Planning off are invisible.
+  when the tab opens ("Refresh" loads again); no real availability (part-timers, leave): Team has no
+  availability field, see the Staffing section; estimations with Planning off are invisible.
 - The server runs the same soft migrations as the editor (`migrateAssignees`,
   `migrateActivityTypes`, `applyDefaultRoles`) on every other estimation, so one that was never
   re-saved reads the same here as in its own editor. The whole list is built per request from the

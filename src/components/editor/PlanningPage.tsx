@@ -35,7 +35,7 @@ import {
 import { AssigneePicker } from "./AssigneePicker";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
-import { findConflicts, type OtherOccurrence } from "@/lib/otherPlanning";
+import { findConflicts, findOverloads, slotHoursByLine, type OtherOccurrence } from "@/lib/otherPlanning";
 import { personName } from "@/lib/teamUtils";
 import { PlanningGantt } from "./PlanningGantt";
 import { Calendar, CalendarOff, TriangleAlert, ChevronDown, ChevronUp, Link2, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
@@ -384,6 +384,7 @@ export function PlanningPage({
   }, [estimationId, othersReload]);
   const shownOthers = useMemo(() => (showOthers ? others : []), [showOthers, others]);
   const conflicts = useMemo(() => findConflicts(occurrences, shownOthers), [occurrences, shownOthers]);
+  const overloads = useMemo(() => findOverloads(occurrences, slotHoursByLine(data), shownOthers), [occurrences, data, shownOthers]);
   const monthKey = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
   const othersThisMonth = shownOthers.filter((o) => o.month === monthKey).length;
 
@@ -947,6 +948,26 @@ export function PlanningPage({
               )}
             </div>
             {showOthers && <p className="text-[11px] text-slate-400">{t(s.othersHint, locale)}</p>}
+            {overloads.length > 0 && (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900" data-testid="planning-overloads">
+                <div className="mb-1 flex items-center gap-1 font-semibold">
+                  <TriangleAlert size={12} /> {t(s.overloadTitle, locale)}
+                </div>
+                <ul className="space-y-0.5">
+                  {overloads.slice(0, 8).map((o) => (
+                    <li key={`${o.day}-${o.personId}`}>
+                      {t(s.overloadLine, locale)
+                        .replace("{person}", personName(team, o.personId) ?? "?")
+                        .replace("{total}", String(o.totalHours))
+                        .replace("{date}", formatPlannedDate(o.day, locale))
+                        .replace("{parts}", o.parts.map((p) => `${p.client ?? t(s.overloadThisProposal, locale)} ${p.hours} u`.replace(" u", locale === "nl" ? " u" : " h")).join(" + "))}
+                    </li>
+                  ))}
+                </ul>
+                {overloads.length > 8 && <div className="mt-0.5 opacity-70">{t(s.conflictsMore, locale).replace("{n}", String(overloads.length - 8))}</div>}
+                <div className="mt-1 opacity-70">{t(s.overloadHint, locale)}</div>
+              </div>
+            )}
             {conflicts.length > 0 && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900" data-testid="planning-conflicts">
                 <div className="mb-1 flex items-center gap-1 font-semibold">

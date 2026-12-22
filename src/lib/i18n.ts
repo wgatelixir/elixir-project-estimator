@@ -263,6 +263,16 @@ export const UI_STRINGS = {
       en: "{person} is also planned at {client} on {date}: {other} (this proposal: {own})",
       nl: "{person} staat op {date} ook gepland bij {client}: {other} (dit proposal: {own})",
     },
+    overloadTitle: { en: "More than 8 hours in one day", nl: "Meer dan 8 uur op één dag" },
+    overloadLine: {
+      en: "{person} has {total} h planned on {date}: {parts}",
+      nl: "{person} heeft op {date} {total} u gepland: {parts}",
+    },
+    overloadThisProposal: { en: "this proposal", nl: "dit proposal" },
+    overloadHint: {
+      en: "Rule of thumb: each person's hours per occurrence, spread over the weekdays of its range; Team has no availability, so 8 h a day is assumed.",
+      nl: "Vuistregel: de uren per persoon per activiteit, verdeeld over de werkdagen van de periode; Team kent geen beschikbaarheid, dus 8 uur per dag is aangenomen.",
+    },
     conflictsMore: { en: "and {n} more", nl: "en nog {n}" },
     openProposalTitle: { en: "Open this proposal in a new tab", nl: "Dit proposal openen in een nieuw tabblad" },
     filterActivityLabel: { en: "Filter by activity:", nl: "Filteren op activiteit:" },
