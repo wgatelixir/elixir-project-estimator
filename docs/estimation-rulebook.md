@@ -626,6 +626,32 @@ only: hours and price never change.
   client-facing Proposal Summary; blocks already on a public holiday in saved estimations are not moved,
   they just get the warning.
 
+### Vacation planned on the calendar; school holidays (2026-12-22)
+
+**Vacation on the calendar.** Both calendars (Planning tab and dashboard) have a "Plan vacation" button
+(`VacationPlanner.tsx`, `src/lib/absences.ts`): switch it on, pick a person, click the first and the last day
+(the same day twice = one day). It writes the same `TeamMember.absences` as the Team page, so the occupancy,
+warnings and "Off: ..." notes follow at once. Starting on a day that is already marked **clears** the days up to
+the second click instead (cutting a period in the middle gives two); periods that overlap or touch are merged
+into one. Escape cancels a half-made selection. Planning on a vacation day stays allowed (decided
+2026-12-22): blocks do not move, there is only the warning. Capacity only: hours and price never change.
+Shown from the Planning tab inside an open estimation too; the editor keeps its own copy of the team, so
+the change is visible there without a reload.
+
+**School holidays.** The calendars show the Dutch school holidays (voorjaars-, mei-, zomer-, herfst- and
+kerstvakantie) of one region as a violet label in the day cell; a "School holidays" select picks the region
+(Noord / Midden / Zuid, default Midden, or Off) and is remembered in this browser, not per estimation.
+Information only (decided 2026-12-22): a school holiday does not mean anyone is off, so it has **no effect on
+capacity**, warnings, hours or price. Unlike Easter these cannot be calculated: OCW fixes them per year and
+region, so the published dates are listed in `src/lib/schoolHolidays.ts` (2026-2027 and 2027-2028 in full,
+2028-2029 only herfst, kerst and the 2029 summer; nothing yet for voorjaars-/meivakantie 2029). Extend the
+list when a new year is published. Voorjaars- and herfstvakantie are advice dates (schools may deviate, the
+label's tooltip says so); mei, zomer and kerst are fixed (schools may extend the meivakantie by a week).
+**Verification caveat:** rijksoverheid.nl cannot be fetched from the build environment, so the dates were
+taken from search-engine extracts of the rijksoverheid.nl overview pages, not read from the pages
+themselves; check them against the official overview before relying on them. The school holidays of 2026
+before October are not included (past).
+
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 
 A "Staffing" (Bezetting) tab, always shown (not tied to the Planning toggle:

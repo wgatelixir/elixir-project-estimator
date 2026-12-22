@@ -11,6 +11,11 @@ export type DayOffReason = "weekend" | "holiday" | "vacation";
 const absenceOf = (personId: string, day: string, team: TeamState): Absence | null =>
   team.members.find((m) => m.id === personId)?.absences?.find((a) => a.from <= day && day <= a.to) ?? null;
 
+/** Whether this person has vacation/leave entered on this day (a weekend or public holiday inside a period counts too). */
+export function hasAbsenceOn(day: string, personId: string, team: TeamState): boolean {
+  return absenceOf(personId, day, team) !== null;
+}
+
 /** Why this person cannot work on this day, or null when they can. */
 export function dayOffReason(day: string, personId: string, team: TeamState): DayOffReason | null {
   if (isWeekend(day)) return "weekend";

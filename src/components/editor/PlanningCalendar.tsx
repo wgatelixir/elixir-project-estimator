@@ -18,6 +18,8 @@ import {
 import type { DayOverload, OtherOccurrence, PlanningConflict } from "@/lib/otherPlanning";
 import { DAY_OFF_TEXT, peopleOffOn } from "@/lib/availability";
 import { publicHolidayOn } from "@/lib/holidays";
+import { vacationCellClass, type VacationPlanner } from "@/components/VacationPlanner";
+import { SchoolHolidayTag, type SchoolHolidayView } from "@/components/SchoolHolidays";
 import { OPPORTUNITY_PHASE_STYLES } from "@/lib/style";
 import { TriangleAlert, ChevronLeft, ChevronRight, X, iconProps } from "@/components/ui/icons";
 
@@ -99,6 +101,8 @@ export function PlanningCalendar({
   others = [],
   conflicts = [],
   overloads = [],
+  vacation,
+  schoolHolidays,
   team,
   locale,
 }: {
@@ -119,6 +123,10 @@ export function PlanningCalendar({
   conflicts?: PlanningConflict[];
   /** Days a person is planned for more than 8 hours (see findOverloads) - marked on the day itself. */
   overloads?: DayOverload[];
+  /** Vacation planning on this calendar (see useVacationPlanner): while on, a click on a day marks the first/last vacation day. */
+  vacation?: VacationPlanner;
+  /** Dutch school holidays of the chosen region, shown as a label in the day cell (information only). */
+  schoolHolidays?: SchoolHolidayView;
   team: TeamState;
   locale: Locale;
 }) {
@@ -328,7 +336,12 @@ export function PlanningCalendar({
               }}
               onDragLeave={() => setDragOverDate((d) => (d === cell.date ? null : d))}
               onDrop={(e) => handleDrop(e, cell.date)}
-              className={`min-h-[76px] p-1 transition-colors ${
+              onClick={(e) => {
+                if (vacation?.active && !(e.target as HTMLElement).closest("a,button")) vacation.clickDay(cell.date);
+              }}
+              data-date={cell.date}
+              data-vacation-marked={vacation?.active && vacation.isMarked(cell.date) ? "1" : undefined}
+              className={`min-h-[76px] p-1 transition-colors ${vacation ? vacationCellClass(vacation, cell.date) : ""} ${
                 dragOverDate === cell.date
                   ? "bg-brand-indigo/10"
                   : dayOverloads.length > 0
@@ -349,6 +362,7 @@ export function PlanningCalendar({
                       {holiday.name[locale]}
                     </div>
                   )}
+                  <SchoolHolidayTag holiday={schoolHolidays?.on(cell.date) ?? null} locale={locale} />
                   {off.length > 0 && (
                     <div className="truncate text-[10px] text-slate-400" title={`${t(s.offLabel, locale)} ${off.join(", ")}`} data-testid="day-off">
                       {t(s.offLabel, locale)} {off.join(", ")}

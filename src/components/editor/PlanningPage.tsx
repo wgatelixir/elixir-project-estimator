@@ -37,6 +37,8 @@ import { AssigneePicker } from "./AssigneePicker";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
 import { DAY_OFF_TEXT } from "@/lib/availability";
+import { useVacationPlanner } from "@/components/VacationPlanner";
+import { useSchoolHolidays } from "@/components/SchoolHolidays";
 import { findConflicts, findOverloads, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
 import { personName } from "@/lib/teamUtils";
 import { PlanningGantt } from "./PlanningGantt";
@@ -329,6 +331,7 @@ export function PlanningPage({
   opportunityPhase,
   closedWon,
   team,
+  onTeamChange,
   locale,
 }: {
   /** This estimation's own id - left out of the "other proposals" overlay. */
@@ -341,9 +344,13 @@ export function PlanningPage({
   opportunityPhase: OpportunityPhase;
   closedWon: boolean;
   team: TeamState;
+  /** Vacation planned on the calendar is saved on the Team member; this hands the updated team back to the editor. */
+  onTeamChange: (team: TeamState) => void;
   locale: Locale;
 }) {
   const s = UI_STRINGS.planningPage;
+  const vacation = useVacationPlanner(team, onTeamChange, locale);
+  const schoolHolidays = useSchoolHolidays(locale);
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getUTCFullYear());
   const [viewMonth, setViewMonth] = useState(today.getUTCMonth());
@@ -942,6 +949,8 @@ export function PlanningPage({
                 <input type="checkbox" checked={showOthers} onChange={(e) => setShowOthers(e.target.checked)} />
                 {t(s.othersToggle, locale)}
               </label>
+              {vacation.toolbar}
+              {schoolHolidays.control}
               {showOthers && (
                 <label className="flex items-center gap-1.5">
                   <span className="text-slate-500">{t(s.othersFilterLabel, locale)}</span>
@@ -1048,6 +1057,8 @@ export function PlanningPage({
             conflicts={conflicts}
             overloads={overloads}
             team={team}
+            vacation={vacation}
+            schoolHolidays={schoolHolidays}
             locale={locale}
           />
         </div>

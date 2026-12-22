@@ -13,6 +13,8 @@ import type { PlanningOccurrenceRequest } from "@/lib/planningOps";
 import { applyOptimistic, daysBetween } from "@/lib/optimisticPlanning";
 import { buildMonthGrid, hoursLabel, hoursNumber } from "@/components/editor/PlanningCalendar";
 import { OccupancyPanel } from "@/components/OccupancyPanel";
+import { useVacationPlanner, vacationCellClass } from "@/components/VacationPlanner";
+import { SchoolHolidayTag, useSchoolHolidays } from "@/components/SchoolHolidays";
 import { ChevronLeft, ChevronRight, TriangleAlert, iconProps } from "@/components/ui/icons";
 
 /** One colour per proposal, picked from its id so it stays the same between visits. Static class names (Tailwind needs them spelled out). */
@@ -66,6 +68,8 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
   const [filter, setFilter] = useState("");
   const [planFrom, setPlanFrom] = useState("");
   const [dragOver, setDragOver] = useState<string | null>(null);
+  const vacation = useVacationPlanner(team, setTeam, "en");
+  const schoolHolidays = useSchoolHolidays("en");
   const [pendingCount, setPendingCount] = useState(0);
   const [opError, setOpError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -259,6 +263,8 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
             </optgroup>
           </select>
         </label>
+        {vacation.toolbar}
+        {schoolHolidays.control}
         {status === "loading" && <span className="text-slate-400">Loading planning…</span>}
         {status === "error" && <span className="text-red-600">Could not load the planning.</span>}
         <span className="text-slate-400">
@@ -318,7 +324,12 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
               }}
               onDragLeave={() => setDragOver((d) => (d === cell.date ? null : d))}
               onDrop={(e) => handleDrop(e, cell.date)}
-              className={`min-h-[84px] p-1 ${
+              onClick={(e) => {
+                if (vacation.active && !(e.target as HTMLElement).closest("a,button")) vacation.clickDay(cell.date);
+              }}
+              data-date={cell.date}
+              data-vacation-marked={vacation.active && vacation.isMarked(cell.date) ? "1" : undefined}
+              className={`min-h-[84px] p-1 ${vacationCellClass(vacation, cell.date)} ${
                 dragOver === cell.date ? "bg-brand-indigo/10" : over.length > 0 ? "bg-amber-50 ring-1 ring-inset ring-amber-400" : cell.isToday ? "bg-brand-crimson/5 ring-1 ring-inset ring-brand-crimson/40" : cell.inMonth ? (holiday ? "bg-slate-100" : "bg-white") : "bg-slate-50/60"
               }`}
             >
@@ -329,6 +340,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
                       {holiday.name.en}
                     </div>
                   )}
+                  <SchoolHolidayTag holiday={schoolHolidays.on(cell.date)} locale="en" />
                   {off.length > 0 && (
                     <div className="truncate text-[10px] text-slate-400" title={`Off: ${off.join(", ")}`} data-testid="day-off">
                       Off: {off.join(", ")}

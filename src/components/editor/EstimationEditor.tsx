@@ -116,8 +116,10 @@ function metaFromRecord(r: EstimationRecord): Meta {
   };
 }
 
-export function EstimationEditor({ initial, team }: { initial: EstimationRecord; team: TeamState }) {
+export function EstimationEditor({ initial, team: initialTeam }: { initial: EstimationRecord; team: TeamState }) {
   const router = useRouter();
+  // The team can change while the editor is open: vacation is planned straight on the Planning calendar.
+  const [team, setTeam] = useState<TeamState>(initialTeam);
   const [meta, setMeta] = useState<Meta>(metaFromRecord(initial));
   const [data, setData] = useState<EstimationState>(() => normalizeEstimationState(initial.data, team));
   const [dirty, setDirty] = useState(false);
@@ -596,6 +598,7 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
                   opportunityPhase={meta.opportunityPhase}
                   closedWon={meta.closedWon}
                   team={team}
+                  onTeamChange={setTeam}
                   locale={locale}
                 />
               )}
