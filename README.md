@@ -222,3 +222,11 @@ prisma/
 scripts/
   verify-totals.ts              Regression check against the default template
 ```
+
+## Sign-in
+
+The whole app (pages and API) sits behind one team password: `src/proxy.ts` and `src/lib/auth.ts`.
+Set `APP_PASSWORD` (at least 12 characters; use a long random one) in Vercel under Settings ->
+Environment Variables for Production and Preview, then redeploy. Without it a deployed app answers
+503; `next dev` stays open. A session lasts 30 days; changing the password ends all sessions.
+There are no personal accounts and no lock-out after wrong attempts.
