@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { EstimationSummary, TeamState } from "@/lib/types";
 import { UI_STRINGS, t } from "@/lib/i18n";
 import { personName, roleName } from "@/lib/teamUtils";
 import { ACTIVITY_STYLES, OPPORTUNITY_PHASE_STYLES, classifyActivity } from "@/lib/style";
-import { chipDays, formatPlannedDate, parseISODate, type ChipDay } from "@/lib/planning";
+import { chipDays, formatPlannedDate, type ChipDay } from "@/lib/planning";
 import { findOverloads, findPortfolioConflicts, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
 import type { PlanningOccurrenceRequest } from "@/lib/planningOps";
+import { applyOptimistic, daysBetween } from "@/lib/optimisticPlanning";
 import { buildMonthGrid, hoursLabel, hoursNumber } from "@/components/editor/PlanningCalendar";
 import { OccupancyPanel } from "@/components/OccupancyPanel";
 import { ChevronLeft, ChevronRight, TriangleAlert, iconProps } from "@/components/ui/icons";
@@ -63,9 +64,13 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
   const [filter, setFilter] = useState("");
   const [planFrom, setPlanFrom] = useState("");
   const [dragOver, setDragOver] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
   const [opError, setOpError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  // Changes are sent one after the other (each reads and rewrites the same estimation), but the chip
+  // moves on screen the moment it is dropped; the server's answer only replaces our guess when the queue is empty.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const pending = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,33 +92,42 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
     };
   }, [reload]);
 
-  /** Sends one planning change and reloads; the server applies the same functions as the Planning tab. */
-  async function send(req: PlanningOccurrenceRequest) {
-    setSaving(true);
+  /** Shows a planning change at once, then saves it; the server applies the same functions as the Planning tab. */
+  function send(req: PlanningOccurrenceRequest) {
     setOpError(null);
-    try {
-      const r = await fetch("/api/planning/occurrence", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });
-      if (!r.ok) throw new Error(String(r.status));
-      setReload((n) => n + 1);
-    } catch {
-      setOpError("Could not save the change.");
-    } finally {
-      setSaving(false);
-    }
+    setAll((list) => applyOptimistic(list, req));
+    pending.current += 1;
+    setPendingCount(pending.current);
+    queue.current = queue.current.then(async () => {
+      try {
+        const r = await fetch("/api/planning/occurrence", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(req) });
+        if (!r.ok) throw new Error(String(r.status));
+        const { occurrences } = (await r.json()) as { occurrences: OtherOccurrence[] };
+        pending.current -= 1;
+        // Only the last answer in a burst is applied, so an earlier one never pulls a later drop back.
+        if (pending.current === 0) setAll((list) => [...list.filter((o) => o.estimationId !== req.estimationId), ...occurrences]);
+      } catch {
+        pending.current -= 1;
+        setOpError("Could not save the change.");
+        setReload((n) => n + 1); // back to what the server has
+      } finally {
+        setPendingCount(pending.current);
+      }
+    });
   }
 
   function handleDrop(e: React.DragEvent, date: string) {
     e.preventDefault();
     setDragOver(null);
     const raw = e.dataTransfer.getData(DRAG_MIME);
-    if (!raw || saving) return;
+    if (!raw) return;
     const p = JSON.parse(raw) as DragPayload;
     const base = { estimationId: p.estimationId, wsKey: p.wsKey, itemId: p.itemId, occurrenceIndex: p.occurrenceIndex };
-    if (p.fromDate === null) void send({ ...base, op: "schedule", date });
-    else if (p.partIndex > 0) void send({ ...base, op: "movePart", partIndex: p.partIndex, date });
+    if (p.fromDate === null) send({ ...base, op: "schedule", date });
+    else if (p.partIndex > 0) send({ ...base, op: "movePart", partIndex: p.partIndex, date });
     else {
-      const deltaDays = Math.round((parseISODate(date).getTime() - parseISODate(p.fromDate).getTime()) / 86_400_000);
-      if (deltaDays !== 0) void send({ ...base, op: "shift", deltaDays });
+      const deltaDays = daysBetween(p.fromDate, date);
+      if (deltaDays !== 0) send({ ...base, op: "shift", deltaDays });
     }
   }
 
@@ -370,7 +384,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
           </div>
         )}
       </div>
-      {(saving || opError) && <p className={`mt-2 text-xs ${opError ? "text-red-600" : "text-slate-400"}`}>{opError ?? "Saving…"}</p>}
+      {(pendingCount > 0 || opError) && <p className={`mt-2 text-xs ${opError ? "text-red-600" : "text-slate-400"}`}>{opError ?? "Saving…"}</p>}
 
       {status === "ready" && proposalsThisMonth.length === 0 && <p className="mt-2 text-xs text-slate-400">Nothing planned this month.</p>}
       {proposalsThisMonth.length > 0 && (

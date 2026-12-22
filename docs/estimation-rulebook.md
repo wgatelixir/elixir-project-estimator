@@ -568,7 +568,13 @@ lets the parts follow it again. Rules decided here, not confirmed with the team:
 functions as the Planning tab (`shiftOccurrence`, `scheduleOccurrenceOn`, `setOccurrencePartDate`) to
 that estimation's stored data, leaves a version snapshot like every save, and changes dates only. Works
 for estimations with Planning switched on, and also for ones past "Contract sent" (dates may always
-move; only the number of occurrences is locked). Caveat: an estimation someone has open in the editor
+move; only the number of occurrences is locked). Speed (2026-12-22): a drop shows at once - the chip is moved
+in the list on the page itself (`applyOptimistic`, `src/lib/optimisticPlanning.ts`, an approximation) and the
+change is saved in the background, one at a time per browser (each save reads and rewrites the same
+estimation). The save answers with that estimation's occurrences as they now are, which replace the
+approximation once the last queued save is done; before, every drop waited for the save plus a reload of
+the whole list (and the team). If a save fails, the page says so and loads the real state again.
+Caveat: an estimation someone has open in the editor
 keeps its own copy until it is reloaded, and that person's next save would overwrite the change - there
 is no conflict detection.
 
