@@ -396,11 +396,6 @@ export const UI_STRINGS = {
     },
     columnActivity: { en: "Activity", nl: "Activiteit" },
     columnTopic: { en: "Topic", nl: "Onderwerp" },
-    columnDuration: { en: "Duration", nl: "Duur" },
-    durationTitle: {
-      en: "Session length in hours from the original Excel template - read-only, for reference. It does not feed into Standard, Complexity or the budgeted hours: complexity adds a fixed number of hours per workstream (see the level's tooltip). Change Standard or Complexity to affect the budget.",
-      nl: "Sessieduur in uren uit het oorspronkelijke Excel-template - alleen-lezen, ter referentie. Telt niet door in Standaard, Complexiteit of de begrote uren: complexiteit telt per workstream een vast aantal uren op (zie de tooltip van het niveau). Pas Standaard of Complexiteit aan om het budget te veranderen.",
-    },
     notesPlaceholder: { en: "Add a note...", nl: "Notitie toevoegen..." },
     groupTotalLabel: { en: "Total", nl: "Totaal" },
     groupTotalTitle: {
@@ -413,8 +408,8 @@ export const UI_STRINGS = {
     },
     columnStandard: { en: "Standard", nl: "Standaard" },
     columnStandardTitle: {
-      en: "This line's base hours, at the 'Standard' complexity level. The Complexity field to the right adds hours on top for a higher level, or removes them for a lower one - Duration plays no part in this.",
-      nl: "De basisuren van deze regel, bij complexiteitsniveau 'Standaard'. Het veld Complexiteit ernaast telt er uren bij op voor een hoger niveau, of haalt ze eraf voor een lager niveau - Duur speelt hierin geen rol.",
+      en: "This line's base hours, at the 'Standard' complexity level. The Complexity field to the right adds hours on top for a higher level, or removes them for a lower one.",
+      nl: "De basisuren van deze regel, bij complexiteitsniveau 'Standaard'. Het veld Complexiteit ernaast telt er uren bij op voor een hoger niveau, of haalt ze eraf voor een lager niveau.",
     },
     columnComplexityTitle: {
       en: "Adds to (or subtracts from) the Standard hours for this level - currently",

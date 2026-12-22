@@ -46,8 +46,6 @@ export interface StandardLineItem {
   id: string;
   activity: LineActivityType;
   topic: LocalizedString;
-  /** Session length in hours (the sheet's "Duration" column) - informational, not used in totals. */
-  duration?: number | null;
   standardEffort: number;
   /**
    * How many Elixir people this line needs; missing/null = 1. Multiplies

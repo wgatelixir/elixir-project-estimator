@@ -505,17 +505,8 @@ function LineItemGroup({
           />
         </span>
       </div>
-      {/* Second line: duration (reference) and complexity side by side - complexity is what changes the hours. */}
+      {/* Second line: complexity (what changes the hours) and the optional range. */}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-500">
-        {!isCustom ? (
-          <span className="flex items-center gap-1.5" title={t(s.durationTitle, locale)}>
-            {t(s.columnDuration, locale)}
-            {/* Read-only: comes from the original Excel template and is only shown for reference. */}
-            <span className="min-w-[2.5rem] rounded bg-slate-100 px-1.5 py-1 text-right tabular-nums text-slate-600">
-              {active.duration != null ? formatHours(active.duration, locale) : "–"}
-            </span>
-          </span>
-        ) : null}
         <label
           className="flex items-center gap-1.5"
           title={`${t(s.columnComplexityTitle, locale)} ${complexityDelta >= 0 ? "+" : ""}${formatHours(complexityDelta, locale)}.`}
@@ -786,7 +777,6 @@ export function WorkstreamPanel({
       id: slugId(workstream.key),
       activity: newActivity,
       topic: { en: topicText, nl: topicText },
-      duration: null,
       standardEffort: newEffort,
       complexityTable: newTable,
       complexity: "Standard" in workstream.sessionComplexity ? "Standard" : Object.keys(workstream.sessionComplexity)[0],

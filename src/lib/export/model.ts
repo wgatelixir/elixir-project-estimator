@@ -36,7 +36,6 @@ export interface ExportLine {
   activity: ExportActivity;
   topic: string;
   description: string | null;
-  durationHours: number | null;
   /** Null where the line has no standard effort of its own (integrations, PM). Per month on retainer lines. */
   standardEffortHours: number | null;
   complexity: string | null;
@@ -158,7 +157,6 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
     activity: "Project management",
     topic: locale === "nl" ? "Projectmanagement" : "Project management",
     description: null,
-    durationHours: null,
     standardEffortHours: null,
     complexity: null,
     complexityAdjustmentHours: null,
@@ -218,7 +216,6 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
           activity: item.activity,
           topic: name(item.topic),
           description: item.comment ? name(item.comment) : null,
-          durationHours: item.duration ?? null,
           standardEffortHours: item.standardEffort,
           complexity: item.complexity,
           complexityAdjustmentHours: round(lineItemComplexityHours(item, ws)),
@@ -250,7 +247,6 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
           activity: item.activity,
           topic: `${name(item.topic)}${direction}`,
           description: null,
-          durationHours: null,
           standardEffortHours: null,
           complexity: item.complexity,
           complexityAdjustmentHours: null,
@@ -281,7 +277,6 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
           activity: "Integration",
           topic: stream.label,
           description: null,
-          durationHours: null,
           standardEffortHours: null,
           complexity: null,
           complexityAdjustmentHours: null,

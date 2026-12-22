@@ -45,10 +45,15 @@ No authentication (open-link, by request &mdash; see **Security note** below).
 
 ## Differences from the source spreadsheet
 
-The templates follow the **V3** workbook (2026-03-11). Hourly rates and the
+The templates follow the **V3** workbook (2026-03-11), kept in the repository as
+`docs/source/20260311_Project_Estimation_Template_V3_David_Elixir_2.xlsx` - the
+source to check numbers and formulas against. Hourly rates and the
 PM rate are deliberately lower than the workbook's (150/135 vs. 175/150) -
-an app-side decision, not an import error. The workbook has a few real bugs,
-fixed here rather than replicated:
+an app-side decision, not an import error. The workbook's **Duration** column is
+left out: no formula in the workbook uses it (a line's Final Effort is its Standard
+Effort plus the hours of the chosen complexity level, looked up in a fixed table),
+so it was only a note. The workbook has a few real bugs, fixed here rather than
+replicated:
 
 1. **Off-by-one complexity lookups** in the CMS and DealHub tabs: each Setup
    line after the first looks up the complexity dropdown of the row *above*
@@ -116,7 +121,7 @@ cells, no totals rows in the data sheets):
 | Sheet | One row per | Columns |
 |---|---|---|
 | Workstreams | workstream / integration | key, name, phase, stage, type, billing, months, hours per month, price per month, hours, hourly rate, price, PM hours, PM rate, PM price, total price (incl. PM) |
-| Lines | line item (+ one PM line per workstream) | workstream key, workstream, phase, stage, line ID, activity, topic, description, duration (h), standard effort (h), complexity, complexity adjustment (h), months, hours per month, price per month, final effort (h), hourly rate, price |
+| Lines | line item (+ one PM line per workstream) | workstream key, workstream, phase, stage, line ID, activity, topic, description, standard effort (h), complexity, complexity adjustment (h), months, hours per month, price per month, final effort (h), hourly rate, price |
 | Summary | field | client, project, owner, status, estimation ID, language, currency, export time, PM % and rate, totals, subscriptions, grand total |
 
 **JSON** (`format: "elixir-estimation-export"`, `schemaVersion: 1`): the same
@@ -201,7 +206,7 @@ src/
     ...                         Dashboard UI (search, row actions, new-estimation dialog)
   lib/
     types.ts                    Shared TypeScript types for an estimation's state
-    templates.ts                Default line items, extracted from the source .xlsx
+    templates.ts                Default line items, extracted from the source .xlsx (docs/source/)
     calculations.ts             All total/price math (the "formula engine")
     validation.ts                Zod schemas for the API boundary
     prisma.ts                   Prisma client (pg driver adapter)

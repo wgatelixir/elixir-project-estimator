@@ -41,7 +41,6 @@ const standardLineItemSchema = z.object({
   ]),
   hourlyRate: z.number().nonnegative().nullable().optional(),
   topic: localizedStringSchema,
-  duration: z.number().nonnegative().nullable().optional(),
   standardEffort: z.number(),
   peopleCount: z.number().nullable().optional(),
   occurrences: z.number().nullable().optional(),

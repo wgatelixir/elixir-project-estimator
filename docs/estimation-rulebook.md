@@ -73,21 +73,25 @@ for that area"). The Setup lines carry no comment, as in V3.
 The V3 workbook adds a **Content** column describing each line (e.g.
 "Prep Miro & Deck", "Check on imports the client did, clarify issues"). It
 is stored in the same `comment` field and shown in the same place, with a
-Dutch translation. Its **Duration** column (session length in hours) is
-stored as `duration` and shown in the editor only — informational, not
-used in any total.
+Dutch translation.
 
-Update 2026-12-22: `duration` is shown **read-only** (not editable) on the
-second line of a line's controls, right next to Complexity; the first line has
-only Standard, People, Occurrences and the roles. Checked against the code:
-complexity is **not** calculated from duration - each workstream has a fixed
-hours table per level (Low/Standard/Medium/High, e.g. -1/0/+1/+2 or -2/0/+2/+4)
-that `lineItemComplexityHours` adds to Standard before multiplying by people and
-occurrences. The table comments describe the intended session lengths (e.g.
-"1,5 hr session" at Standard, "2 hr session" at Medium), and Standard is mostly
-2 x duration (2 people), but with exceptions - so duration and complexity are
-related by the template's design, not by a formula in the app. The original
-Excel file is not in the repository, so its formulas could not be compared.
+**Duration column removed (2026-12-22).** The V3 workbook also has a **Duration**
+column (session length in hours) on the Business assessment, Technical assessment,
+Data migration, Sales, Service and Marketing tabs (CMS and DealHub have none). It
+was copied into the app as `duration` and shown read-only, but it never did
+anything: checked in the workbook itself (now in the repo as
+`docs/source/20260311_Project_Estimation_Template_V3_David_Elixir_2.xlsx`), **no
+formula references it**. A line's Final Effort there is
+`=VLOOKUP(complexity, table) + Standard Effort`, with a fixed hours-per-level table
+under the lines (-1/0/+1/+2 on Business assessment, -2/0/+2/+4 elsewhere); the app
+does the same (`lineItemComplexityHours`). So complexity was never calculated from
+duration, in the workbook or in the app, and the field only caused confusion: it
+is removed from the line data, the editor, the Excel/JSON export and the
+templates. Old saved estimations still carry the value in their stored data;
+it is ignored and dropped on the next save. The level comments in the complexity
+tables ("1,5 hr session with 2 people ...") are workbook text and describe the
+assumption behind the hours, not a calculation; they do not always match a line's
+own session length.
 
 ### Data Migration descriptions (2026-11-02)
 
