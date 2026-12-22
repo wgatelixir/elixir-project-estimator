@@ -5,6 +5,7 @@ import type {
   EstimationState,
   Locale,
   StandardWorkstream,
+  TeamState,
   ThirdPartyIntegrationState,
 } from "@/lib/types";
 import type { EstimationTotals } from "@/lib/calculations";
@@ -66,6 +67,7 @@ export function RatesPanel({
   onChangeElixirSync,
   onChangePm,
   onApplyServiceRate,
+  team,
   locale,
 }: {
   data: EstimationState;
@@ -73,8 +75,9 @@ export function RatesPanel({
   onChangeWorkstream: (key: string, next: StandardWorkstream) => void;
   onChangeThirdParty: (next: ThirdPartyIntegrationState) => void;
   onChangeElixirSync: (next: ElixirSyncIntegrationState) => void;
-  onChangePm: (next: Partial<Pick<EstimationState, "pmRate" | "pmPercent">>) => void;
+  onChangePm: (next: Partial<Pick<EstimationState, "pmRate" | "pmPercent" | "projectManagers">>) => void;
   onApplyServiceRate: (rate: number) => void;
+  team: TeamState;
   locale: Locale;
 }) {
   const s = UI_STRINGS.coverPage;
@@ -92,9 +95,12 @@ export function RatesPanel({
         pmFixedHours={totals.pmFixedHours}
         pmVariableBaseHours={totals.pmVariableBaseHours}
         serviceRate={data.serviceRate}
+        team={team}
+        projectManagers={data.projectManagers ?? []}
         locale={locale}
         onChangePmRate={(pmRate) => onChangePm({ pmRate })}
         onChangePmPercent={(pmPercent) => onChangePm({ pmPercent })}
+        onChangeProjectManagers={(projectManagers) => onChangePm({ projectManagers })}
         onChangeServiceRate={onApplyServiceRate}
       />
 

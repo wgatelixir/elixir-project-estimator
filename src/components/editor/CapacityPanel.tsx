@@ -50,7 +50,21 @@ export function CapacityPanel({ data, team, locale }: { data: EstimationState; t
             </div>
           ))}
         </div>
-        {report.pmPercentHours > 0 && <p className="mt-2 text-xs text-slate-500">{t(s.pmNote, locale)}</p>}
+        {report.pmPercentHours > 0 && (
+          <p className="mt-2 text-xs text-slate-500">
+            {report.projectManagers.length > 0
+              ? t(s.pmNamed, locale)
+                  .replace(
+                    "{names}",
+                    report.projectManagers
+                      .map((pm) => [personName(team, pm.personId) ?? (pm.personId ? t(s.removed, locale) : null), roleName(team, pm.roleId) ? `(${roleName(team, pm.roleId)})` : null].filter(Boolean).join(" "))
+                      .join(", ")
+                  )
+                  .replace("{hours}", hrs(report.pmPercentHours))
+              : t(s.pmNobody, locale)}{" "}
+            {t(s.pmNote, locale)}
+          </p>
+        )}
       </div>
 
       {(report.overbooked.length > 0 || report.overAssignedHours > 0) && (

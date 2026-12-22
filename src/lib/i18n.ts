@@ -114,9 +114,11 @@ export const UI_STRINGS = {
     kpiUnassigned: { en: "Not assigned yet", nl: "Nog niet toegewezen" },
     kpiPm: { en: "PM (percentage)", nl: "PM (percentage)" },
     pmNote: {
-      en: "Project management charged as a percentage of the hours is not a line of its own, so it is not attributed to anyone here. Add an explicit Project Management line if you want it staffed.",
-      nl: "Projectmanagement als percentage over de uren is geen eigen regel en wordt hier dus niet aan iemand toegerekend. Voeg een expliciete Project Management-regel toe als je dit wilt bemensen.",
+      en: "Project management charged as a percentage of the hours is not a line of its own, so it is not counted in the tables below. Name the project manager on the Cover or Rates tab; add an explicit Project Management line if you want those hours staffed.",
+      nl: "Projectmanagement als percentage over de uren is geen eigen regel en telt dus niet mee in de tabellen hieronder. Benoem de projectmanager op het tabblad Cover of Tarieven; voeg een expliciete Project Management-regel toe als je deze uren wilt bemensen.",
     },
+    pmNamed: { en: "Project manager: {names} ({hours} PM hours, not in the tables below).", nl: "Projectmanager: {names} ({hours} PM-uren, niet in de tabellen hieronder)." },
+    pmNobody: { en: "No project manager named yet - set one on the Cover or Rates tab.", nl: "Nog geen projectmanager benoemd - stel er een in op het tabblad Cover of Tarieven." },
     byRole: { en: "By role", nl: "Per rol" },
     byPerson: { en: "By person", nl: "Per persoon" },
     colName: { en: "Name", nl: "Naam" },
@@ -347,6 +349,11 @@ export const UI_STRINGS = {
     serviceRateInputLabel: { en: "Other services", nl: "Overige diensten" },
     pmPercentInputLabel: { en: "Project management share", nl: "Aandeel projectmanagement" },
     pmHoursInputLabel: { en: "Project management hours", nl: "Projectmanagement-uren" },
+    pmPersonLabel: { en: "Project manager", nl: "Projectmanager" },
+    pmPersonTitle: {
+      en: "Who is the project manager (role and person from the Team page)? Named in the Claude data block and on the Staffing tab - doesn't change hours or price.",
+      nl: "Wie is de projectmanager (rol en persoon uit de Team-pagina)? Wordt genoemd in het Claude-databestand en op het tabblad Bezetting - verandert geen uren of prijs.",
+    },
     pmHoursInputTitle: {
       en: "Enter the total PM hours instead of a percentage - the share above updates to match. Changes with the project's scope, same as the percentage does.",
       nl: "Vul het totale aantal PM-uren in in plaats van een percentage - het aandeel hierboven wordt daarop aangepast. Verandert mee met de scope van het project, net als het percentage.",

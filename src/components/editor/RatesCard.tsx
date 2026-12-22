@@ -1,5 +1,6 @@
-import type { Locale } from "@/lib/types";
+import type { Assignee, Locale, TeamState } from "@/lib/types";
 import { t, UI_STRINGS } from "@/lib/i18n";
+import { AssigneePicker } from "./AssigneePicker";
 import { GroupCard } from "./GroupCard";
 
 /**
@@ -21,9 +22,12 @@ export function RatesCard({
   pmFixedHours,
   pmVariableBaseHours,
   serviceRate,
+  team,
+  projectManagers,
   locale,
   onChangePmRate,
   onChangePmPercent,
+  onChangeProjectManagers,
   onChangeServiceRate,
 }: {
   pmRate: number;
@@ -36,9 +40,13 @@ export function RatesCard({
   /** The base hours pmPercent actually applies to; 0 means PM can't be entered as hours right now. */
   pmVariableBaseHours: number;
   serviceRate: number;
+  team: TeamState;
+  /** Who is the project manager - named only, PM stays a percentage of the hours (see EstimationState.projectManagers). */
+  projectManagers: Assignee[];
   locale: Locale;
   onChangePmRate: (rate: number) => void;
   onChangePmPercent: (fraction: number) => void;
+  onChangeProjectManagers: (next: Assignee[]) => void;
   onChangeServiceRate: (rate: number) => void;
 }) {
   const s = UI_STRINGS.coverPage;
@@ -100,6 +108,10 @@ export function RatesCard({
             {t(s.columnHours, locale)}
           </span>
         </label>
+        <div className="flex items-start gap-2 text-sm" title={t(s.pmPersonTitle, locale)}>
+          <span className="pt-1 text-slate-500">{t(s.pmPersonLabel, locale)}</span>
+          <AssigneePicker team={team} value={projectManagers} onChange={onChangeProjectManagers} peopleCount={1} locale={locale} />
+        </div>
         <label className="flex items-center gap-2 text-sm">
           <span className="text-slate-500">{t(s.serviceRateInputLabel, locale)}</span>
           <span className="flex items-center gap-1">

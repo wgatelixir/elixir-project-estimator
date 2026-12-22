@@ -13,8 +13,9 @@
 //
 // A slot lands in the month of its occurrence's start date (the date the
 // Planning tab holds); slots without a date count as "not scheduled yet".
-// Percentage-based project management is not a line, so it can't be
-// attributed to anyone and is reported separately. Integrations (Third Party,
+// Percentage-based project management is not a line, so it is not in the
+// role/person tables; the named project manager(s) (EstimationState.
+// projectManagers) are reported next to them with their share of those hours. Integrations (Third Party,
 // ElixirSync) have no occurrences or assignees and are not included.
 //
 // Pure planning aid: nothing here feeds back into any hours or price.
@@ -68,6 +69,8 @@ export interface CapacityReport {
   overAssignedHours: number;
   /** Percentage-based project management across the enabled workstreams - not attributable to a person here. */
   pmPercentHours: number;
+  /** The named project manager(s) (EstimationState.projectManagers) with their equal share of the percentage PM hours. Reported next to the tables, not inside them: PM has no dates or occurrences. */
+  projectManagers: { roleId: string | null; personId: string | null; hours: number }[];
   /** Named people with more than HOURS_PER_DAY starting on the same day. */
   overbooked: { personId: string; date: string; hours: number }[];
 }
@@ -165,6 +168,8 @@ export function computeCapacity(data: EstimationState, team: TeamState): Capacit
   const totals = computeEstimationTotals(data);
   const pmPercentHours = totals.workstreams.filter((w) => w.enabled).reduce((sum, w) => sum + w.pmHours, 0);
 
+  const pms = (data.projectManagers ?? []).filter((a) => a.personId || a.roleId);
+
   const overbooked = [...dayLoad.entries()]
     .filter(([, hours]) => hours > HOURS_PER_DAY)
     .map(([key, hours]) => {
@@ -182,6 +187,7 @@ export function computeCapacity(data: EstimationState, team: TeamState): Capacit
     unassignedHours,
     overAssignedHours,
     pmPercentHours,
+    projectManagers: pms.map((a) => ({ roleId: a.roleId ?? (a.personId ? usualRole(a.personId) : null), personId: a.personId, hours: pmPercentHours / pms.length })),
     overbooked,
   };
 }

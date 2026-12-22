@@ -386,6 +386,14 @@ export interface EstimationState {
    * ticked, every prompt at its default text.
    */
   claudePrompts?: import("./claudePrompts").ClaudePromptsState;
+  /**
+   * Who is the project manager on this estimation (role + person from the Team
+   * page; a list in case of a hand-over). Project management is charged as a
+   * percentage of the hours, so it is not a line with assignees of its own -
+   * this is where it gets a name. Planning aid only: never changes hours or
+   * price. Missing/empty = nobody named yet.
+   */
+  projectManagers?: Assignee[];
 }
 
 export type EstimationStatus = "DRAFT" | "FINAL";

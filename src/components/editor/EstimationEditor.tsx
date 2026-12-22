@@ -335,7 +335,7 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
     markDirty();
   }
 
-  function updatePm(next: Partial<Pick<EstimationState, "pmRate" | "pmPercent">>) {
+  function updatePm(next: Partial<Pick<EstimationState, "pmRate" | "pmPercent" | "projectManagers">>) {
     setData((prev) => ({ ...prev, ...next }));
     markDirty();
   }
@@ -579,6 +579,7 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
                   onChangeHubSpotLicense={updateHubSpotLicense}
                   onChangePm={updatePm}
                   onApplyServiceRate={applyServiceRate}
+                  team={team}
                   onChangePlanningEnabled={setPlanningEnabled}
                   locale={locale}
                 />
@@ -625,6 +626,7 @@ export function EstimationEditor({ initial, team }: { initial: EstimationRecord;
                   onChangeElixirSync={updateElixirSync}
                   onChangePm={updatePm}
                   onApplyServiceRate={applyServiceRate}
+                  team={team}
                   locale={locale}
                 />
               )}

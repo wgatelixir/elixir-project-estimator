@@ -11,6 +11,7 @@ import type {
   LocalizedString,
   ProjectPhase,
   StandardWorkstream,
+  TeamState,
   ThirdPartyIntegrationState,
 } from "@/lib/types";
 import { computeEstimationTotals } from "@/lib/calculations";
@@ -297,8 +298,9 @@ interface CoverPageProps {
   onChangeHubSpotLicense: (next: HubSpotLicenseState) => void;
   onAddWorkstream: (ws: StandardWorkstream) => void;
   onRemoveWorkstream: (key: string) => void;
-  onChangePm: (next: Partial<Pick<EstimationState, "pmRate" | "pmPercent">>) => void;
+  onChangePm: (next: Partial<Pick<EstimationState, "pmRate" | "pmPercent" | "projectManagers">>) => void;
   onApplyServiceRate: (rate: number) => void;
+  team: TeamState;
   onChangePlanningEnabled: (enabled: boolean) => void;
   locale: Locale;
 }
@@ -517,6 +519,7 @@ export function CoverPage({
   onChangeHubSpotLicense,
   onChangePm,
   onApplyServiceRate,
+  team,
   onChangePlanningEnabled,
   locale,
 }: CoverPageProps) {
@@ -549,9 +552,12 @@ export function CoverPage({
         pmFixedHours={totals.pmFixedHours}
         pmVariableBaseHours={totals.pmVariableBaseHours}
         serviceRate={data.serviceRate}
+        team={team}
+        projectManagers={data.projectManagers ?? []}
         locale={locale}
         onChangePmRate={(pmRate) => onChangePm({ pmRate })}
         onChangePmPercent={(pmPercent) => onChangePm({ pmPercent })}
+        onChangeProjectManagers={(projectManagers) => onChangePm({ projectManagers })}
         onChangeServiceRate={onApplyServiceRate}
       />
 

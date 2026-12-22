@@ -66,6 +66,16 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
   const hrs = (n: number) => formatHours(n, locale);
   const out: string[] = [];
 
+  // The project manager(s): PM is a percentage of the hours, not a line, so it's named on the estimation itself.
+  const pmNames = (data.projectManagers ?? [])
+    .filter((a) => a.personId || a.roleId)
+    .map((a) => {
+      const p = personName(team, a.personId);
+      const r = roleName(team, a.roleId) ?? roleName(team, team.members.find((m) => m.id === a.personId)?.roleId);
+      return [p ?? (a.personId ? "(verwijderd)" : null), r ? `(${r})` : null].filter(Boolean).join(" ");
+    })
+    .filter(Boolean);
+
   out.push("## Estimation-gegevens");
   out.push("");
   out.push(`- Klant: ${meta.clientName || "(nog niet ingevuld)"}`);
@@ -79,7 +89,7 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
   out.push("### Totaaloverzicht");
   out.push("");
   out.push(`- Uren (excl. projectmanagement): ${hrs(model.totals.hours)} - ${eur(model.totals.price)}`);
-  out.push(`- Projectmanagement: ${hrs(model.totals.pmHours)} - ${eur(model.totals.pmPrice)} (${formatPercent(model.projectManagement.percent)} tegen ${eur(model.projectManagement.hourlyRate)} per uur)`);
+  out.push(`- Projectmanagement: ${hrs(model.totals.pmHours)} - ${eur(model.totals.pmPrice)} (${formatPercent(model.projectManagement.percent)} tegen ${eur(model.projectManagement.hourlyRate)} per uur)${pmNames.length > 0 ? ` - projectmanager: ${pmNames.join(", ")}` : ""}`);
   out.push(`- Totaal uren en inspanning: ${hrs(model.totals.totalHours)} - ${eur(model.totals.totalPrice)}`);
   if (model.subscriptions.length > 0) {
     out.push(`- Abonnementen/licenties (terugkerend, apart van de inspanning): ${eur(model.totals.subscriptionsPrice)}`);
@@ -130,7 +140,7 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
   const scheduled = occs.filter((o) => o.date).sort((a, b) => (a.date! < b.date! ? -1 : a.date! > b.date! ? 1 : 0));
   const unscheduled = occs.length - scheduled.length;
   const hasPeople = occs.some((o) => o.assignees.some((a) => a.personId || a.roleId));
-  if (scheduled.length > 0 || hasPeople) {
+  if (scheduled.length > 0 || hasPeople || pmNames.length > 0) {
     out.push("### Planning en team");
     out.push("");
     const who = (o: (typeof occs)[number]) =>
@@ -169,8 +179,9 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
         }
       }
     }
-    if (perPerson.size > 0 || rolesOnly.size > 0) {
+    if (perPerson.size > 0 || rolesOnly.size > 0 || pmNames.length > 0) {
       out.push("Team (op basis van de toewijzing per onderdeel, inclusief voorbereiding en wrap-up):");
+      if (pmNames.length > 0) out.push(`- Projectmanager voor het hele project: ${pmNames.join(", ")} (projectmanagement is een percentage over de uren en staat daarom niet per onderdeel)`);
       for (const e of perPerson.values()) out.push(`- ${e.name}${e.roles.size ? ` - ${[...e.roles].join(", ")}` : ""}: betrokken bij ${e.count} onderdeel/onderdelen`);
       for (const [r, n] of rolesOnly) out.push(`- Rol ${r} (nog zonder naam): ${n} onderdeel/onderdelen`);
       out.push("");
@@ -200,7 +211,13 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
       out.push(row(name, r));
     }
     if (capacity.unassignedHours > 0) out.push(`- Nog niet toegewezen: ${hrs(capacity.unassignedHours)} van ${hrs(capacity.lineHours)} aan activiteiten.`);
-    if (capacity.pmPercentHours > 0) out.push(`- Projectmanagement als percentage (${hrs(capacity.pmPercentHours)}) is hierin niet aan personen toegerekend.`);
+    if (capacity.pmPercentHours > 0) {
+      out.push(
+        pmNames.length > 0
+          ? `- Projectmanagement als percentage (${hrs(capacity.pmPercentHours)}) staat hier niet in; projectmanager: ${pmNames.join(", ")}.`
+          : `- Projectmanagement als percentage (${hrs(capacity.pmPercentHours)}) is hierin niet aan personen toegerekend (nog geen projectmanager benoemd).`
+      );
+    }
     out.push("");
   }
 

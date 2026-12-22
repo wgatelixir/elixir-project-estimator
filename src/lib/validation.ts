@@ -172,6 +172,7 @@ export const estimationStateSchema = z.object({
   planningEnabled: z.boolean().optional(),
   activeTab: z.string().optional(),
   ganttExpandedKeys: z.array(z.string()).optional(),
+  projectManagers: z.array(assigneeSchema).optional(),
   claudePrompts: z
     .object({
       selected: z.record(z.string(), z.boolean()),

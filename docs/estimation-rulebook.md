@@ -285,6 +285,27 @@ hours, price or any total.
   are rewritten into the lists on load by `migrateAssignees`
   (`src/lib/migrateAssignees.ts`); the Zod schema still accepts the old fields.
 
+### Project manager named on the estimation (2026-12-22)
+
+Project management is charged as a percentage of the hours, not as a line, so
+it had no place to carry a name: the Team/Staffing/Claude data showed roles and
+people per activity but never the project manager. `EstimationState.projectManagers`
+(a list of role + person from the Team page, same `Assignee` shape as on an
+activity; a list so a hand-over can name two) is set in the **Rates card** (on
+the Cover and Rates tabs, next to the PM rate and share). Planning aid only:
+never changes hours or price.
+
+- **Claude data block**: the Totaaloverzicht PM line ends with
+  "projectmanager: Name (Role)", and "Planning en team" opens with
+  "Projectmanager voor het hele project: ...", so a proposal can name them. A
+  person without a role picked falls back to their usual role from the Team page.
+- **Staffing tab**: the PM note names the project manager next to the PM hours.
+  Those hours stay **out of** the role/person tables on purpose: they have no
+  dates or occurrences, and putting them in would break "assigned + not assigned
+  = the lines' hours". To have PM hours staffed per month, add an explicit
+  Project Management line and assign it as usual.
+- Not shown in the client-facing Proposal Summary/PDF (it has no team section).
+
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 
 A "Staffing" (Bezetting) tab, always shown (not tied to the Planning toggle:
