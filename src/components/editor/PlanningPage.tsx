@@ -52,10 +52,13 @@ function includesToday(occ: PlannedOccurrence, todayIso: string): boolean {
  */
 function MonthPicker({ value, onChange, locale }: { value: string | null; onChange: (month: string | null) => void; locale: Locale }) {
   const s = UI_STRINGS.planningPage;
-  const nowYear = new Date().getUTCFullYear();
+  // Everything is relative to today, never a fixed year: the list starts at the current year (a planned month in the past makes no sense for new planning) and an already saved year stays selectable.
+  const now = new Date();
+  const nowYear = now.getUTCFullYear();
+  const nowMonth = now.getUTCMonth() + 1;
   const [selYear, selMonth] = value ? value.split("-") : ["", ""];
   const years = new Set<number>();
-  for (let y = nowYear - 1; y <= nowYear + 4; y++) years.add(y);
+  for (let y = nowYear; y <= nowYear + 4; y++) years.add(y);
   if (selYear) years.add(Number(selYear));
   const monthName = (m: number) =>
     new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", { month: "long", timeZone: "UTC" });
@@ -63,7 +66,9 @@ function MonthPicker({ value, onChange, locale }: { value: string | null; onChan
 
   function change(nextYear: string, nextMonth: string) {
     if (!nextMonth) return onChange(null);
-    onChange(`${nextYear || String(nowYear)}-${nextMonth}`);
+    // No year chosen yet: this year, or next year when that month has already passed this year.
+    const defaultYear = Number(nextMonth) < nowMonth ? nowYear + 1 : nowYear;
+    onChange(`${nextYear || String(defaultYear)}-${nextMonth}`);
   }
 
   return (

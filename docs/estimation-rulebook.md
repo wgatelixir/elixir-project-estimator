@@ -357,6 +357,10 @@ never changes hours or price.
   overview shows it under that month's grid ("Gepland in deze maand (exacte datum
   volgt)"), and the page now also appears when only months are planned. The Gantt
   chart does not draw month-only occurrences (no span to draw).
+- The year list is relative to today (current year up to +4; an already saved
+  earlier year stays selectable), so from 2027 on it no longer offers 2026. With
+  no year picked yet, a month that has already passed this year defaults to next
+  year.
 - Removing and restoring an occurrence moves its month along like the other
   per-occurrence arrays.
 - Dragging a dated chip on the calendar already shifted start and end together,
