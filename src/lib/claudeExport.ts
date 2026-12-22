@@ -9,7 +9,7 @@
 // (their linked Preparation/Wrap-up/Setup lines add into the parent's row,
 // see groupLinkedLines): "one all-inclusive session", not its internals.
 
-import { allOccurrences, occurrenceSpan, formatPlannedDate } from "./planning";
+import { allOccurrences, occurrenceSpan, formatPlannedDate, formatMonthLabel } from "./planning";
 import { buildEstimationExport, type ExportLine, type ExportMeta } from "./export/model";
 import { formatCurrency, formatHours, formatPercent } from "./format";
 import { personName, roleName } from "./teamUtils";
@@ -158,7 +158,14 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
       const w = who(o);
       out.push(`- ${when}: ${o.topic[locale] || o.topic.en} (${o.wsLabel[locale] || o.wsLabel.en})${w ? ` - ${w}` : ""}`);
     }
-    if (unscheduled > 0) out.push(`- Nog niet ingepland: ${unscheduled} onderdeel/onderdelen zonder datum.`);
+    // Month-only occurrences: the month (and year) is known, the day is not.
+    const monthOnly = occs.filter((o) => !o.date && o.month).sort((a, b) => (a.month! < b.month! ? -1 : a.month! > b.month! ? 1 : 0));
+    for (const o of monthOnly) {
+      const w = who(o);
+      out.push(`- ${formatMonthLabel(`${o.month}-01`, locale)} (exacte datum nog niet bepaald): ${o.topic[locale] || o.topic.en} (${o.wsLabel[locale] || o.wsLabel.en})${w ? ` - ${w}` : ""}`);
+    }
+    const withoutAnyDate = unscheduled - monthOnly.length;
+    if (withoutAnyDate > 0) out.push(`- Nog niet ingepland: ${withoutAnyDate} onderdeel/onderdelen zonder datum of maand.`);
     out.push("");
 
     // Counted over every occurrence including linked prep/wrap-up, so the load per person is real; a person is counted once per occurrence.

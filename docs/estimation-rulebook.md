@@ -331,6 +331,38 @@ hours, price or any total.
   are rewritten into the lists on load by `migrateAssignees`
   (`src/lib/migrateAssignees.ts`); the Zod schema still accepts the old fields.
 
+### Planning: a month (and year) without a date (2026-12-22)
+
+An occurrence on the Planning tab can be planned in a **month + year** before it
+has an exact date ("it happens in January 2027"). Stored per occurrence as
+`plannedMonths` ("YYYY-MM", same indexing as `plannedDates`; types.ts,
+validation.ts, `setOccurrenceMonth` in `src/lib/planning.ts`). Planning aid only:
+never changes hours or price.
+
+- **Where**: the Unscheduled card has a month + year picker (two selects, not
+  `<input type="month">`: Safari and desktop Firefox have none). While a month is
+  set, the card's start/end date fields are limited to that month (end only from
+  its start), so the native picker opens on that month instead of today.
+- **Calendar**: an undated occurrence shows in a dashed strip *below* the grid of
+  its month, and can be dragged onto a day - that gives it the date
+  (`scheduleOccurrenceOn`, which also drops a stale end date).
+- **Precedence**: a date always wins; setting one clears the planned month.
+  Clearing a date (unschedule, or the "x" on a calendar chip) leaves the
+  occurrence planned in the month the date was in, so it goes back to the strip
+  of that month rather than to "no idea when".
+- **Elsewhere**: Staffing counts the hours of a month-only occurrence in that
+  month (no day, so no overbooking check); the Claude data block lists it as
+  "<maand jaar> (exacte datum nog niet bepaald)" and counts only occurrences with
+  neither date nor month as "nog niet ingepland"; the Proposal Summary's Planning
+  overview shows it under that month's grid ("Gepland in deze maand (exacte datum
+  volgt)"), and the page now also appears when only months are planned. The Gantt
+  chart does not draw month-only occurrences (no span to draw).
+- Removing and restoring an occurrence moves its month along like the other
+  per-occurrence arrays.
+- Dragging a dated chip on the calendar already shifted start and end together,
+  and the card's start/end fields are controlled inputs that follow the data
+  (checked in the browser: both fields show the new dates right after a drag).
+
 ### Project manager named on the estimation (2026-12-22)
 
 Project management is charged as a percentage of the hours, not as a line, so

@@ -73,6 +73,27 @@ export function occurrenceDate(item: Pick<StandardLineItem, "plannedDates">, ind
   return item.plannedDates?.[index] ?? null;
 }
 
+/** The month ("YYYY-MM") this occurrence is planned in without a date yet, or null. Ignored once the occurrence has a date - see occurrenceMonth for the effective month. */
+export function occurrencePlannedMonth(item: Pick<StandardLineItem, "plannedMonths">, index: number): string | null {
+  return item.plannedMonths?.[index] ?? null;
+}
+
+/** The month ("YYYY-MM") an occurrence falls in: its date's own month if it has a date, else the month it was planned in, else null. */
+export function occurrenceMonth(item: Pick<StandardLineItem, "plannedDates" | "plannedMonths">, index: number): string | null {
+  return occurrenceDate(item, index)?.slice(0, 7) ?? occurrencePlannedMonth(item, index);
+}
+
+/** True for a plain "YYYY-MM" month string - the only shape plannedMonths may hold. */
+export function isMonthString(value: string): boolean {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+}
+
+/** The first and last day of a "YYYY-MM" month, as plain "YYYY-MM-DD" dates - the bounds a date picker is limited to while an occurrence is only planned in that month. */
+export function monthBounds(month: string): { first: string; last: string } {
+  const [y, m] = month.split("-").map(Number);
+  return { first: `${month}-01`, last: toISODate(new Date(Date.UTC(y, m, 0))) };
+}
+
 /** This occurrence's own topic, if it's been renamed independently of the line - otherwise the line's own topic. */
 export function occurrenceTopic(item: Pick<StandardLineItem, "topic" | "occurrenceTopics">, index: number): LocalizedString {
   return item.occurrenceTopics?.[index] ?? item.topic;
@@ -180,11 +201,34 @@ export function setOccurrenceParentLink(ws: StandardWorkstream, lineId: string, 
 }
 
 /**
+ * Sets (or clears, with `month: null`) the month one occurrence is planned in
+ * while it has no date yet. Does not touch the date itself - the month only
+ * counts while the occurrence is unscheduled (see occurrenceMonth).
+ */
+export function setOccurrenceMonth(ws: StandardWorkstream, lineId: string, index: number, month: string | null): StandardWorkstream {
+  if (month !== null && !isMonthString(month)) return ws;
+  return {
+    ...ws,
+    items: ws.items.map((item) => {
+      if (item.id !== lineId) return item;
+      const months = [...(item.plannedMonths ?? [])];
+      while (months.length <= index) months.push(null);
+      months[index] = month;
+      return { ...item, plannedMonths: months };
+    }),
+  };
+}
+
+/**
  * Sets (or clears, with `date: null`) one occurrence's planned (start) date
  * on a line within a workstream. Other occurrences' dates, and everything
  * else about the line, are left untouched. Clearing the date also clears
  * its end date, if it had one - an end date with no start date left over
- * doesn't mean anything.
+ * doesn't mean anything. The planned month follows the date: a new date
+ * replaces it (the date's own month wins from then on), and clearing the
+ * date leaves the occurrence planned in the month the date was in, so
+ * "unscheduling" a Tuesday in January puts it back at the bottom of January
+ * rather than dropping all the way to "no idea when".
  */
 export function setOccurrenceDate(
   ws: StandardWorkstream,
@@ -198,13 +242,28 @@ export function setOccurrenceDate(
       if (item.id !== lineId) return item;
       const dates = [...(item.plannedDates ?? [])];
       while (dates.length <= index) dates.push(null);
+      const previous = dates[index];
       dates[index] = date;
-      if (date !== null) return { ...item, plannedDates: dates };
+      const months = [...(item.plannedMonths ?? [])];
+      while (months.length <= index) months.push(null);
+      months[index] = date !== null ? null : previous ? previous.slice(0, 7) : months[index];
+      if (date !== null) return { ...item, plannedDates: dates, plannedMonths: months };
       const endDates = [...(item.occurrenceEndDates ?? [])];
       if (endDates.length > index) endDates[index] = null;
-      return { ...item, plannedDates: dates, occurrenceEndDates: endDates.length ? endDates : item.occurrenceEndDates };
+      return { ...item, plannedDates: dates, plannedMonths: months, occurrenceEndDates: endDates.length ? endDates : item.occurrenceEndDates };
     }),
   };
+}
+
+/**
+ * Puts a month-planned (still undated) occurrence on a specific day - what
+ * dropping its chip on a calendar day does. Sets the start date (which also
+ * replaces the planned month, see setOccurrenceDate) and clears any end date
+ * left over from before: a stale end date from an earlier schedule would
+ * otherwise turn the new day into a range nobody asked for.
+ */
+export function scheduleOccurrenceOn(ws: StandardWorkstream, lineId: string, index: number, date: string): StandardWorkstream {
+  return setOccurrenceEndDate(setOccurrenceDate(ws, lineId, index, date), lineId, index, null);
 }
 
 /**
@@ -263,6 +322,8 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
   topics.splice(occurrenceIndex, 1);
   const endDates = [...(item.occurrenceEndDates ?? [])];
   endDates.splice(occurrenceIndex, 1);
+  const months = [...(item.plannedMonths ?? [])];
+  months.splice(occurrenceIndex, 1);
   const parentLinks = [...(item.occurrenceParentLinks ?? [])];
   parentLinks.splice(occurrenceIndex, 1);
   const assignees = [...(item.occurrenceAssignees ?? [])];
@@ -274,6 +335,7 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
         ? {
             ...it,
             plannedDates: dates,
+            plannedMonths: months,
             occurrenceTopics: topics,
             occurrenceEndDates: endDates,
             occurrenceParentLinks: parentLinks,
@@ -289,6 +351,8 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
 export interface RemovedOccurrenceData {
   date: string | null;
   endDate: string | null;
+  /** The month the occurrence was planned in without a date, if any. */
+  month: string | null;
   /** The occurrence's own topic override, if it had one (not the resolved topic - see occurrenceTopic) - null restores it back to following the line's own topic, same as before it was removed. */
   topicOverride: LocalizedString | null;
   /** The occurrence's own parent-link override, if it had one (not the resolved link - see occurrenceParentLink) - null restores it back to pairing by matching position, same as before it was removed. */
@@ -321,6 +385,10 @@ export function restoreOccurrence(ws: StandardWorkstream, itemId: string, atInde
   while (endDates.length < count) endDates.push(null);
   endDates.splice(insertAt, 0, removed.endDate);
 
+  const months = [...(item.plannedMonths ?? [])];
+  while (months.length < count) months.push(null);
+  months.splice(insertAt, 0, removed.month);
+
   const topics = [...(item.occurrenceTopics ?? [])];
   while (topics.length < count) topics.push(null);
   topics.splice(insertAt, 0, removed.topicOverride);
@@ -340,6 +408,7 @@ export function restoreOccurrence(ws: StandardWorkstream, itemId: string, atInde
         ? {
             ...it,
             plannedDates: dates,
+            plannedMonths: months,
             occurrenceTopics: topics,
             occurrenceEndDates: endDates,
             occurrenceParentLinks: parentLinks,
@@ -362,6 +431,8 @@ export interface PlannedOccurrence {
   /** This line's total occurrence count (see lineItemOccurrences) - occurrenceIndex is always < this. */
   occurrenceCount: number;
   date: string | null;
+  /** The effective month ("YYYY-MM"): the date's own month, else the month it's planned in without a date, else null (nothing known yet). */
+  month: string | null;
   /** This occurrence's own end date, if set - use occurrenceSpan to turn this + `date` into a normalized start/end. */
   endDate: string | null;
   /** This line's own linkedTo (the parent Session/Interview's id), or null if this line isn't linked to one. */
@@ -397,6 +468,7 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
           occurrenceIndex: i,
           occurrenceCount: count,
           date: occurrenceDate(item, i),
+          month: occurrenceMonth(item, i),
           endDate: occurrenceEndDate(item, i),
           linkedTo: item.linkedTo ?? null,
           parentOccurrenceIndex: item.linkedTo ? occurrenceParentLink(item, i) : null,

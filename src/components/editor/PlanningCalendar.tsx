@@ -54,7 +54,8 @@ interface CalendarChip extends PlannedOccurrence {
 /** A drag-and-drop payload: which occurrence, and which day of it was actually grabbed (not necessarily the occurrence's own start - see CalendarChip.cellDate) - so the drop handler can shift the whole range by the same offset instead of always treating the drop target as the new start. */
 interface DragPayload {
   ref: OccurrenceRef;
-  fromDate: string;
+  /** null when the dragged chip comes from the "planned in this month, no date yet" strip - dropping it on a day then schedules it there instead of shifting it. */
+  fromDate: string | null;
 }
 
 /**
@@ -71,6 +72,7 @@ export function PlanningCalendar({
   onNextMonth,
   onUnschedule,
   onReschedule,
+  onSchedule,
   team,
   locale,
 }: {
@@ -81,6 +83,8 @@ export function PlanningCalendar({
   onNextMonth: () => void;
   onUnschedule: (occurrence: OccurrenceRef) => void;
   onReschedule: (occurrence: OccurrenceRef, deltaDays: number) => void;
+  /** An occurrence that so far only had a month is dropped on a specific day. */
+  onSchedule: (occurrence: OccurrenceRef, date: string) => void;
   team: TeamState;
   locale: Locale;
 }) {
@@ -138,7 +142,9 @@ export function PlanningCalendar({
     timeZone: "UTC",
   });
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const hasAnyThisMonth = [...byDate.keys()].some((date) => date.startsWith(monthPrefix));
+  // Occurrences planned in this month without a date yet: shown as a strip under the grid, and dragged onto a day to give them one.
+  const monthOnly = occurrences.filter((occ) => !occ.date && occ.month === monthPrefix && matchesFilter(occ.activity));
+  const hasAnyThisMonth = monthOnly.length > 0 || [...byDate.keys()].some((date) => date.startsWith(monthPrefix));
 
   function handleDrop(e: DragEvent<HTMLDivElement>, date: string) {
     e.preventDefault();
@@ -146,6 +152,10 @@ export function PlanningCalendar({
     const raw = e.dataTransfer.getData(DRAG_MIME);
     if (!raw) return;
     const { ref, fromDate } = JSON.parse(raw) as DragPayload;
+    if (fromDate === null) {
+      onSchedule(ref, date);
+      return;
+    }
     const deltaDays = Math.round((parseISODate(date).getTime() - parseISODate(fromDate).getTime()) / (24 * 60 * 60 * 1000));
     onReschedule(ref, deltaDays);
   }
@@ -273,6 +283,36 @@ export function PlanningCalendar({
           );
         })}
       </div>
+      {monthOnly.length > 0 && (
+        <div className="mt-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 p-2" data-testid="month-only-strip">
+          <div className="mb-1.5 text-[11px] font-semibold text-amber-800">{t(s.monthOnlyStripTitle, locale)}</div>
+          <div className="flex flex-wrap gap-1.5">
+            {monthOnly.map((occ) => {
+              const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
+              const ref: OccurrenceRef = { wsKey: occ.wsKey, itemId: occ.itemId, occurrenceIndex: occ.occurrenceIndex };
+              const names = occ.assignees.map((a) => personName(team, a.personId) ?? roleName(team, a.roleId)).filter((n): n is string => !!n);
+              return (
+                <div
+                  key={`${occ.itemId}-${occ.occurrenceIndex}`}
+                  draggable
+                  onDragStart={(e) => {
+                    const payload: DragPayload = { ref, fromDate: null };
+                    e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload));
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  className={`flex max-w-[260px] cursor-move items-start gap-1 rounded px-1.5 py-0.5 text-[10px] leading-snug ${style.badge}`}
+                  title={`${t(style.label, locale)} · ${t(occ.wsLabel, locale)} · ${occ.topic[locale]}${names.length ? ` · ${names.join(", ")}` : ""}`}
+                >
+                  <span className="min-w-0 whitespace-normal break-words">
+                    <span className="font-semibold">{t(style.label, locale)}</span> {occ.topic[locale]}
+                    {names.length > 0 && <span className="block opacity-70">{names.join(", ")}</span>}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {!hasAnyThisMonth && <p className="mt-2 text-xs text-slate-400">{t(s.noSessionsThisMonth, locale)}</p>}
     </div>
   );

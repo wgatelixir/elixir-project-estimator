@@ -257,12 +257,25 @@ function ProposalCalendar({
     }
   }
 
-  const sortedDates = [...byDate.keys()].sort();
+  // Occurrences planned in a month without a date yet: listed under that month's grid, not on a day.
+  const monthOnly = new Map<string, { topic: string; wsKey: string }[]>();
+  for (const occ of occurrences) {
+    if (occ.date || !occ.month) continue;
+    const list = monthOnly.get(occ.month) ?? [];
+    list.push({ topic: occ.topic[locale], wsKey: occ.wsKey });
+    monthOnly.set(occ.month, list);
+  }
+
+  const sortedDates = [...byDate.keys(), ...[...monthOnly.keys()].map((m) => `${m}-01`)].sort();
   if (sortedDates.length === 0) return null;
+  const lastOfLastMonth = (() => {
+    const m = sortedDates[sortedDates.length - 1].slice(0, 7);
+    return `${m}-01`;
+  })();
 
   const months: { year: number; month: number }[] = [];
   const first = parseISODate(sortedDates[0]);
-  const lastDate = parseISODate(sortedDates[sortedDates.length - 1]);
+  const lastDate = parseISODate(lastOfLastMonth);
   const cursor = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1));
   const endCursor = new Date(Date.UTC(lastDate.getUTCFullYear(), lastDate.getUTCMonth(), 1));
   while (cursor.getTime() <= endCursor.getTime()) {
@@ -312,6 +325,18 @@ function ProposalCalendar({
                 );
               })}
             </div>
+            {(monthOnly.get(`${year}-${String(month + 1).padStart(2, "0")}`) ?? []).length > 0 && (
+              <div className="mt-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 p-1.5">
+                <div className="mb-1 text-[10px] font-semibold text-slate-500 print:text-[11px]">{t(UI_STRINGS.planningPage.proposalMonthOnlyTitle, locale)}</div>
+                <div className="flex flex-wrap gap-1">
+                  {(monthOnly.get(`${year}-${String(month + 1).padStart(2, "0")}`) ?? []).map((it, i) => (
+                    <div key={i} className={`whitespace-normal break-words rounded px-1 py-0.5 text-[9px] font-medium leading-snug text-white print:text-[10px] ${colorFor(it.wsKey)}`}>
+                      {it.topic}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         );
       })}
@@ -816,7 +841,7 @@ export function ProposalSummary({ meta, data }: { meta: Meta; data: EstimationSt
   // Preparation/Wrap-up/Setup occurrence never shows on its own, so it's
   // excluded here rather than just left unrendered by ProposalCalendar.
   if (data.planningEnabled) {
-    const calendarOccurrences = allOccurrences(data).filter((occ) => occ.linkedTo === null && occ.date);
+    const calendarOccurrences = allOccurrences(data).filter((occ) => occ.linkedTo === null && (occ.date || occ.month));
     if (calendarOccurrences.length > 0) {
       pages.push({
         key: "planning_overview",

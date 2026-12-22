@@ -48,6 +48,7 @@ const standardLineItemSchema = z.object({
   plannedDates: z.array(z.string().nullable()).nullable().optional(),
   occurrenceTopics: z.array(localizedStringSchema.nullable()).nullable().optional(),
   occurrenceEndDates: z.array(z.string().nullable()).nullable().optional(),
+  plannedMonths: z.array(z.string().nullable()).nullable().optional(),
   occurrenceParentLinks: z.array(z.number().int().nullable()).nullable().optional(),
   assignees: z.array(assigneeSchema).optional(),
   occurrenceAssignees: z.array(z.array(assigneeSchema).nullable()).nullable().optional(),

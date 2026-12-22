@@ -92,6 +92,16 @@ export interface StandardLineItem {
    */
   occurrenceEndDates?: (string | null)[] | null;
   /**
+   * Per-occurrence planned month ("YYYY-MM"), same indexing as plannedDates -
+   * for an occurrence that is known to happen "in January 2027" but has no
+   * date yet. It only matters while that occurrence's plannedDates entry is
+   * empty: setting a date replaces it (the date's own month wins), clearing
+   * the date falls back to the month the date was in. Shown at the bottom of
+   * that month on the Planning calendar, from where it can be dragged onto a
+   * day. Planning aid only - never changes hours or price.
+   */
+  plannedMonths?: (string | null)[] | null;
+  /**
    * Per-occurrence link to a specific occurrence of the line this one is
    * `linkedTo` (e.g. which Session occurrence a Session Prep occurrence
    * actually preps) - same indexing as plannedDates, each entry an index

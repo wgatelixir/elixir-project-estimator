@@ -209,7 +209,7 @@ function CapacityTable({
                               </span>
                               <span className="font-medium text-brand-ink">{d.topic[locale] || d.topic.en}</span>
                               <span className="text-slate-400">{t(d.wsLabel, locale)}</span>
-                              <span className="tabular-nums">{d.date ? formatPlannedDate(d.date, locale) : t(s.colUnscheduled, locale)}</span>
+                              <span className="tabular-nums">{d.date ? formatPlannedDate(d.date, locale) : d.plannedMonth ? formatMonthLabel(`${d.plannedMonth}-01`, locale) : t(s.colUnscheduled, locale)}</span>
                               <span className="ml-auto tabular-nums font-medium">{hrs(d.hours)}</span>
                             </li>
                           ))}

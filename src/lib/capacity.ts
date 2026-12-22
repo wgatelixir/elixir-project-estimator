@@ -21,7 +21,7 @@
 // Pure planning aid: nothing here feeds back into any hours or price.
 
 import { computeEstimationTotals, lineItemComplexityHours, lineItemOccurrences, lineItemPeopleCount, workstreamMonths } from "./calculations";
-import { occurrenceAssignees, occurrenceDate, occurrenceEndDate, occurrenceTopic } from "./planning";
+import { occurrenceAssignees, occurrenceDate, occurrenceEndDate, occurrencePlannedMonth, occurrenceTopic } from "./planning";
 import type { EstimationState, LineActivityType, LocalizedString, TeamState } from "./types";
 
 /** A person with more than this many hours starting on one day is flagged as overbooked. A heuristic, not a roster: Team has no capacity field. */
@@ -33,6 +33,8 @@ export interface CapacityDetail {
   activity: LineActivityType;
   date: string | null;
   endDate: string | null;
+  /** The month ("YYYY-MM") it is planned in while it has no date yet - hours then count in that month, just without a day. */
+  plannedMonth: string | null;
   hours: number;
 }
 
@@ -82,8 +84,8 @@ function newRow(kind: CapacityRowKind, id: string | null): CapacityRow {
 function add(row: CapacityRow, hours: number, detail: CapacityDetail) {
   row.hours += hours;
   row.slots += 1;
-  if (detail.date) {
-    const month = detail.date.slice(0, 7);
+  const month = detail.date?.slice(0, 7) ?? detail.plannedMonth;
+  if (month) {
     row.byMonth[month] = (row.byMonth[month] ?? 0) + hours;
   } else {
     row.unscheduledHours += hours;
@@ -132,9 +134,11 @@ export function computeCapacity(data: EstimationState, team: TeamState): Capacit
           activity: item.activity,
           date: occurrenceDate(item, i),
           endDate: occurrenceEndDate(item, i),
+          plannedMonth: occurrencePlannedMonth(item, i),
           hours: slotHours,
         };
-        if (detail.date) monthSet.add(detail.date.slice(0, 7));
+        const detailMonth = detail.date?.slice(0, 7) ?? detail.plannedMonth;
+        if (detailMonth) monthSet.add(detailMonth);
         for (const a of filled) {
           const roleId = a.roleId ?? (a.personId ? usualRole(a.personId) : null);
           add(a.personId ? rowFor(persons, a.personId) : noName, slotHours, detail);

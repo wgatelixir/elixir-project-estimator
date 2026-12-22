@@ -16,8 +16,11 @@ import {
   phaseGanttRanges,
   removeOccurrence,
   restoreOccurrence,
+  monthBounds,
+  scheduleOccurrenceOn,
   setOccurrenceDate,
   setOccurrenceEndDate,
+  setOccurrenceMonth,
   setOccurrenceParentLink,
   setOccurrenceAssignees,
   occurrenceAssignees,
@@ -40,6 +43,61 @@ function includesToday(occ: PlannedOccurrence, todayIso: string): boolean {
   if (!occ.date) return false;
   const span = occurrenceSpan(occ.date, occ.endDate);
   return span.start <= todayIso && todayIso <= span.end;
+}
+
+/**
+ * Month + year picker for an occurrence that is known to happen "in January
+ * 2027" but has no date yet - two plain selects instead of <input type="month">,
+ * because Safari and Firefox on the desktop have no month input.
+ */
+function MonthPicker({ value, onChange, locale }: { value: string | null; onChange: (month: string | null) => void; locale: Locale }) {
+  const s = UI_STRINGS.planningPage;
+  const nowYear = new Date().getUTCFullYear();
+  const [selYear, selMonth] = value ? value.split("-") : ["", ""];
+  const years = new Set<number>();
+  for (let y = nowYear - 1; y <= nowYear + 4; y++) years.add(y);
+  if (selYear) years.add(Number(selYear));
+  const monthName = (m: number) =>
+    new Date(Date.UTC(2000, m - 1, 1)).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", { month: "long", timeZone: "UTC" });
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  function change(nextYear: string, nextMonth: string) {
+    if (!nextMonth) return onChange(null);
+    onChange(`${nextYear || String(nowYear)}-${nextMonth}`);
+  }
+
+  return (
+    <div className="flex flex-shrink-0 items-center gap-1 rounded-md border border-dashed border-amber-300 bg-amber-50/60 px-1.5 py-1">
+      <select
+        value={selMonth}
+        onChange={(e) => change(selYear, e.target.value)}
+        title={t(s.monthPickerMonthTitle, locale)}
+        aria-label={t(s.monthPickerMonthTitle, locale)}
+        className="rounded border border-slate-300 bg-white px-1 py-1 text-xs capitalize"
+      >
+        <option value="">{t(s.monthPickerNone, locale)}</option>
+        {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+          <option key={m} value={pad(m)}>
+            {monthName(m)}
+          </option>
+        ))}
+      </select>
+      <select
+        value={selYear || String(nowYear)}
+        onChange={(e) => change(e.target.value, selMonth)}
+        disabled={!selMonth}
+        title={t(s.monthPickerYearTitle, locale)}
+        aria-label={t(s.monthPickerYearTitle, locale)}
+        className="rounded border border-slate-300 bg-white px-1 py-1 text-xs disabled:opacity-50"
+      >
+        {[...years].sort().map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 }
 
 /** One choice in the "linked session" dropdown - see parentOccurrenceOptions. */
@@ -84,6 +142,7 @@ function OccurrenceCard({
   onChangeDate,
   onChangeTopic,
   onChangeEndDate,
+  onChangeMonth,
   onAddOccurrence,
   onRemoveOccurrence,
   onUnschedule,
@@ -104,6 +163,8 @@ function OccurrenceCard({
   onChangeDate: (date: string | null) => void;
   onChangeTopic: (topic: string) => void;
   onChangeEndDate: (date: string | null) => void;
+  /** Only used while the occurrence has no date: the month it should happen in. */
+  onChangeMonth: (month: string | null) => void;
   onAddOccurrence: () => void;
   onRemoveOccurrence: () => void;
   /** Clears this occurrence's date, moving it back to Unscheduled - only offered on "scheduled" cards. */
@@ -121,6 +182,9 @@ function OccurrenceCard({
 }) {
   const s = UI_STRINGS.planningPage;
   const style = ACTIVITY_STYLES[classifyActivity(occ.activity)];
+  // While only a month is planned, the date pickers are limited to that month so they open on it (a native date input otherwise opens on today and has to be paged to the right month). The end date is only bounded from below - a range may run into the next month.
+  const bounds = !occ.date && occ.month ? monthBounds(occ.month) : null;
+  const endMin = occ.date ?? bounds?.first;
   const hasMeta = occ.occurrenceCount > 1 || parentOptions !== null || (variant === "scheduled" && showWorkstreamTag) || isToday;
   return (
     <div
@@ -138,10 +202,13 @@ function OccurrenceCard({
           title={t(s.editTopicTitle, locale)}
           className="min-w-[10ch] flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-sm font-medium text-brand-ink hover:border-slate-200 focus:border-brand-indigo focus:outline-none"
         />
+        {!occ.date && <MonthPicker value={occ.month} onChange={onChangeMonth} locale={locale} />}
         <div className="flex flex-shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50/60 px-1.5 py-1">
           <input
             type="date"
             value={occ.date ?? ""}
+            min={bounds?.first}
+            max={bounds?.last}
             onChange={(e) => onChangeDate(e.target.value || null)}
             className="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs"
           />
@@ -149,6 +216,7 @@ function OccurrenceCard({
           <input
             type="date"
             value={occ.endDate ?? ""}
+            min={endMin}
             onChange={(e) => onChangeEndDate(e.target.value || null)}
             title={t(s.endDateTitle, locale)}
             className="rounded border border-slate-300 bg-white px-1.5 py-1 text-xs"
@@ -396,6 +464,19 @@ export function PlanningPage({
     onChangeWorkstream(ref.wsKey, setOccurrenceDate(ws, ref.itemId, ref.occurrenceIndex, date));
   }
 
+  function assignMonth(ref: OccurrenceRef, month: string | null) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(ref.wsKey, setOccurrenceMonth(ws, ref.itemId, ref.occurrenceIndex, month));
+  }
+
+  /** Dropping a month-only occurrence on a calendar day: gives it that date (and no stale end date). */
+  function scheduleOn(ref: OccurrenceRef, date: string) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (!ws) return;
+    onChangeWorkstream(ref.wsKey, scheduleOccurrenceOn(ws, ref.itemId, ref.occurrenceIndex, date));
+  }
+
   function renameTopic(ref: OccurrenceRef, topic: string) {
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
@@ -472,6 +553,7 @@ export function PlanningPage({
       topicOverride: item.occurrenceTopics?.[ref.occurrenceIndex] ?? null,
       date: occurrenceDate(item, ref.occurrenceIndex),
       endDate: occurrenceEndDate(item, ref.occurrenceIndex),
+      month: item.plannedMonths?.[ref.occurrenceIndex] ?? null,
       parentLinkOverride: item.occurrenceParentLinks?.[ref.occurrenceIndex] ?? null,
       assigneesOverride: item.occurrenceAssignees?.[ref.occurrenceIndex] ?? null,
     };
@@ -716,6 +798,7 @@ export function PlanningPage({
                       onChangeDate={(date) => assign(occ, date)}
                       onChangeTopic={(topic) => renameTopic(occ, topic)}
                       onChangeEndDate={(date) => setEndDate(occ, date)}
+                      onChangeMonth={(month) => assignMonth(occ, month)}
                       parentOptions={parentOccurrenceOptions(occ)}
                       onChangeParentLink={(idx) => setParentLink(occ, idx)}
                       team={team}
@@ -771,6 +854,7 @@ export function PlanningPage({
                       onChangeDate={(date) => assign(occ, date)}
                       onChangeTopic={(topic) => renameTopic(occ, topic)}
                       onChangeEndDate={(date) => setEndDate(occ, date)}
+                      onChangeMonth={(month) => assignMonth(occ, month)}
                       parentOptions={parentOccurrenceOptions(occ)}
                       onChangeParentLink={(idx) => setParentLink(occ, idx)}
                       team={team}
@@ -800,6 +884,7 @@ export function PlanningPage({
             onNextMonth={nextMonth}
             onUnschedule={(ref) => assign(ref, null)}
             onReschedule={(ref, date) => reschedule(ref, date)}
+            onSchedule={(ref, date) => scheduleOn(ref, date)}
             team={team}
             locale={locale}
           />
