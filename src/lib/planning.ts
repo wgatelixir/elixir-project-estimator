@@ -154,6 +154,22 @@ export function setOccurrenceAssignees(ws: StandardWorkstream, lineId: string, i
   };
 }
 
+/** Whether this occurrence's date is only a proposal of the automatic planner (see occurrenceTentative on StandardLineItem). */
+export function isOccurrenceTentative(item: Pick<StandardLineItem, "plannedDates" | "occurrenceTentative">, index: number): boolean {
+  return occurrenceDate(item, index) !== null && !!item.occurrenceTentative?.[index];
+}
+
+/** Makes one occurrence's date firm: a date someone set or confirmed is no longer a proposal. */
+function withoutTentative(item: StandardLineItem, index: number): StandardLineItem {
+  if (!item.occurrenceTentative?.[index]) return item;
+  return { ...item, occurrenceTentative: item.occurrenceTentative.map((v, i) => (i === index ? null : v)) };
+}
+
+/** Confirms a proposed date as it is, without moving it. */
+export function confirmOccurrence(ws: StandardWorkstream, lineId: string, index: number): StandardWorkstream {
+  return { ...ws, items: ws.items.map((item) => (item.id === lineId ? withoutTentative(item, index) : item)) };
+}
+
 /** This occurrence's own end date, if one has been set - otherwise null (a single-day occurrence). */
 export function occurrenceEndDate(item: Pick<StandardLineItem, "occurrenceEndDates">, index: number): string | null {
   return item.occurrenceEndDates?.[index] ?? null;
@@ -311,7 +327,7 @@ export function setOccurrencePartDate(ws: StandardWorkstream, lineId: string, in
       const all = [...(it.occurrencePartDates ?? [])];
       while (all.length <= index) all.push(null);
       all[index] = dates;
-      return { ...it, occurrencePartDates: all };
+      return { ...withoutTentative(it, index), occurrencePartDates: all };
     }),
   };
 }
@@ -350,7 +366,7 @@ export function setOccurrenceEndDate(ws: StandardWorkstream, lineId: string, ind
       const dates = [...(item.occurrenceEndDates ?? [])];
       while (dates.length <= index) dates.push(null);
       dates[index] = date;
-      return { ...item, occurrenceEndDates: dates };
+      return { ...withoutTentative(item, index), occurrenceEndDates: dates };
     }),
   };
 }
@@ -419,8 +435,9 @@ export function setOccurrenceDate(
   if (date !== null && isWeekend(date)) return ws;
   return {
     ...ws,
-    items: ws.items.map((item) => {
-      if (item.id !== lineId) return item;
+    items: ws.items.map((original) => {
+      if (original.id !== lineId) return original;
+      const item = withoutTentative(original, index);
       const dates = [...(item.plannedDates ?? [])];
       while (dates.length <= index) dates.push(null);
       const previous = dates[index];
@@ -531,6 +548,8 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
   assignees.splice(occurrenceIndex, 1);
   const partDates = [...(item.occurrencePartDates ?? [])];
   partDates.splice(occurrenceIndex, 1);
+  const tentative = [...(item.occurrenceTentative ?? [])];
+  tentative.splice(occurrenceIndex, 1);
   const withSlotRemoved: StandardWorkstream = {
     ...ws,
     items: ws.items.map((it) =>
@@ -544,6 +563,7 @@ export function removeOccurrence(ws: StandardWorkstream, itemId: string, occurre
             occurrenceParentLinks: parentLinks,
             occurrenceAssignees: assignees,
             occurrencePartDates: partDates,
+            occurrenceTentative: tentative,
           }
         : it
     ),
@@ -565,6 +585,8 @@ export interface RemovedOccurrenceData {
   assigneesOverride: Assignee[] | null;
   /** The dates it had moved its continuation parts to, if any - null/missing restores them back to following on the next working days. */
   partDatesOverride?: string[] | null;
+  /** Its "tentative" mark, if its date was still a proposal. */
+  tentativeOverride?: { month: string | null } | null;
 }
 
 /**
@@ -611,6 +633,10 @@ export function restoreOccurrence(ws: StandardWorkstream, itemId: string, atInde
   while (partDates.length < count) partDates.push(null);
   partDates.splice(insertAt, 0, removed.partDatesOverride ?? null);
 
+  const tentative = [...(item.occurrenceTentative ?? [])];
+  while (tentative.length < count) tentative.push(null);
+  tentative.splice(insertAt, 0, removed.tentativeOverride ?? null);
+
   const withSlotRestored: StandardWorkstream = {
     ...ws,
     items: ws.items.map((it) =>
@@ -624,6 +650,7 @@ export function restoreOccurrence(ws: StandardWorkstream, itemId: string, atInde
             occurrenceParentLinks: parentLinks,
             occurrenceAssignees: assignees,
             occurrencePartDates: partDates,
+            occurrenceTentative: tentative,
           }
         : it
     ),
@@ -646,6 +673,8 @@ export interface PlannedOccurrence {
   month: string | null;
   /** This occurrence's own end date, if set - use occurrenceSpan to turn this + `date` into a normalized start/end. */
   endDate: string | null;
+  /** The date is a proposal of the automatic planner that nobody confirmed yet (see isOccurrenceTentative). */
+  tentative: boolean;
   /** This line's own linkedTo (the parent Session/Interview's id), or null if this line isn't linked to one. */
   linkedTo: string | null;
   /** Which of the parent's occurrences this one is linked to (see occurrenceParentLink) - null unless linkedTo is set. */
@@ -687,6 +716,7 @@ export function allOccurrences(data: EstimationState): PlannedOccurrence[] {
           date: occurrenceDate(item, i),
           month: occurrenceMonth(item, i),
           endDate: occurrenceEndDate(item, i),
+          tentative: isOccurrenceTentative(item, i),
           linkedTo: item.linkedTo ?? null,
           parentOccurrenceIndex: item.linkedTo ? occurrenceParentLink(item, i) : null,
           assignees: occurrenceAssignees(item, i),

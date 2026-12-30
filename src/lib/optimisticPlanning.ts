@@ -37,17 +37,21 @@ function scheduled(o: OtherOccurrence, date: string): OtherOccurrence {
 export function applyOptimistic(list: OtherOccurrence[], req: PlanningOccurrenceRequest): OtherOccurrence[] {
   return list.map((o) => {
     if (!sameSlot(o, req)) return o;
-    if (req.op === "shift") return shifted(o, req.deltaDays);
-    if (req.op === "schedule") return scheduled(o, req.date);
-    // movePart: only that part's day changes.
-    const part = o.parts[req.partIndex];
-    if (!part) return o;
-    return {
-      ...o,
-      parts: o.parts.map((p) => (p.partIndex === req.partIndex ? { ...p, date: req.date } : p)),
-      dayHours: o.dayHours.map((d) => (d.day === part.date ? { ...d, day: req.date } : d)),
-    };
+    return { ...applied(o, req), tentative: false }; // moved by hand = no longer a proposal
   });
+}
+
+function applied(o: OtherOccurrence, req: PlanningOccurrenceRequest): OtherOccurrence {
+  if (req.op === "shift") return shifted(o, req.deltaDays);
+  if (req.op === "schedule") return scheduled(o, req.date);
+  // movePart: only that part's day changes.
+  const part = o.parts[req.partIndex];
+  if (!part) return o;
+  return {
+    ...o,
+    parts: o.parts.map((p) => (p.partIndex === req.partIndex ? { ...p, date: req.date } : p)),
+    dayHours: o.dayHours.map((d) => (d.day === part.date ? { ...d, day: req.date } : d)),
+  };
 }
 
 /** Whole days between two ISO dates. */
