@@ -135,7 +135,8 @@ schema. Bump `schemaVersion` on any breaking change.
 and the people/roles picked) and `hoursByMonth` per one-off workstream (planned hours per month, excl.
 PM; unplanned hours are not in it). `estimation.opportunityPhase` and `closedWon` are included too.
 Planning switched off = `planning.enabled: false` and no sessions. All additive, so `schemaVersion`
-stays 1. The Excel export does not carry the planning.
+stays 1. `tentative: true` on a session (2026-12-30) = a date proposed by the automatic planner, not confirmed
+yet. The Excel export does not carry the planning.
 
 ## Local development
 

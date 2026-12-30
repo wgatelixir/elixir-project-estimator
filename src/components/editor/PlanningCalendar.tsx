@@ -236,6 +236,7 @@ export function PlanningCalendar({
       t(o.wsLabel, locale),
       o.topic[locale],
       o.date ? (o.endDate && o.endDate !== o.date ? `${formatPlannedDate(o.date, locale)} – ${formatPlannedDate(o.endDate, locale)}` : formatPlannedDate(o.date, locale)) : o.month,
+      o.tentative ? t(UI_STRINGS.autoPlan.tentativeTag, locale) : null,
       peopleNames(o).join(", "),
     ]
       .filter(Boolean)
@@ -455,6 +456,8 @@ export function PlanningCalendar({
                         e.dataTransfer.effectAllowed = "move";
                       }}
                       className={`group flex cursor-move items-start justify-between gap-1 rounded px-1 py-0.5 text-[10px] leading-snug ${style.badge} ${
+                        occ.tentative ? "opacity-80 outline-dashed outline-1 -outline-offset-1 outline-slate-500" : ""
+                      } ${
                         clash ? "ring-2 ring-amber-500" : ""
                       }`}
                       title={title}
@@ -466,6 +469,7 @@ export function PlanningCalendar({
                           {occ.partCount > 1 && <span className="ml-1 font-normal opacity-80">{`· ${occ.partIndex + 1}/${occ.partCount}`}</span>}
                         </span>
                         <span className="block">{occ.topic[locale]}</span>
+                        {occ.tentative && <span className="block italic">{t(UI_STRINGS.autoPlan.tentativeTag, locale)}</span>}
                         {who && <span className="block opacity-70">{who}</span>}
                         <span
                           className="block text-right text-[11px] font-bold tabular-nums leading-none"

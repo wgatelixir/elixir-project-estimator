@@ -167,7 +167,7 @@ export function buildClaudeContext(meta: ExportMeta, data: EstimationState, team
             : // split block: name the separate days, which need not be consecutive once a part was moved
               days.map((d) => formatPlannedDate(d, locale)).join(" + ");
       const w = who(o);
-      out.push(`- ${when}: ${o.topic[locale] || o.topic.en} (${o.wsLabel[locale] || o.wsLabel.en})${w ? ` - ${w}` : ""}`);
+      out.push(`- ${when}${o.tentative ? " (voorlopig, nog niet bevestigd)" : ""}: ${o.topic[locale] || o.topic.en} (${o.wsLabel[locale] || o.wsLabel.en})${w ? ` - ${w}` : ""}`);
     }
     // Month-only occurrences: the month (and year) is known, the day is not.
     const monthOnly = occs.filter((o) => !o.date && o.month).sort((a, b) => (a.month! < b.month! ? -1 : a.month! > b.month! ? 1 : 0));

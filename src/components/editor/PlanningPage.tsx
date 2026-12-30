@@ -17,6 +17,7 @@ import {
   removeOccurrence,
   restoreOccurrence,
   setOccurrencePartDate,
+  confirmOccurrence,
   monthBounds,
   scheduleOccurrenceOn,
   isWeekendDate,
@@ -36,6 +37,7 @@ import {
   type RemovedOccurrenceData,
 } from "@/lib/planning";
 import { AssigneePicker } from "./AssigneePicker";
+import { AutoPlanCard } from "./AutoPlanCard";
 import { GroupCard } from "./GroupCard";
 import { PlanningCalendar } from "./PlanningCalendar";
 import { DAY_OFF_TEXT } from "@/lib/availability";
@@ -44,7 +46,7 @@ import { useSchoolHolidays } from "@/components/SchoolHolidays";
 import { findConflicts, findOverloads, matchesPeopleFilter, type OtherOccurrence } from "@/lib/otherPlanning";
 import { personName } from "@/lib/teamUtils";
 import { PlanningGantt } from "./PlanningGantt";
-import { Calendar, CalendarOff, TriangleAlert, ChevronDown, ChevronUp, Link2, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
+import { Calendar, CalendarOff, Check, TriangleAlert, ChevronDown, ChevronUp, Link2, Plus, RefreshCw, Search, Trash2, X, iconProps } from "@/components/ui/icons";
 
 /** True when `occ`'s scheduled span (a single day, or a date range) covers `todayIso`. Unscheduled occurrences never do. */
 function includesToday(occ: PlannedOccurrence, todayIso: string): boolean {
@@ -158,6 +160,7 @@ function OccurrenceCard({
   onAddOccurrence,
   onRemoveOccurrence,
   onUnschedule,
+  onConfirm,
   parentOptions,
   onChangeParentLink,
   team,
@@ -181,6 +184,8 @@ function OccurrenceCard({
   onRemoveOccurrence: () => void;
   /** Clears this occurrence's date, moving it back to Unscheduled - only offered on "scheduled" cards. */
   onUnschedule: () => void;
+  /** Makes a proposed date firm - only offered while it is tentative. */
+  onConfirm: () => void;
   /** Only non-null when this occurrence is linked to a parent with more than one occurrence - see parentOccurrenceOptions. */
   parentOptions: ParentOccurrenceOption[] | null;
   onChangeParentLink: (parentIndex: number) => void;
@@ -197,11 +202,11 @@ function OccurrenceCard({
   // While only a month is planned, the date pickers are limited to that month so they open on it (a native date input otherwise opens on today and has to be paged to the right month). The end date is only bounded from below - a range may run into the next month.
   const bounds = !occ.date && occ.month ? monthBounds(occ.month) : null;
   const endMin = occ.date ?? bounds?.first;
-  const hasMeta = occ.occurrenceCount > 1 || parentOptions !== null || (variant === "scheduled" && showWorkstreamTag) || isToday;
+  const hasMeta = occ.occurrenceCount > 1 || parentOptions !== null || (variant === "scheduled" && showWorkstreamTag) || isToday || occ.tentative;
   return (
     <div
       className={`rounded-lg border bg-white px-3 py-2.5 shadow-sm transition-colors hover:border-slate-300 ${
-        isToday ? "border-brand-indigo/40 ring-1 ring-brand-indigo/15" : "border-slate-200"
+        isToday ? "border-brand-indigo/40 ring-1 ring-brand-indigo/15" : occ.tentative ? "border-dashed border-slate-400" : "border-slate-200"
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -281,6 +286,14 @@ function OccurrenceCard({
           {isToday && (
             <span className="rounded-full bg-brand-indigo/10 px-1.5 py-0.5 font-semibold text-brand-indigo">{t(s.today, locale)}</span>
           )}
+          {occ.tentative && (
+            <span className="flex items-center gap-1 rounded-full border border-dashed border-slate-400 px-1.5 py-px font-medium text-slate-600">
+              {t(UI_STRINGS.autoPlan.tentativeTag, locale)}
+              <button type="button" onClick={onConfirm} title={t(UI_STRINGS.autoPlan.confirmOne, locale)} aria-label={t(UI_STRINGS.autoPlan.confirmOne, locale)} className="rounded text-slate-400 hover:text-brand-indigo">
+                <Check {...iconProps} size={12} />
+              </button>
+            </span>
+          )}
           {variant === "scheduled" && showWorkstreamTag && <span className="font-medium">{t(occ.wsLabel, locale)}</span>}
           {occ.occurrenceCount > 1 && (
             <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-slate-500">
@@ -328,6 +341,7 @@ export function PlanningPage({
   estimationId,
   data,
   onChangeWorkstream,
+  onChangePlanning,
   onChangePlanningEnabled,
   onChangeGanttExpandedKeys,
   opportunityPhase,
@@ -340,6 +354,8 @@ export function PlanningPage({
   estimationId: string;
   data: EstimationState;
   onChangeWorkstream: (key: string, next: StandardWorkstream) => void;
+  /** A planning change across all workstreams at once (the planning proposal). */
+  onChangePlanning: (next: EstimationState) => void;
   onChangePlanningEnabled: (enabled: boolean) => void;
   onChangeGanttExpandedKeys: (next: string[]) => void;
   /** Adding/removing occurrences is locked once the deal is past these points - see `locked` below. */
@@ -530,6 +546,11 @@ export function PlanningPage({
     applyDates(ref, (ws) => setOccurrenceDate(ws, ref.itemId, ref.occurrenceIndex, date), [date]);
   }
 
+  function confirmOcc(ref: OccurrenceRef) {
+    const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
+    if (ws) onChangeWorkstream(ref.wsKey, confirmOccurrence(ws, ref.itemId, ref.occurrenceIndex));
+  }
+
   function assignMonth(ref: OccurrenceRef, month: string | null) {
     const ws = data.standardWorkstreams.find((w) => w.key === ref.wsKey);
     if (!ws) return;
@@ -631,6 +652,7 @@ export function PlanningPage({
       parentLinkOverride: item.occurrenceParentLinks?.[ref.occurrenceIndex] ?? null,
       assigneesOverride: item.occurrenceAssignees?.[ref.occurrenceIndex] ?? null,
       partDatesOverride: item.occurrencePartDates?.[ref.occurrenceIndex] ?? null,
+      tentativeOverride: item.occurrenceTentative?.[ref.occurrenceIndex] ?? null,
     };
     setRemovedHistory((prev) => [removed, ...prev].slice(0, MAX_REMOVED_HISTORY));
     onChangeWorkstream(ref.wsKey, removeOccurrence(ws, ref.itemId, ref.occurrenceIndex));
@@ -691,6 +713,19 @@ export function PlanningPage({
           </button>
         </div>
       </div>
+
+      <AutoPlanCard
+        data={data}
+        others={others}
+        othersStatus={othersStatus}
+        team={team}
+        onChange={onChangePlanning}
+        onShowMonth={(date) => {
+          setViewYear(Number(date.slice(0, 4)));
+          setViewMonth(Number(date.slice(5, 7)) - 1);
+        }}
+        locale={locale}
+      />
 
       {removedHistory.length > 0 && (
         <GroupCard title={t(s.removedTitle, locale)} description={t(s.removedIntro, locale)} tone="neutral">
@@ -882,6 +917,7 @@ export function PlanningPage({
                       onAddOccurrence={() => addOcc(occ)}
                       onRemoveOccurrence={() => removeOcc(occ)}
                       onUnschedule={() => {}}
+                      onConfirm={() => {}}
                       locked={locked}
                       locale={locale}
                     />
@@ -938,6 +974,7 @@ export function PlanningPage({
                       onAddOccurrence={() => addOcc(occ)}
                       onRemoveOccurrence={() => removeOcc(occ)}
                       onUnschedule={() => unscheduleFully(occ)}
+                      onConfirm={() => confirmOcc(occ)}
                       locked={locked}
                       locale={locale}
                     />

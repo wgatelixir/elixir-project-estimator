@@ -703,6 +703,29 @@ many proposals). While a client is selected a block's first line is the project 
 name) so the proposals can be told apart; the colour is per proposal as before. Like the people filter it only
 changes what is drawn: warnings, the occupancy panel and "Plan from" keep using the full list.
 
+### Planning proposal: automatic, tentative planning (2026-12-30)
+
+The Planning tab can work out a planning itself ("Maak voorstel", `src/lib/autoPlan.ts`,
+`AutoPlanCard.tsx`): every activity without a date gets one, marked **tentative**
+(`occurrenceTentative` on the line). Planning aid only: hours, price and people never change.
+
+- **Tentative vs. firm.** A tentative date counts everywhere like any date (occupancy, warnings, other
+  proposals, Gantt), but is drawn dashed with "voorlopig", also on the dashboard and in the client-facing
+  Planning overview (with a note), and is `tentative: true` in the JSON export. Moving it by hand or
+  confirming it makes it firm. A new proposal replaces tentative dates only; discarding puts back a month
+  that had been picked.
+- **Method.** Each activity goes on the earliest days that fit, longest remaining chain of work first. A
+  short, feasible planning, not a proven shortest one.
+- **Order** (`STAGES` in `autoPlan.ts`; proposals read from the template, not confirmed with the team):
+  phases 1, 2, 3; assessments before the implementations; in a hub: kick-off, workshops, build, validation,
+  training, final check-in, go-live. The test load waits for the hub build, and the hubs' final check-in
+  and go-live wait for the data migration. Preparation ends before its session; the write-up is on or after it.
+- **Limits.** 8 h per person per day over all proposals (or won projects only), a chosen maximum per day on
+  this project and of client sessions per week (never two on one day), vacation, holidays and company days.
+- **Gets no date**: risk buffers (shown as hours that can make the project longer), retainers and project
+  management lines, integrations. **Not known**: the client's availability, part-time days, Google/Outlook.
+- `npx tsx scripts/verify-auto-plan.ts` re-checks all these rules on random estimations; run it after a change.
+
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 
 A "Staffing" (Bezetting) tab, always shown (not tied to the Planning toggle:

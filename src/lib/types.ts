@@ -100,6 +100,15 @@ export interface StandardLineItem {
    */
   occurrencePartDates?: (string[] | null)[] | null;
   /**
+   * Per-occurrence "tentative" mark, same indexing as plannedDates: set on every date
+   * the automatic planner (src/lib/autoPlan.ts) proposed and nobody has confirmed yet.
+   * A tentative date is a real date everywhere (occupancy, warnings, Gantt), it is only
+   * drawn as a proposal and may be replaced by the next proposal. Moving or changing the
+   * date by hand removes the mark. `month` remembers the month the occurrence was planned
+   * in before the proposal, so discarding the proposal puts it back. null/missing = firm.
+   */
+  occurrenceTentative?: ({ month: string | null } | null)[] | null;
+  /**
    * Per-occurrence planned month ("YYYY-MM"), same indexing as plannedDates -
    * for an occurrence that is known to happen "in January 2027" but has no
    * date yet. It only matters while that occurrence's plannedDates entry is

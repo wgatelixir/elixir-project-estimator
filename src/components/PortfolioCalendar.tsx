@@ -213,6 +213,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
       t(o.wsLabel, locale),
       o.topic[locale],
       o.date ? (o.endDate && o.endDate !== o.date ? `${formatPlannedDate(o.date, locale)} – ${formatPlannedDate(o.endDate, locale)}` : formatPlannedDate(o.date, locale)) : o.month,
+      o.tentative ? t(UI_STRINGS.autoPlan.tentativeTag, locale) : null,
       who(o).join(", "),
     ]
       .filter(Boolean)
@@ -240,7 +241,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
           e.dataTransfer.effectAllowed = "move";
         }}
         title={`${title(o)} · ${hoursLabel(hours, o.peopleCount)}${c && c.partCount > 1 ? ` · part ${c.partIndex + 1}/${c.partCount} (a block over 8 h is split over days; drag a part to move only it)` : ""}\n${hoursExplanation(hours, o.peopleCount, o.slotHours, c?.partIndex ?? 0, c?.partCount ?? 1, "en")}`}
-        className={`flex items-start gap-1 rounded border px-1 py-0.5 text-[10px] leading-snug hover:brightness-95 ${proposalColor(o.estimationId)} ${
+        className={`flex items-start gap-1 rounded border px-1 py-0.5 text-[10px] leading-snug hover:brightness-95 ${proposalColor(o.estimationId)} ${o.tentative ? "border-dashed border-slate-500 opacity-80" : ""} ${
           clash ? "ring-2 ring-amber-500" : ""
         }`}
       >
@@ -254,6 +255,7 @@ export function PortfolioCalendar({ estimations }: { estimations: EstimationSumm
             {t(style.label, locale)}
             {c && c.partCount > 1 ? ` · ${c.partIndex + 1}/${c.partCount}` : ""} · {o.topic[locale]}
           </span>
+          {o.tentative && <span className="block italic">{t(UI_STRINGS.autoPlan.tentativeTag, locale)}</span>}
           {names.length > 0 && <span className="block opacity-70">{names.join(", ")}</span>}
           <span
             className="block text-right text-[11px] font-bold tabular-nums leading-none"

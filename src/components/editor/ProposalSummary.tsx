@@ -243,11 +243,11 @@ function ProposalCalendar({
   // A multi-day occurrence (an end date set) shows up on every day of its
   // range, and a block of more than 8 hours per person on each day of its
   // parts - same convention as the editor's own PlanningCalendar (chipDays).
-  const byDate = new Map<string, { topic: string; wsKey: string }[]>();
+  const byDate = new Map<string, { topic: string; wsKey: string; tentative: boolean }[]>();
   for (const occ of occurrences) {
     for (const c of chipDays(occ)) {
       const list = byDate.get(c.day) ?? [];
-      list.push({ topic: occ.topic[locale], wsKey: occ.wsKey });
+      list.push({ topic: occ.topic[locale], wsKey: occ.wsKey, tentative: occ.tentative });
       byDate.set(c.day, list);
     }
   }
@@ -282,6 +282,7 @@ function ProposalCalendar({
 
   return (
     <div className="space-y-4 p-3">
+      {occurrences.some((occ) => occ.tentative) && <p className="text-[11px] text-slate-500 print:text-[12px]">{t(UI_STRINGS.autoPlan.proposalNote, locale)}</p>}
       {months.map(({ year, month }) => {
         const cells = buildStaticMonthGrid(year, month);
         const monthLabel = new Date(Date.UTC(year, month, 1)).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-GB", {
@@ -309,7 +310,7 @@ function ProposalCalendar({
                       {dayItems.map((it, i) => (
                         <div
                           key={i}
-                          className={`whitespace-normal break-words rounded px-1 py-0.5 text-[9px] font-medium leading-snug text-white print:text-[10px] ${colorFor(it.wsKey)}`}
+                          className={`whitespace-normal break-words rounded px-1 py-0.5 text-[9px] font-medium leading-snug text-white print:text-[10px] ${colorFor(it.wsKey)} ${it.tentative ? "outline-dashed outline-1 -outline-offset-2 outline-white" : ""}`}
                           title={it.topic}
                         >
                           {it.topic}

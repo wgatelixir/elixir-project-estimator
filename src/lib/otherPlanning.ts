@@ -35,6 +35,8 @@ export interface OtherOccurrence {
   endDate: string | null;
   /** "YYYY-MM": the date's own month, else the planned month; null = not planned at all yet. */
   month: string | null;
+  /** Proposed by the automatic planner, not confirmed yet. */
+  tentative: boolean;
   assignees: Assignee[];
   peopleCount: number;
   /** Hours one person spends on this occurrence: (standard effort + complexity) x months - the same slot as the Staffing tab. */
@@ -76,6 +78,7 @@ export function flattenOtherPlanning(
       date: occ.date,
       endDate: occ.endDate,
       month: occ.month,
+      tentative: occ.tentative,
       assignees: occ.assignees.filter((a) => a.roleId || a.personId),
       peopleCount: occ.peopleCount,
       slotHours: occ.slotHours,

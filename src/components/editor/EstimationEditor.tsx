@@ -593,6 +593,10 @@ export function EstimationEditor({ initial, team: initialTeam }: { initial: Esti
                   estimationId={initial.id}
                   data={data}
                   onChangeWorkstream={updateWorkstream}
+                  onChangePlanning={(next) => {
+                    setData((prev) => ({ ...prev, standardWorkstreams: next.standardWorkstreams }));
+                    markDirty();
+                  }}
                   onChangePlanningEnabled={setPlanningEnabled}
                   onChangeGanttExpandedKeys={setGanttExpandedKeys}
                   opportunityPhase={meta.opportunityPhase}

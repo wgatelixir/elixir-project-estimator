@@ -107,6 +107,8 @@ export interface ExportSession {
   endDate: string | null;
   /** "YYYY-MM": the date's month, else the planned month; null = not planned. */
   month: string | null;
+  /** true = the date is a proposal of the automatic planner that nobody confirmed yet. */
+  tentative: boolean;
   hoursPerPerson: number;
   peopleCount: number;
   /** The days it occupies with the hours per person on each; empty while there is no date. */
@@ -342,6 +344,7 @@ export function buildEstimationExport(meta: ExportMeta, data: EstimationState, n
         date: o.date,
         endDate: o.endDate,
         month: o.month,
+        tentative: o.tentative,
         hoursPerPerson: o.slotHours,
         peopleCount: o.peopleCount,
         days: o.dayHours.map((d) => ({ date: d.day, hours: d.hours })),
