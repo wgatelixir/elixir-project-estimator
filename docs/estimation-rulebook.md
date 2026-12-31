@@ -729,7 +729,8 @@ The Planning tab can work out a planning itself ("Maak voorstel", `src/lib/autoP
 ### Sign-in with Google (2026-12-31)
 
 The app was open to anyone with the link. It now needs a Google account of the `elixir-solutions.nl`
-Workspace (checked on Google's `hd` claim, not on the email text; `src/lib/auth.ts`). Everyone who can sign in
+Workspace (checked on Google's `hd` claim, not on the email text; `src/lib/auth.ts`), or one of the
+full addresses in the Vercel setting `EXTRA_ALLOWED_EMAILS`. Everyone who can sign in
 can see and change everything: there are no roles. A session lasts 7 days. Each saved version records who saved it
 ("Saved by" in the version history); older versions show a dash. Scripts that called the API without signing in
 no longer work. A new page or API route must do its own check: see "Sign-in" in the README.

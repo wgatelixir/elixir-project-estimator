@@ -27,6 +27,8 @@ for (const entry of readdirSync("src/app", { recursive: true }) as string[]) {
   }
 }
 
+process.env.EXTRA_ALLOWED_EMAILS = " Guest@Example.com , ";
+const guest = { email: "guest@example.com", email_verified: true };
 const ok = { hd: "elixir-solutions.nl", email: "a@elixir-solutions.nl", email_verified: true };
 const cases: [unknown, boolean][] = [
   [ok, true],
@@ -35,6 +37,11 @@ const cases: [unknown, boolean][] = [
   [{ ...ok, hd: "elixir-solutions.nl.evil.com" }, false],
   [{ ...ok, email_verified: false }, false],
   [undefined, false],
+  [guest, true],
+  [{ ...guest, hd: "example.com" }, true],
+  [{ ...guest, email_verified: false }, false],
+  [{ ...guest, email: "other@example.com" }, false],
+  [{ ...guest, email: "" }, false],
 ];
 for (const [profile, expected] of cases) {
   if (isAllowedGoogleProfile(profile) !== expected) problems.push(`profile ${JSON.stringify(profile)} should be ${expected}`);

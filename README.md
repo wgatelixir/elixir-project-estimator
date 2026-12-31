@@ -182,7 +182,7 @@ Vercel build applies it automatically via `prisma migrate deploy`.
 ## Sign-in
 
 Every page and API route needs a Google account of the `elixir-solutions.nl`
-Workspace. The check sits in `src/proxy.ts` and again in every page and API
+Workspace, or an address listed in `EXTRA_ALLOWED_EMAILS`. The check sits in `src/proxy.ts` and again in every page and API
 handler (`src/lib/auth.ts`): **a new page starts with `requirePageUser()`, a new
 API handler with `denyAnonymous()`**; `npm run verify-auth` fails if one does not.
 Without the settings below nobody can sign in; the app does not fall back to open.
@@ -191,12 +191,15 @@ One-time setup:
 
 1. In [Google Cloud Console](https://console.cloud.google.com/auth/overview), in a
    project of the Elixir organisation: configure the consent screen with audience
-   **Internal**, then create a client of type **Web application** with redirect URI
+   **Internal** (or **External**, published to production, when
+   `EXTRA_ALLOWED_EMAILS` is used: Internal refuses accounts outside the Workspace),
+   then create a client of type **Web application** with redirect URI
    `https://elixir-project-estimator.vercel.app/api/auth/callback/google`
    (add `http://localhost:3000/api/auth/callback/google` for local use).
 2. In Vercel, **Settings &rarr; Environment Variables**, add for Production:
    `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `NEXTAUTH_SECRET`
-   (`openssl rand -base64 32`). Redeploy.
+   (`openssl rand -base64 32`). Optional: `EXTRA_ALLOWED_EMAILS`, full addresses
+   separated by commas; each needs a Google account. Redeploy.
 3. In Vercel, **Settings &rarr; Deployment Protection**, check that Vercel
    Authentication is on. Every earlier deployment keeps its own URL, runs the code
    from before sign-in and uses the same database, so it is open without this.

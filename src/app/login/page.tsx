@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
       {error && (
         <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
           {error === "AccessDenied"
-            ? `This Google account is not part of ${ALLOWED_DOMAIN}. Choose another account.`
+            ? "This Google account has no access. Choose another account."
             : "Signing in did not work. Please try again."}
         </p>
       )}

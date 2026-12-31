@@ -4,13 +4,22 @@ import GoogleProvider from "next-auth/providers/google";
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
 
-/** Only Google Workspace accounts of this domain can sign in. */
+/** Google Workspace accounts of this domain can sign in, plus the addresses in EXTRA_ALLOWED_EMAILS. */
 export const ALLOWED_DOMAIN = "elixir-solutions.nl";
+
+/** Comma-separated full addresses; kept out of the code because they are personal. */
+function extraAllowedEmails(): string[] {
+  return (process.env.EXTRA_ALLOWED_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+}
 
 /** `hd` is Google's own statement that the account belongs to that Workspace; an email ending in the domain is not enough. */
 export function isAllowedGoogleProfile(profile: unknown): boolean {
   const p = profile as { hd?: string; email?: string; email_verified?: boolean } | null | undefined;
-  return p?.hd === ALLOWED_DOMAIN && p.email_verified === true && !!p.email;
+  if (!p?.email || p.email_verified !== true) return false;
+  return p.hd === ALLOWED_DOMAIN || extraAllowedEmails().includes(p.email.toLowerCase());
 }
 
 export function isAuthConfigured(): boolean {
@@ -22,7 +31,7 @@ export const authOptions: NextAuthOptions = {
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID ?? "",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-      authorization: { params: { hd: ALLOWED_DOMAIN, prompt: "select_account" } },
+      authorization: { params: { prompt: "select_account" } },
     }),
   ],
   secret: process.env.NEXTAUTH_SECRET,
