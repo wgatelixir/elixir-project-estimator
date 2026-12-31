@@ -4,6 +4,7 @@ import { NewEstimationButton } from "@/components/NewEstimationButton";
 import { SearchBox } from "@/components/SearchBox";
 import { OpportunityPhaseLegend } from "@/components/OpportunityPhaseBadge";
 import { DashboardView } from "@/components/DashboardView";
+import { requirePageUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ interface PageProps {
 }
 
 export default async function DashboardPage({ searchParams }: PageProps) {
+  await requirePageUser();
   const { q } = await searchParams;
   const rows = await prisma.estimation.findMany({
     where: q

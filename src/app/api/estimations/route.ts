@@ -6,8 +6,12 @@ import { computeEstimationTotals } from "@/lib/calculations";
 import { createEstimationSchema } from "@/lib/validation";
 import { toSummary } from "@/lib/serialize";
 import { snapshotEstimationVersion } from "@/lib/versioning";
+import { denyAnonymous } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const q = request.nextUrl.searchParams.get("q")?.trim();
 
   const rows = await prisma.estimation.findMany({
@@ -26,6 +30,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const body = await request.json().catch(() => null);
   const parsed = createEstimationSchema.safeParse(body);
   if (!parsed.success) {

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { STANDARD_WORKSTREAM_TEMPLATES } from "@/lib/templates";
 import { computeEstimationTotals } from "@/lib/calculations";
 import { snapshotEstimationVersion } from "@/lib/versioning";
+import { denyAnonymous } from "@/lib/auth";
 
 // One-time migration: the "business_assessment" workstream was renamed from
 // "Business Assessment" to "Assessment & Scoping" (see templates.ts). A
@@ -23,6 +24,9 @@ const KEY = "business_assessment";
 const newLabel = STANDARD_WORKSTREAM_TEMPLATES.find((ws) => ws.key === KEY)?.label;
 
 export async function POST() {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   if (!newLabel) {
     return NextResponse.json({ error: `No "${KEY}" workstream in the current template` }, { status: 500 });
   }

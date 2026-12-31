@@ -497,6 +497,8 @@ export interface EstimationVersionSummary {
   totalPrice: number;
   /** Set only when this snapshot was created by restoring an earlier one. */
   note: string | null;
+  /** Who made this save; null on versions from before sign-in existed. */
+  savedBy: string | null;
   createdAt: string;
 }
 

@@ -453,6 +453,14 @@ export function EstimationEditor({ initial, team: initialTeam }: { initial: Esti
           data,
         }),
       });
+      // Your changes stay on the page, so signing in elsewhere is enough to save them.
+      if (res.status === 401) {
+        throw new Error(
+          locale === "nl"
+            ? "Je bent uitgelogd. Log in via een nieuw tabblad en klik hier opnieuw op Opslaan; je wijzigingen blijven staan."
+            : "You are signed out. Sign in in a new tab, then save again here; your changes are kept."
+        );
+      }
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         throw new Error(body?.error ? JSON.stringify(body.error) : "Save failed");

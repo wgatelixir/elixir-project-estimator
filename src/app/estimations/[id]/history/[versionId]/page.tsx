@@ -6,6 +6,7 @@ import { toVersionRecord } from "@/lib/serialize";
 import { formatDateTime } from "@/lib/format";
 import { ProposalSummary } from "@/components/editor/ProposalSummary";
 import { RestoreVersionButton } from "@/components/editor/RestoreVersionButton";
+import { requirePageUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ interface PageProps {
 }
 
 export default async function EstimationVersionPage({ params }: PageProps) {
+  await requirePageUser();
   const { id, versionId } = await params;
 
   const row = await prisma.estimationVersion.findUnique({ where: { id: versionId } });

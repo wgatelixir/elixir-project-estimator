@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { EstimationState, LocalizedString } from "@/lib/types";
 import { prisma } from "@/lib/prisma";
 import { STANDARD_WORKSTREAM_TEMPLATES } from "@/lib/templates";
+import { denyAnonymous } from "@/lib/auth";
 
 // One-time migration: estimations created before the Business Assessment
 // line-item comments (Interview deliverable descriptions, "Only for
@@ -20,6 +21,9 @@ const canonicalComments = new Map(
 );
 
 export async function POST() {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const rows = await prisma.estimation.findMany({ select: { id: true, data: true } });
 
   let estimationsUpdated = 0;

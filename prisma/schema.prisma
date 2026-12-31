@@ -87,6 +87,9 @@ model EstimationVersion {
   /** Set only when this snapshot was created by restoring an earlier one (e.g. "Restored from 19 Oct 2026, 14:32"). */
   note String?
 
+  /** Name of the signed-in person who made this save; empty on versions from before sign-in existed. */
+  savedBy String?
+
   createdAt DateTime @default(now())
 
   @@index([estimationId, createdAt])

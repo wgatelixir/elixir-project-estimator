@@ -6,12 +6,16 @@ import { updateEstimationSchema } from "@/lib/validation";
 import { toRecord } from "@/lib/serialize";
 import { snapshotEstimationVersion } from "@/lib/versioning";
 import type { EstimationState } from "@/lib/types";
+import { denyAnonymous } from "@/lib/auth";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
 export async function GET(_request: NextRequest, { params }: RouteParams) {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const { id } = await params;
   const row = await prisma.estimation.findUnique({ where: { id } });
   if (!row) {
@@ -21,6 +25,9 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 }
 
 export async function PUT(request: NextRequest, { params }: RouteParams) {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const { id } = await params;
   const body = await request.json().catch(() => null);
   const parsed = updateEstimationSchema.safeParse(body);
@@ -69,6 +76,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 }
 
 export async function DELETE(_request: NextRequest, { params }: RouteParams) {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const { id } = await params;
   await prisma.estimation.delete({ where: { id } }).catch(() => null);
   return NextResponse.json({ ok: true });

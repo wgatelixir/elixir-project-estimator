@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { toSummary } from "@/lib/serialize";
 import { snapshotEstimationVersion } from "@/lib/versioning";
+import { denyAnonymous } from "@/lib/auth";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -14,6 +15,9 @@ interface RouteParams {
  * is frozen for a proposal.
  */
 export async function POST(_request: NextRequest, { params }: RouteParams) {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const { id } = await params;
   const existing = await prisma.estimation.findUnique({ where: { id } });
   if (!existing) {

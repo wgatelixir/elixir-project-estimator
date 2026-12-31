@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { STANDARD_WORKSTREAM_TEMPLATES } from "@/lib/templates";
 import { computeEstimationTotals } from "@/lib/calculations";
 import { snapshotEstimationVersion } from "@/lib/versioning";
+import { denyAnonymous } from "@/lib/auth";
 
 // One-time migration: Sales and Marketing Session/Session Prep lines whose
 // topic was still the old generic "Sales Workshop N"/"Marketing Workshop N"
@@ -61,6 +62,9 @@ const newTopicById = new Map(
 );
 
 export async function POST() {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const rows = await prisma.estimation.findMany();
 
   let estimationsUpdated = 0;

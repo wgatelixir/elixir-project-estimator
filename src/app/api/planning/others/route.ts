@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { loadTeam } from "@/lib/team";
 import { flattenOtherPlanning, type OtherOccurrence } from "@/lib/otherPlanning";
 import type { EstimationState } from "@/lib/types";
+import { denyAnonymous } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,9 @@ export const dynamic = "force-dynamic";
  * estimations with Planning switched off are left out.
  */
 export async function GET(request: NextRequest) {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const exclude = request.nextUrl.searchParams.get("exclude");
   // The dashboard calendar also needs the occurrences that have neither date nor month, to plan them from there.
   const includeUnscheduled = request.nextUrl.searchParams.get("unscheduled") === "1";

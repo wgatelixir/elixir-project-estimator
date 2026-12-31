@@ -7,6 +7,7 @@ import { snapshotEstimationVersion } from "@/lib/versioning";
 import { loadTeam } from "@/lib/team";
 import { flattenOtherPlanning } from "@/lib/otherPlanning";
 import type { EstimationState } from "@/lib/types";
+import { denyAnonymous } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,9 @@ export const dynamic = "force-dynamic";
  * keeps its own copy until reloaded; their next save would overwrite this change.
  */
 export async function PATCH(request: NextRequest) {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const body = await request.json().catch(() => null);
   const parsed = planningOccurrenceRequestSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });

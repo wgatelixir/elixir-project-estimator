@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { formatCurrency, formatDateTime, formatHours } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
 import { OpportunityPhaseBadge } from "@/components/OpportunityPhaseBadge";
+import { requirePageUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ interface PageProps {
 }
 
 export default async function EstimationHistoryPage({ params }: PageProps) {
+  await requirePageUser();
   const { id } = await params;
 
   const estimation = await prisma.estimation.findUnique({ where: { id } });
@@ -30,6 +32,7 @@ export default async function EstimationHistoryPage({ params }: PageProps) {
       totalHours: true,
       totalPrice: true,
       note: true,
+      savedBy: true,
       createdAt: true,
     },
   });
@@ -58,6 +61,7 @@ export default async function EstimationHistoryPage({ params }: PageProps) {
             <tr>
               <th className="px-4 py-3 font-medium">Version</th>
               <th className="px-4 py-3 font-medium">Saved at</th>
+              <th className="px-4 py-3 font-medium">Saved by</th>
               <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 font-medium">Opportunity phase</th>
               <th className="px-4 py-3 text-right font-medium">Hours</th>
@@ -69,7 +73,7 @@ export default async function EstimationHistoryPage({ params }: PageProps) {
           <tbody className="divide-y divide-slate-100">
             {versions.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-12 text-center text-slate-400">
+                <td colSpan={9} className="px-4 py-12 text-center text-slate-400">
                   No versions saved yet.
                 </td>
               </tr>
@@ -90,6 +94,7 @@ export default async function EstimationHistoryPage({ params }: PageProps) {
                   )}
                 </td>
                 <td className="px-4 py-3 text-slate-500">{formatDateTime(v.createdAt.toISOString())}</td>
+                <td className="px-4 py-3 text-slate-500">{v.savedBy || "—"}</td>
                 <td className="px-4 py-3">
                   <StatusBadge status={v.status} />
                 </td>

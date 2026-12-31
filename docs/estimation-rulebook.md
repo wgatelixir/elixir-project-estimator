@@ -726,6 +726,14 @@ The Planning tab can work out a planning itself ("Maak voorstel", `src/lib/autoP
   management lines, integrations. **Not known**: the client's availability, part-time days, Google/Outlook.
 - `npx tsx scripts/verify-auto-plan.ts` re-checks all these rules on random estimations; run it after a change.
 
+### Sign-in with Google (2026-12-31)
+
+The app was open to anyone with the link. It now needs a Google account of the `elixir-solutions.nl`
+Workspace (checked on Google's `hd` claim, not on the email text; `src/lib/auth.ts`). Everyone who can sign in
+can see and change everything: there are no roles. A session lasts 7 days. Each saved version records who saved it
+("Saved by" in the version history); older versions show a dash. Scripts that called the API without signing in
+no longer work. A new page or API route must do its own check: see "Sign-in" in the README.
+
 ### Staffing tab - bezetting per role and per person (2026-12-17)
 
 A "Staffing" (Bezetting) tab, always shown (not tied to the Planning toggle:

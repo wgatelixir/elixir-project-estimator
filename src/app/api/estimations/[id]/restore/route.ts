@@ -5,6 +5,7 @@ import { computeEstimationTotals } from "@/lib/calculations";
 import { toRecord } from "@/lib/serialize";
 import { snapshotEstimationVersion } from "@/lib/versioning";
 import type { EstimationState } from "@/lib/types";
+import { denyAnonymous } from "@/lib/auth";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -16,6 +17,9 @@ interface RouteParams {
  * from), so restoring never loses anything from the history.
  */
 export async function POST(request: NextRequest, { params }: RouteParams) {
+  const denied = await denyAnonymous();
+  if (denied) return denied;
+
   const { id } = await params;
   const body = await request.json().catch(() => null);
   const versionId = typeof body?.versionId === "string" ? body.versionId : null;

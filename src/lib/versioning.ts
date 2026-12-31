@@ -1,3 +1,4 @@
+import { currentUser } from "./auth";
 import type { Estimation, Prisma, PrismaClient } from "@/generated/prisma/client";
 
 // Accepts either the top-level prisma client or the transaction client
@@ -23,6 +24,7 @@ export async function snapshotEstimationVersion(client: PrismaLike, row: Estimat
       totalHours: row.totalHours,
       totalPrice: row.totalPrice,
       note: note ?? null,
+      savedBy: (await currentUser())?.name ?? null,
     },
   });
 }

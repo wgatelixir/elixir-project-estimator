@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
+import { SignOutButton } from "@/components/AuthButtons";
+import { currentUser } from "@/lib/auth";
 import "./globals.css";
 
 // Elixir's brand typeface is Century Gothic (see template.pptx theme), which
@@ -19,7 +21,8 @@ export const metadata: Metadata = {
   description: "Project estimation and proposal cockpit for Elixir Solutions",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const user = await currentUser();
   return (
     <html lang="en" className={`${poppins.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-canvas text-brand-ink">
@@ -31,14 +34,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 Project Estimator
               </span>
             </Link>
-            <nav className="flex gap-5 text-sm text-brand-ink/60">
+            {user && (
+            <nav className="flex items-center gap-5 text-sm text-brand-ink/60">
               <Link href="/" className="transition-colors hover:text-brand-crimson">
                 Dashboard
               </Link>
               <Link href="/team" className="transition-colors hover:text-brand-crimson">
                 Team
               </Link>
+              <span className="hidden border-l border-black/10 pl-5 sm:inline" title={user.email}>
+                {user.name}
+              </span>
+              <SignOutButton />
             </nav>
+            )}
           </div>
         </header>
         <main className="flex-1">{children}</main>

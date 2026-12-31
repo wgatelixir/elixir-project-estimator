@@ -179,19 +179,30 @@ Edit `prisma/schema.prisma`, run `npx prisma migrate dev --name <change>`
 locally to generate the migration file, commit it, and push &mdash; the next
 Vercel build applies it automatically via `prisma migrate deploy`.
 
-## Security note
+## Sign-in
 
-Per your request this app has **no authentication** &mdash; anyone with the
-URL can view and edit every estimation, including hourly rates and pricing.
-That's fine for an internal link shared only with the team, but:
+Every page and API route needs a Google account of the `elixir-solutions.nl`
+Workspace. The check sits in `src/proxy.ts` and again in every page and API
+handler (`src/lib/auth.ts`): **a new page starts with `requirePageUser()`, a new
+API handler with `denyAnonymous()`**; `npm run verify-auth` fails if one does not.
+Without the settings below nobody can sign in; the app does not fall back to open.
 
-- Don't post the URL anywhere public (a public Slack channel, a doc that
-  gets shared externally, etc.).
-- If this later needs to be restricted, the cleanest option is Google SSO
-  restricted to `@elixir-solutions.nl` (e.g. via
-  [NextAuth](https://authjs.dev) with the Google provider and a
-  domain check in the `signIn` callback) &mdash; happy to wire that up if
-  priorities change.
+One-time setup:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/auth/overview), in a
+   project of the Elixir organisation: configure the consent screen with audience
+   **Internal**, then create a client of type **Web application** with redirect URI
+   `https://elixir-project-estimator.vercel.app/api/auth/callback/google`
+   (add `http://localhost:3000/api/auth/callback/google` for local use).
+2. In Vercel, **Settings &rarr; Environment Variables**, add for Production:
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `NEXTAUTH_SECRET`
+   (`openssl rand -base64 32`). Redeploy.
+3. In Vercel, **Settings &rarr; Deployment Protection**, check that Vercel
+   Authentication is on. Every earlier deployment keeps its own URL, runs the code
+   from before sign-in and uses the same database, so it is open without this.
+
+A session lasts 7 days and cannot be withdrawn earlier for one person; changing
+`NEXTAUTH_SECRET` signs everyone out. Each saved version records who saved it.
 
 ## Known dev-dependency advisories
 

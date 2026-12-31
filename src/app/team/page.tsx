@@ -1,9 +1,11 @@
 import { loadTeam } from "@/lib/team";
 import { TeamManager } from "@/components/TeamManager";
+import { requirePageUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function TeamPage() {
+  await requirePageUser();
   const team = await loadTeam();
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">

@@ -49,6 +49,7 @@ export function toVersionSummary(row: Omit<EstimationVersion, "data">): Estimati
     totalHours: row.totalHours,
     totalPrice: row.totalPrice,
     note: row.note,
+    savedBy: row.savedBy,
     createdAt: row.createdAt.toISOString(),
   };
 }
